@@ -438,6 +438,12 @@ export const suggestForPost = defineAction({
           return before.every((h) => after.filter((x) => x === h).length >= before.filter((x) => x === h).length);
         });
         const dropped = (data.changes?.length ?? 0) - (changes?.length ?? 0);
+        // One retry that names the links to keep, before giving up on the lost change.
+        if (dropped && attempt === 0) {
+          const kept = data.changes!.filter((c) => !changes?.includes(c)).map((c) => `block ${c.index}: ${hrefs(input.post.blocks[c.index]).join(", ")}`);
+          feedback = `YOUR LAST ANSWER WAS WRONG: it removed or re-pointed existing links (${kept.join("; ")}). Every existing link must stay exactly as it is, on the same words. Put the new link on different words that have no link, in any suitable paragraph.`;
+          continue;
+        }
         const note = dropped ? `${data.note ?? ""}${data.note ? " " : ""}(${dropped} change${dropped > 1 ? "s" : ""} skipped: it would have removed an existing link.)` : data.note;
         return { value: undefined, changes, inserts: data.inserts, note };
       }
