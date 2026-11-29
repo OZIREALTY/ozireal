@@ -75,3 +75,16 @@ export async function getContactSuggestionCounts() {
     return { merges: m.n, gmail: g.n, confirms: c.n };
   });
 }
+
+/** Waiting suggestions per contact, for the ✦ badge and the "Has suggestions" filter. */
+export async function getSuggestionCountsByContact(): Promise<Record<string, number>> {
+  return query(async (tx) => {
+    const rows = await tx.execute<{ id: string; n: number }>(sql`
+      select id, count(*)::int n from (
+        select contact_id id from confirm_items where status = 'pending'
+        union all select contact_a_id from merge_reviews where status = 'open'
+        union all select contact_b_id from merge_reviews where status = 'open'
+      ) x group by id`);
+    return Object.fromEntries(rows.map((r) => [r.id, r.n]));
+  });
+}

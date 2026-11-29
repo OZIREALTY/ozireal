@@ -163,11 +163,11 @@ export default async function VoicePage() {
                               path that writes to a contact record without the
                               proposal in front of the person pressing it (rule 5). */}
                           <Link
-                            href="/confirm"
+                            href="/tasks#suggestions"
                             className="inline-flex items-center gap-1.5 text-[12px] px-2.5 min-h-8 rounded-md bg-[var(--accent)] text-white hover:opacity-90"
                           >
                             <CheckCheck size={12} />
-                            Review in the confirm queue
+                            Review the suggestions
                           </Link>
                         </div>
                       )}

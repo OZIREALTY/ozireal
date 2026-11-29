@@ -28,14 +28,11 @@ export function SuggestionStrip({
   const count = total + merges.length;
   if (!count) return null;
   return (
-    <section className="mt-6 rounded-xl border border-[#d9ccf5] dark:border-[#4a3a7a] bg-gradient-to-br from-[#f5f0ff] to-transparent dark:from-[#2a2140] px-3 py-2.5">
+    <section id="suggestions" className="mt-6 scroll-mt-20 rounded-xl border border-[#d9ccf5] dark:border-[#4a3a7a] bg-gradient-to-br from-[#f5f0ff] to-transparent dark:from-[#2a2140] px-3 py-2.5">
       <div className="flex items-center gap-2 text-[13px] font-bold text-[#6a3fc8] dark:text-[#c4adff]">
         <Sparkles size={14} />
         {title}
         <span className="rounded-full bg-[#7a4fd6] text-white px-1.5 text-[11.5px]">{count}</span>
-        <Link href="/confirm" className="ml-auto text-[12.5px] font-semibold underline underline-offset-2">
-          See all suggestions →
-        </Link>
       </div>
       {items.map((s) => (
         <div key={s.id} className="mt-2 flex flex-wrap sm:flex-nowrap items-center gap-2.5 rounded-[10px] border border-[#e6e0f5] dark:border-[#3a3150] surface-1 bg-white dark:bg-transparent px-2.5 py-2 text-[13.5px]">
@@ -61,7 +58,7 @@ export function SuggestionStrip({
       ))}
       {total > items.length && (
         <p className="mt-2 text-[12.5px] text-2">
-          and {total - items.length} more on <Link href="/confirm" className="underline">AI suggestions to confirm</Link>
+          and {total - items.length} more: confirm or reject these and the next ones appear
         </p>
       )}
       {merges.map((m) => (

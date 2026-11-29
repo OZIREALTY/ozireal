@@ -12,7 +12,6 @@ import {
   ClipboardCheck,
   GitCompareArrows,
   ShieldCheck,
-  CheckCheck,
   ListTodo,
   BookOpen,
   Receipt,
@@ -80,7 +79,7 @@ function buildGroups(
       label: "",
       items: [
         { href: "/dashboard", label: "Today", icon: LayoutDashboard },
-        { href: "/contacts", label: "Contacts", icon: Users },
+        { href: "/contacts", label: "Contacts", icon: Users, badge: counts.confirms + counts.merges, badgeTone: "queue" },
         { href: "/properties", label: "Properties", icon: Home },
         { href: "/tasks", label: "Tasks", icon: ListTodo, badge: counts.tasksOpen, badgeTone: "plain" },
         { href: "/calendar", label: "Calendar", icon: CalendarDays },
@@ -100,7 +99,6 @@ function buildGroups(
       label: "More",
       collapsible: true,
       items: [
-        { href: "/confirm", label: "AI suggestions to confirm", icon: CheckCheck, badge: counts.confirms + counts.merges, badgeTone: "queue" },
         { href: "/campaigns", label: "Campaigns", icon: Send },
         { href: "/proposals", label: "Proposals", icon: FileText },
         { href: "/content", label: "Content & social", icon: Newspaper },

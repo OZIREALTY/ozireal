@@ -1,5 +1,5 @@
 import { SuggestionLine } from "@/components/suggestions/strip";
-import { getContactSuggestionCounts } from "@/server/queries/suggestions";
+import { getContactSuggestionCounts, getSuggestionCountsByContact } from "@/server/queries/suggestions";
 import Link from "next/link";
 import { Download, Ban, Phone } from "lucide-react";
 import {
@@ -45,12 +45,13 @@ export default async function ContactsPage({
   const order = sp.sort === "oldest" ? "oldest" : "newest";
   /** Role filter (2026-11-12): one role, or "none" for people still to sort. */
   const roleFilter =
-    sp.role === "none" || (CONTACT_ROLES as readonly string[]).includes(sp.role ?? "") ? (sp.role as string) : null;
-  const [everyone, savedViews, contactsBySource, sc] = await Promise.all([
+    sp.role === "none" || sp.role === "ai" || (CONTACT_ROLES as readonly string[]).includes(sp.role ?? "") ? (sp.role as string) : null;
+  const [everyone, savedViews, contactsBySource, sc, aiByContact] = await Promise.all([
     getContacts({ order }),
     getSavedViews(),
     getContactsBySource(),
     getContactSuggestionCounts(),
+    getSuggestionCountsByContact(),
   ]);
   /** Search (2026-11-21): name, email, phone, suburb or tag, all words must match. */
   const q = (sp.q ?? "").trim().slice(0, 80);
@@ -58,7 +59,7 @@ export default async function ContactsPage({
   const digits = q.replace(/D/g, "");
   const byRole = !roleFilter
     ? everyone
-    : everyone.filter((c) => (roleFilter === "none" ? c.roles.length === 0 : (c.roles as string[]).includes(roleFilter)));
+    : roleFilter === "ai" ? everyone.filter((c) => (aiByContact[c.id] ?? 0) > 0) : everyone.filter((c) => (roleFilter === "none" ? c.roles.length === 0 : (c.roles as string[]).includes(roleFilter)));
   const contacts = !words.length
     ? byRole
     : byRole.filter((c) => {
@@ -203,8 +204,9 @@ export default async function ContactsPage({
           { key: null, label: `All ${everyone.length}` },
           ...CONTACT_ROLES.map((r) => ({ key: r as string, label: `${roleLabel(r)} ${roleCount(r)}` })),
           { key: "none", label: `No role ${roleCount("none")}` },
+          { key: "ai", label: `✦ Has suggestions ${Object.keys(aiByContact).length}` },
         ]
-          .filter((f) => f.key === null || f.key === "none" || roleCount(f.key) > 0)
+          .filter((f) => f.key === null || f.key === "none" || (f.key === "ai" && Object.keys(aiByContact).length > 0) || roleCount(f.key) > 0)
           .map((f) => (
             <Link
               key={f.key ?? "all"}
@@ -214,7 +216,9 @@ export default async function ContactsPage({
                 "shrink-0 whitespace-nowrap rounded-full px-3 py-1 " +
                 (roleFilter === f.key
                   ? "bg-[var(--accent)] text-white"
-                  : f.key === "none"
+                  : f.key === "ai"
+                    ? "border border-[#d9ccf5] bg-[#f5f0ff] text-[#6a3fc8] font-semibold"
+                    : f.key === "none"
                     ? "border border-[#F3D9A8] bg-[#FFF7E0] text-[#8A4B00] hover:border-[#D98A00]"
                     : "border surface-2 hover:surface-3")
               }
@@ -282,6 +286,11 @@ export default async function ContactsPage({
                   >
                     {c.firstName} {c.lastName}
                   </Link>
+                  {(aiByContact[c.id] ?? 0) > 0 && (
+                    <Link href={`/contacts/${c.id}#suggestions`} title="AI suggestions waiting" className="ml-1.5 align-middle rounded-full bg-[#f0e9ff] text-[#6a3fc8] px-2 py-px text-[11.5px] font-bold">
+                      ✦ {aiByContact[c.id]}
+                    </Link>
+                  )}
                   {c.fromNewHomes && (
                     <span
                       className="ml-1.5 align-middle rounded px-1.5 py-px text-[10.5px] font-semibold uppercase tracking-wide bg-[#FFF1EB] text-[#B23A0E] border border-[#F5C7B3]"
@@ -383,7 +392,7 @@ export default async function ContactsPage({
       </ProtoNote>
 {(sc.gmail + sc.merges > 0) && (
         <SuggestionLine
-          href={sc.merges ? "/confirm" : "/contacts/gmail-check"}
+          href={sc.merges ? "/contacts?role=ai" : "/contacts/gmail-check"}
           text={[sc.gmail ? `${sc.gmail} Gmail contact suggestion${sc.gmail === 1 ? "" : "s"} (roles, new people, extra details)` : "", sc.merges ? `${sc.merges} possible duplicate${sc.merges === 1 ? "" : "s"}` : ""].filter(Boolean).join(" and ") + " waiting"}
         />
       )}

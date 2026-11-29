@@ -210,7 +210,7 @@ export default async function DashboardPage() {
 
       {waiting > 0 && (
         <Link
-          href={c.approvals > 0 ? (waitingHref ?? "/campaigns") : "/confirm"}
+          href={c.approvals > 0 ? (waitingHref ?? "/campaigns") : "/contacts?role=ai"}
           className="flex items-center gap-3 rounded-xl border border-[#eda100]/50 bg-[#eda100]/8 px-3.5 py-2.5 mb-3 hover:bg-[#eda100]/14 transition-colors"
         >
           <ShieldCheck size={18} className="text-[#8a5f00] dark:text-[#e8b64a] shrink-0" />

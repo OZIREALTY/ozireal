@@ -11,7 +11,7 @@ import { contactOptions, listingOptions } from "@/server/queries/pickers";
  * numbers at a glance, search, filters, groups, sort, List or Board.
  */
 export default async function TasksPage() {
-  const [tasks, contactOpts, listingOpts, sugg] = await Promise.all([getTasks(), contactOptions(), listingOptions(), getPendingSuggestions({ kind: "task", limit: 8 })]);
+  const [tasks, contactOpts, listingOpts, sugg] = await Promise.all([getTasks(), contactOptions(), listingOptions(), getPendingSuggestions({ kind: "task", limit: 50 })]);
   return (
     <>
       <PageHeader
