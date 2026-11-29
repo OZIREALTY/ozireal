@@ -613,3 +613,18 @@ export async function getSiteSettings() {
     return { homeListingFilters: s.homeListingFilters ?? true };
   });
 }
+
+/** Counts for the Emails and Blog tiles on the home screen (owner, 2026-11-29). */
+export async function getHomeExtraCounts() {
+  return query(async (tx) => {
+    const [r] = await tx.execute<{ sent7: number; replies7: number; waiting: number; live: number; drafts: number; scheduled: number }>(sql`
+      select
+        (select count(*)::int from approval_items where kind = 'email' and status = 'sent' and sent_at > now() - interval '7 days') as sent7,
+        (select count(*)::int from approval_items where kind = 'email' and status = 'sent' and sent_at > now() - interval '7 days' and replied_at is not null) as replies7,
+        (select count(*)::int from approval_items where kind = 'email' and status = 'pending') as waiting,
+        (select count(*)::int from blog_posts where status = 'published' and published_at <= now()) as live,
+        (select count(*)::int from blog_posts where status = 'draft') as drafts,
+        (select count(*)::int from blog_posts where status = 'published' and published_at > now()) as scheduled`);
+    return r;
+  });
+}

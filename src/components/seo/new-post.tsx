@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Loader2, Plus, X } from "lucide-react";
 import { createBlogPost, draftBlogWithAI } from "@/server/actions/blog";
 import { LINKABLE_PAGES } from "@/components/public/site-nav";
@@ -15,7 +15,8 @@ type Idea = { query: string; impressions: number; position: number };
 
 export function NewPostButton({ ideas }: { ideas: Idea[] }) {
   const router = useRouter();
-  const [open, setOpen] = React.useState(false);
+  // ?new=1 (the Blog tile on the home screen) opens the box straight away.
+  const [open, setOpen] = React.useState(useSearchParams().get("new") === "1");
   const [step, setStep] = React.useState<"pick" | "search" | "shape" | "writing">("pick");
   const [ai, setAi] = React.useState(false);
   const [audience, setAudience] = React.useState<"home buyers" | "investors" | "sellers" | "landlords" | "overseas buyers">("investors");

@@ -5,12 +5,14 @@ import {
   Home,
   GitCompareArrows,
   ListTodo,
+  Mail,
+  Newspaper,
   ShieldCheck,
   ArrowRight,
   Plus,
   Sparkles,
 } from "lucide-react";
-import { getAgency, getHomeCounts } from "@/server/queries";
+import { getAgency, getHomeCounts, getHomeExtraCounts } from "@/server/queries";
 import { AskButton } from "@/components/assistant/ask-button";
 import { MobileToday } from "@/components/mobile/today";
 import { getToday } from "@/server/queries/today";
@@ -49,7 +51,8 @@ function Tile({
   big: number;
   bigLabel: string;
   stats: Stat[];
-  action: { label: string; prefill?: string; send?: string; icon?: "plus" | "spark" };
+  /** href: a plain link (Emails, Blog); otherwise the action opens the assistant. */
+  action: { label: string; prefill?: string; send?: string; icon?: "plus" | "spark"; href?: string };
 }) {
   const tint = (pct: number) => `color-mix(in oklab, ${color} ${pct}%, transparent)`;
 
@@ -128,7 +131,13 @@ function Tile({
           )}
         </div>
 
-        <AskButton
+{action.href ? (
+          <Link href={action.href} className="relative z-10 pointer-events-auto inline-flex items-center justify-center gap-1.5 rounded-xl sm:rounded-md px-4 sm:px-2.5 min-h-[52px] sm:min-h-8 w-full sm:w-auto text-[16px] sm:text-[12px] font-bold sm:font-medium text-white shadow-sm transition-opacity hover:opacity-90" style={{ background: color }}>
+            <Plus size={14} />
+            {action.label}
+          </Link>
+        ) : (
+                <AskButton
           prefill={action.prefill}
           send={action.send}
           className="relative z-10 pointer-events-auto inline-flex items-center justify-center gap-1.5 rounded-xl sm:rounded-md px-4 sm:px-2.5 min-h-[52px] sm:min-h-8 w-full sm:w-auto text-[16px] sm:text-[12px] font-bold sm:font-medium text-white shadow-sm transition-opacity hover:opacity-90"
@@ -137,6 +146,7 @@ function Tile({
           {action.icon === "spark" ? <Sparkles size={13} /> : <Plus size={14} />}
           {action.label}
         </AskButton>
+        )}
       </div>
     </div>
   );
@@ -150,6 +160,7 @@ export default async function DashboardPage() {
     firstWaitingHref(),
     gmailCheckCounts().catch(() => ({ new: 0, duplicate: 0, extra: 0 })),
   ]);
+  const x = await getHomeExtraCounts().catch(() => ({ sent7: 0, replies7: 0, waiting: 0, live: 0, drafts: 0, scheduled: 0 }));
   const gmailOpen = gmail.new + gmail.duplicate + gmail.extra;
   const firstName = agency.user.name.split(" ")[0];
   const waiting = c.approvals + c.confirms;
@@ -277,6 +288,36 @@ export default async function DashboardPage() {
               : { text: c.tasksOpen === 0 ? "All clear" : "Nothing overdue" },
           ]}
           action={{ label: "Add task", prefill: "Add a task: " }}
+        />
+        <Tile
+          href="/campaigns?new=1"
+          icon={Mail}
+          color="#0b6fc7"
+          title="Emails"
+          blurb="Emails to your clients, and who got back to you"
+          big={x.sent7}
+          bigLabel="sent in the last 7 days"
+          stats={[
+            x.waiting > 0
+              ? { text: `${x.waiting} waiting for your OK`, href: "/approvals", warn: true }
+              : { text: `${x.replies7} repl${x.replies7 === 1 ? "y" : "ies"}`, href: "/campaigns/insights?range=7" },
+            { text: "Insights", href: "/campaigns/insights?range=7" },
+          ]}
+          action={{ label: "New email", href: "/campaigns?new=1" }}
+        />
+        <Tile
+          href="/seo/blog"
+          icon={Newspaper}
+          color="#c2185b"
+          title="Blog"
+          blurb="Posts on your website, and how they do in Google"
+          big={x.live}
+          bigLabel={x.live === 1 ? "post live" : "posts live"}
+          stats={[
+            { text: `${x.drafts} draft${x.drafts === 1 ? "" : "s"}`, href: "/seo/blog" },
+            ...(x.scheduled ? [{ text: `${x.scheduled} scheduled`, href: "/seo/blog" }] : []),
+          ]}
+          action={{ label: "New post", href: "/seo/blog?new=1" }}
         />
       </div>
     </div>
