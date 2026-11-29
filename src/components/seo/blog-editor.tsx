@@ -174,9 +174,9 @@ export function BlogEditor({ post, posts }: { post: BlogEditorPost; posts: { slu
       .map(({ x }) => `/blog/${x.slug} (${x.title})`)
       .join("; ");
   }, [posts, d.title, d.targetSearch]);
-  type Fix = { key: string; task: "title" | "description" | "targetSearch" | "coverAlt" | "firstParagraph" | "edit"; instruction?: string; label: string };
+  type Fix = { key: string; task: "title" | "seoTitle" | "description" | "targetSearch" | "coverAlt" | "firstParagraph" | "edit"; instruction?: string; label: string };
   const checks: { ok: boolean | "half"; label: string; fix?: Fix }[] = [
-    { ok: !target ? "half" : (d.seoTitle || d.title).toLowerCase().includes(target), label: target ? "Target search in the title" : "Set a target search (right)", fix: target ? { key: "title", task: "title", label: "Suggest a title" } : { key: "targetSearch", task: "targetSearch", label: "Suggest a target search" } },
+    { ok: !target ? "half" : (d.seoTitle || d.title).toLowerCase().includes(target), label: target ? "Target search in the title" : "Set a target search (right)", fix: target ? (d.seoTitle ? { key: "seoTitle", task: "seoTitle", label: "Suggest a Google title" } : { key: "title", task: "title", label: "Suggest a title" }) : { key: "targetSearch", task: "targetSearch", label: "Suggest a target search" } },
     { ok: !target ? "half" : firstPara.includes(target), label: "Target search in the first paragraph", fix: target ? { key: "firstParagraph", task: "firstParagraph", label: "Suggest an opening" } : undefined },
     { ok: desc >= 120 && desc <= 160 ? true : desc >= 70 ? "half" : false, label: `SEO description 120–160 characters (${desc})`, fix: { key: "description", task: "description", label: "Suggest a description" } },
     { ok: d.blocks.filter((b) => b.t === "h2").length >= 2, label: "At least 2 headings", fix: { key: "fix-headings", task: "edit", instruction: "Add headings (h2) so the post has at least 2, splitting it into clear sections. Do not change any other wording.", label: "Add headings" } },
@@ -421,7 +421,7 @@ export function BlogEditor({ post, posts }: { post: BlogEditorPost; posts: { slu
                       onUse={(v) => {
                         const k = c.fix!.key;
                         if (k === "firstParagraph") setBlock(firstParaIndex, { t: "p", text: v });
-                        else set(k as "title" | "description" | "targetSearch" | "coverAlt", v);
+                        else set(k as "title" | "seoTitle" | "description" | "targetSearch" | "coverAlt", v);
                         dismiss(k);
                       }}
                       onAgain={() => ask(c.fix!.key, c.fix!.task, c.fix!.instruction ?? "")}

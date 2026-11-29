@@ -134,6 +134,8 @@ export function defineAction<S extends z.ZodTypeAny, T>(config: {
       if (e instanceof ActionError) return { ok: false, error: e.message };
 
       const message = e instanceof Error ? e.message : String(e);
+      // Logged so an unmapped "Something went wrong" can be traced (2026-11-29).
+      console.error("[action] failed:", message);
 
       /**
        * Database guards speak SQL, not English. A constraint firing is the system
