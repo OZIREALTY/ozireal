@@ -424,7 +424,23 @@ export const suggestForPost = defineAction({
         (typeof extra[input.task] === "string" ? (extra[input.task] as string) : undefined) ??
         (Object.entries(extra).find(([k, v]) => !["note", "changes", "inserts"].includes(k) && typeof v === "string")?.[1] as string | undefined)
       )?.trim();
-      if (input.task === "edit") return { value: undefined, changes: data.changes, inserts: data.inserts, note: data.note };
+      if (input.task === "edit") {
+        /**
+         * An edit may add links but never remove or re-point one (owner, 2026-11-29: "Add
+         * links" re-pointed the service-page link to a post, so the two checks kept swapping).
+         * A change that loses any link the block had is dropped.
+         */
+        const hrefs = (b: { text?: string; items?: string[] } | undefined) =>
+          [...(b ? [b.text ?? "", ...(b.items ?? [])].join("\n") : "").matchAll(/\]\(([^)\s]+)\)/g)].map((m) => m[1]);
+        const changes = data.changes?.filter((c) => {
+          const before = hrefs(input.post.blocks[c.index]);
+          const after = hrefs(c.block);
+          return before.every((h) => after.filter((x) => x === h).length >= before.filter((x) => x === h).length);
+        });
+        const dropped = (data.changes?.length ?? 0) - (changes?.length ?? 0);
+        const note = dropped ? `${data.note ?? ""}${data.note ? " " : ""}(${dropped} change${dropped > 1 ? "s" : ""} skipped: it would have removed an existing link.)` : data.note;
+        return { value: undefined, changes, inserts: data.inserts, note };
+      }
       const lim = LIMITS[input.task];
       const target = input.post.targetSearch.trim().toLowerCase();
       const problems: string[] = [];
