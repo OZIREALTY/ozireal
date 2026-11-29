@@ -63,6 +63,8 @@ type Item = {
   icon: React.ComponentType<{ size?: number; className?: string }>;
   badge?: number;
   badgeTone?: "queue" | "plain";
+  /** Shown indented under the item above it. */
+  sub?: boolean;
 };
 
 /**
@@ -105,7 +107,7 @@ function buildGroups(
         { href: "/website", label: "Website", icon: Globe },
         { href: "/costs", label: "AI cost & jobs", icon: Receipt },
         { href: "/settings", label: "Settings", icon: Settings },
-        { href: "/settings/knowledge", label: "AI training", icon: BookOpen },
+        { href: "/settings/knowledge", label: "AI training", icon: BookOpen, sub: true },
       ],
     },
   ];
@@ -159,7 +161,8 @@ function NavList({
           )}
           {g.collapsible && collapsed && <div className="border-t mx-2 mb-2" />}
           {(open || collapsed) && g.items.map((item) => {
-            const active = matches(pathname, item.href);
+            // A parent stays unlit while one of its own sub-pages is open.
+            const active = matches(pathname, item.href) && !g.items.some((o) => o.sub && o.href !== item.href && o.href.startsWith(item.href + "/") && matches(pathname, o.href));
             const Icon = item.icon;
             return (
               <Link
@@ -171,6 +174,8 @@ function NavList({
                   // min-h-9 keeps every row a comfortable tap target on a phone.
                   "flex items-center gap-3 rounded-md px-2.5 min-h-11 text-[15px] font-semibold mb-0.5 transition-colors",
                   collapsed && "justify-center",
+                  // A page inside another (AI training sits in Settings): indented on a guide line.
+                  item.sub && !collapsed && "ml-5 pl-3 min-h-9 text-[14px] rounded-l-none border-l-2 border-[var(--border)]",
                   active
                     ? "accent-soft font-medium text-[var(--accent)]"
                     : "text-2 hover:surface-3",
