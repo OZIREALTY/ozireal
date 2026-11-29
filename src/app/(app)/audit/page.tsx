@@ -24,6 +24,7 @@ import {
   Empty,
 } from "@/components/ui";
 import { getAuditLog } from "@/server/queries";
+import { InsightsTabs } from "@/components/shell/insights-tabs";
 import { dateTime, relative } from "@/lib/utils";
 
 const kindMeta = {
@@ -52,8 +53,9 @@ export default async function AuditPage() {
 
   return (
     <>
+      <InsightsTabs />
       <PageHeader
-        title="Audit log"
+        title="Action log"
         subtitle="Who approved, edited, merged, committed or published — and when. Append-only, like the interaction log."
         actions={
           /* A real download. It exports the WHOLE log, not the twenty rows this

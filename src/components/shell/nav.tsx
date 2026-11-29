@@ -26,7 +26,6 @@ import {
   TrendingUp,
   Globe,
   BarChart3,
-  ScrollText,
   Sun,
   Moon,
   PanelLeftClose,
@@ -54,7 +53,7 @@ export type ShellData = {
 };
 
 /** Insights covers its sibling tabs (Reports, SEO), so it stays lit on them. */
-const ALIASES: Record<string, string[]> = { "/insights": ["/reports", "/seo"] };
+const ALIASES: Record<string, string[]> = { "/insights": ["/reports", "/seo", "/audit"] };
 function matches(pathname: string, href: string) {
   return [href, ...(ALIASES[href] ?? [])].some((h) => pathname === h || pathname.startsWith(h + "/"));
 }
@@ -107,7 +106,6 @@ function buildGroups(
         { href: "/content", label: "Content & social", icon: Newspaper },
         { href: "/website", label: "Website", icon: Globe },
         { href: "/costs", label: "AI cost & jobs", icon: Receipt },
-        { href: "/audit", label: "Audit log", icon: ScrollText },
         { href: "/settings", label: "Settings", icon: Settings },
         { href: "/settings/knowledge", label: "AI training", icon: BookOpen },
       ],
