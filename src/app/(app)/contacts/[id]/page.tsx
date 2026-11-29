@@ -1,3 +1,5 @@
+import { SuggestionStrip } from "@/components/suggestions/strip";
+import { getPendingSuggestions, getContactMerges } from "@/server/queries/suggestions";
 import Link from "next/link";
 import { MessageSquare, History } from "lucide-react";
 import { waitingFor } from "@/server/queries/waiting";
@@ -56,12 +58,14 @@ export default async function ContactDetail({
   const onListings = c ? await getContactListings(c.id) : [];
   if (!c) notFound();
 
-  const [log, contactMatches, listings, tasks, waiting] = await Promise.all([
+  const [log, contactMatches, listings, tasks, waiting, sugg, merges] = await Promise.all([
     getInteractionsFor(c.id),
     getMatchesForContact(c.id),
     getListings(),
     getTasks(),
     waitingFor(c.id),
+    getPendingSuggestions({ contactId: c.id }),
+    getContactMerges(c.id),
   ]);
 
   /** One pass over the listings already loaded beats a lookup per interaction. */
@@ -109,6 +113,7 @@ export default async function ContactDetail({
           )
         }
       />
+      <SuggestionStrip title={`AI suggestions for ${c.firstName ?? "this contact"}`} items={sugg.items} total={sugg.total} merges={merges} />
 
       {/* The phone (2026-11-21): the four things you do with a person, thumb-sized. */}
       {!c.mergedIntoId && (

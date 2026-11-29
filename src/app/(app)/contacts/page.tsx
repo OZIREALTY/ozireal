@@ -1,3 +1,5 @@
+import { SuggestionLine } from "@/components/suggestions/strip";
+import { getContactSuggestionCounts } from "@/server/queries/suggestions";
 import Link from "next/link";
 import { Download, Ban, Phone } from "lucide-react";
 import {
@@ -44,10 +46,11 @@ export default async function ContactsPage({
   /** Role filter (2026-11-12): one role, or "none" for people still to sort. */
   const roleFilter =
     sp.role === "none" || (CONTACT_ROLES as readonly string[]).includes(sp.role ?? "") ? (sp.role as string) : null;
-  const [everyone, savedViews, contactsBySource] = await Promise.all([
+  const [everyone, savedViews, contactsBySource, sc] = await Promise.all([
     getContacts({ order }),
     getSavedViews(),
     getContactsBySource(),
+    getContactSuggestionCounts(),
   ]);
   /** Search (2026-11-21): name, email, phone, suburb or tag, all words must match. */
   const q = (sp.q ?? "").trim().slice(0, 80);
@@ -105,6 +108,12 @@ export default async function ContactsPage({
           </>
         }
       />
+      {(sc.gmail + sc.merges > 0) && (
+        <SuggestionLine
+          href={sc.merges ? "/confirm" : "/contacts/gmail-check"}
+          text={[sc.gmail ? `${sc.gmail} Gmail contact suggestion${sc.gmail === 1 ? "" : "s"} (roles, new people, extra details)` : "", sc.merges ? `${sc.merges} possible duplicate${sc.merges === 1 ? "" : "s"}` : ""].filter(Boolean).join(" and ") + " waiting"}
+        />
+      )}
 
       <form action="/contacts" method="get" className="mb-4 flex gap-2" role="search">
         {roleFilter && <input type="hidden" name="role" value={roleFilter} />}
