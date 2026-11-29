@@ -68,7 +68,7 @@ export function PasswordCard({ email, setAt, google, entra }: { email: string; s
   const when = (d: string) => new Date(d).toLocaleDateString("en-AU", { day: "numeric", month: "short", year: "numeric" });
   return (
     <div>
-      <p className="text-2 text-[13px] mb-2">How you sign in to the CRM. Nobody, including the system, can see your password.</p>
+      <p className="text-2 text-[13px] mb-2">Nobody, including the system, can see your password.</p>
       <div className={row}><span className="text-2">Login email</span><b className="truncate">{email}</b></div>
       <div className={row}>
         <span className="text-2">Password</span>
