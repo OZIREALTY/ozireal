@@ -19,8 +19,8 @@ export default async function TasksPage() {
         subtitle="Anything you need to do, with your own notes and files. Nothing here was written automatically."
         actions={<NewTaskButton contacts={contactOpts} listings={listingOpts} />}
       />
-      <SuggestionStrip title="Tasks the AI spotted in your notes" items={sugg.items} total={sugg.total} showContact taskMode />
       <TaskManager tasks={tasks} contacts={contactOpts} listings={listingOpts} />
+<SuggestionStrip title="Tasks the AI spotted in your notes" items={sugg.items} total={sugg.total} showContact taskMode />
     </>
   );
 }

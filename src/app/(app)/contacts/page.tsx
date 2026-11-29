@@ -108,12 +108,6 @@ export default async function ContactsPage({
           </>
         }
       />
-      {(sc.gmail + sc.merges > 0) && (
-        <SuggestionLine
-          href={sc.merges ? "/confirm" : "/contacts/gmail-check"}
-          text={[sc.gmail ? `${sc.gmail} Gmail contact suggestion${sc.gmail === 1 ? "" : "s"} (roles, new people, extra details)` : "", sc.merges ? `${sc.merges} possible duplicate${sc.merges === 1 ? "" : "s"}` : ""].filter(Boolean).join(" and ") + " waiting"}
-        />
-      )}
 
       <form action="/contacts" method="get" className="mb-4 flex gap-2" role="search">
         {roleFilter && <input type="hidden" name="role" value={roleFilter} />}
@@ -387,6 +381,12 @@ export default async function ContactsPage({
         come. Consent state is a column because it decides what you are allowed to do
         with a row — it is not an afterthought.
       </ProtoNote>
+{(sc.gmail + sc.merges > 0) && (
+        <SuggestionLine
+          href={sc.merges ? "/confirm" : "/contacts/gmail-check"}
+          text={[sc.gmail ? `${sc.gmail} Gmail contact suggestion${sc.gmail === 1 ? "" : "s"} (roles, new people, extra details)` : "", sc.merges ? `${sc.merges} possible duplicate${sc.merges === 1 ? "" : "s"}` : ""].filter(Boolean).join(" and ") + " waiting"}
+        />
+      )}
     </>
   );
 }

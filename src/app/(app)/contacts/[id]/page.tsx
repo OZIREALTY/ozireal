@@ -113,7 +113,6 @@ export default async function ContactDetail({
           )
         }
       />
-      <SuggestionStrip title={`AI suggestions for ${c.firstName ?? "this contact"}`} items={sugg.items} total={sugg.total} merges={merges} />
 
       {/* The phone (2026-11-21): the four things you do with a person, thumb-sized. */}
       {!c.mergedIntoId && (
@@ -576,6 +575,7 @@ export default async function ContactDetail({
           )}
         </div>
       </div>
+<SuggestionStrip title={`AI suggestions for ${c.firstName ?? "this contact"}`} items={sugg.items} total={sugg.total} merges={merges} />
     </>
   );
 }

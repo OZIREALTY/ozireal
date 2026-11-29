@@ -28,7 +28,7 @@ export function SuggestionStrip({
   const count = total + merges.length;
   if (!count) return null;
   return (
-    <section className="mb-5 rounded-xl border border-[#d9ccf5] dark:border-[#4a3a7a] bg-gradient-to-br from-[#f5f0ff] to-transparent dark:from-[#2a2140] px-3 py-2.5">
+    <section className="mt-6 rounded-xl border border-[#d9ccf5] dark:border-[#4a3a7a] bg-gradient-to-br from-[#f5f0ff] to-transparent dark:from-[#2a2140] px-3 py-2.5">
       <div className="flex items-center gap-2 text-[13px] font-bold text-[#6a3fc8] dark:text-[#c4adff]">
         <Sparkles size={14} />
         {title}
@@ -83,7 +83,7 @@ export function SuggestionStrip({
 /** The one-line version, for list pages. */
 export function SuggestionLine({ text, href }: { text: string; href: string }) {
   return (
-    <Link href={href} className="mb-5 flex items-center gap-2 rounded-xl border border-[#d9ccf5] dark:border-[#4a3a7a] bg-gradient-to-br from-[#f5f0ff] to-transparent dark:from-[#2a2140] px-3 py-2.5 text-[13px] font-bold text-[#6a3fc8] dark:text-[#c4adff] hover:opacity-90">
+    <Link href={href} className="mt-6 flex items-center gap-2 rounded-xl border border-[#d9ccf5] dark:border-[#4a3a7a] bg-gradient-to-br from-[#f5f0ff] to-transparent dark:from-[#2a2140] px-3 py-2.5 text-[13px] font-bold text-[#6a3fc8] dark:text-[#c4adff] hover:opacity-90">
       <Sparkles size={14} />
       <span className="flex-1 min-w-0">{text}</span>
       <span className="text-[12.5px] font-semibold underline underline-offset-2">Review →</span>
