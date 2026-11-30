@@ -178,6 +178,20 @@ export function TaskManager({ tasks, contacts, listings }: { tasks: TaskRow[]; c
     }
     router.refresh();
   }
+  /** Board tick and the edit box: finish with an Undo bar (owner-approved preview, 2026-11-30). */
+  async function finish(t: TaskRow) {
+    setLocal((x) => ({ ...x, [t.id]: { ...x[t.id], done: true, completedAt: new Date() } }));
+    const r = await completeTask({ id: t.id }).catch(() => null);
+    if (!r?.ok) {
+      setLocal((x) => ({ ...x, [t.id]: {} }));
+      setErr(r && !r.ok ? r.error : "Could not reach the server.");
+      return;
+    }
+    onSaved(`✓ Done: ${t.title}`, async () => {
+      setLocal((x) => ({ ...x, [t.id]: {} }));
+      await reopenTask({ id: t.id }).catch(() => null);
+    });
+  }
   async function toggleDone(t: TaskRow) {
     setBusy(t.id);
     setLocal((x) => ({ ...x, [t.id]: { ...x[t.id], done: !t.done, completedAt: t.done ? null : new Date() } }));
@@ -380,11 +394,13 @@ export function TaskManager({ tasks, contacts, listings }: { tasks: TaskRow[]; c
       ) : (
         <TaskBoard
           tasks={sorted}
+          onDone={finish}
           menu={(t) => (
             <EditTaskButton
               task={{ id: t.id, title: t.title, contactId: t.contactId, listingId: t.listingId, dueAt: t.dueAt, priority: t.priority, details: t.details, otherLabel: t.otherLabel }}
               contacts={contacts}
               listings={listings}
+              onDone={() => finish(t)}
             />
           )}
           controls={(t) => (

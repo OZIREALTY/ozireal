@@ -38,7 +38,9 @@ export function TaskBoard({
   controls,
   onSaved,
   onError,
+  onDone,
 }: {
+  onDone?: (t: TaskRow) => void;
   tasks: TaskRow[];
   info: (t: TaskRow) => { text: string; red: boolean; links: { href: string; label: string }[] };
   menu: (t: TaskRow) => React.ReactNode;
@@ -242,7 +244,7 @@ export function TaskBoard({
                       : `group relative surface-2 border rounded-xl pl-8 pr-2.5 py-2 ${glow === id ? "animate-[task-glow_.7s_ease-out]" : ""}`
                   }
                 >
-                  {!isDragged && <CardBody t={t} edge={META[c].edge} info={i} menu={menu(t)} controls={controls(t)} />}
+                  {!isDragged && <CardBody t={t} edge={META[c].edge} info={i} menu={menu(t)} controls={controls(t)} onDone={onDone} />}
                 </div>
               );
             })}
@@ -264,7 +266,7 @@ export function TaskBoard({
   );
 }
 
-function CardBody({ t, edge, info, menu, controls }: { t: TaskRow; edge: string; info: { text: string; red: boolean; links: { href: string; label: string }[] }; menu: React.ReactNode; controls: React.ReactNode }) {
+function CardBody({ t, edge, info, menu, controls, onDone }: { onDone?: (t: TaskRow) => void; t: TaskRow; edge: string; info: { text: string; red: boolean; links: { href: string; label: string }[] }; menu: React.ReactNode; controls: React.ReactNode }) {
   return (
     <>
       <span aria-hidden className="absolute left-0 top-2.5 bottom-2.5 w-1 rounded-r" style={{ background: edge }} />
@@ -278,6 +280,18 @@ function CardBody({ t, edge, info, menu, controls }: { t: TaskRow; edge: string;
       <div className="flex items-start gap-2">
         <b className="flex-1 min-w-0 text-[13.5px] leading-snug">{t.title}</b>
         {menu}
+        {onDone && (
+          <button
+            type="button"
+            aria-label="Mark done"
+            title="Mark done"
+            onClick={(e) => { e.stopPropagation(); onDone(t); }}
+            onPointerDown={(e) => e.stopPropagation()}
+            className="shrink-0 h-7 w-7 rounded-full border-2 border-[#b9c2d3] grid place-items-center text-[14px] font-black text-transparent hover:border-[#2E7D32] hover:text-[#2E7D32] hover:bg-[#e8f5e9] focus-visible:text-[#2E7D32] transition-colors"
+          >
+            ✓
+          </button>
+        )}
       </div>
       {controls && <div className="mt-1.5">{controls}</div>}
       {info.text && <span className={`block text-[12px] mt-1 ${info.red ? "text-[#A12A12] font-semibold" : "text-2"}`}>{info.text}</span>}

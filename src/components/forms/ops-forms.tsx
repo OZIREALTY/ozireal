@@ -414,13 +414,22 @@ export function EditTaskButton({
   task,
   contacts,
   listings,
+  onDone,
 }: {
   task: EditableTask;
   contacts: Option[];
   listings: Option[];
+  /** Shows Mark done; saves any edits first, then finishes the task. */
+  onDone?: () => void;
 }) {
+  const doneAfter = React.useRef(false);
   const [open, setOpen] = React.useState(false);
-  const a = useAction(updateTask, { onSuccess: () => setOpen(false) });
+  const a = useAction(updateTask, {
+    onSuccess: () => {
+      setOpen(false);
+      if (doneAfter.current) { doneAfter.current = false; onDone?.(); }
+    },
+  });
 
   return (
     <>
@@ -498,6 +507,16 @@ export function EditTaskButton({
           <FormError message={a.error} />
           <div className="flex gap-2 pt-1">
             <SubmitButton pending={a.pending}>Save changes</SubmitButton>
+            {onDone && (
+              <button
+                type="submit"
+                disabled={a.pending}
+                onClick={() => { doneAfter.current = true; }}
+                className="inline-flex items-center gap-1.5 rounded-md bg-[#2E7D32] text-white px-3 min-h-9 text-[13px] font-semibold hover:opacity-90 disabled:opacity-60"
+              >
+                ✓ Mark done
+              </button>
+            )}
             <CancelButton onClick={() => setOpen(false)} />
             <span className="ml-auto"><DeleteTaskButton id={task.id} /></span>
           </div>
