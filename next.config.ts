@@ -78,6 +78,10 @@ const nextConfig: NextConfig = {
       // The Gift Party page was retired on 2026-10-31 (owner's request). Its form lives on as
       // the home page's free-book section, which is where old links and search results go.
       { source: "/realestate-gift-adelaide", destination: "/#free-book", statusCode: 301 },
+      // Old Wix addresses Search Console still reports as 404 (2026-11-30).
+      { source: "/buy-property-adelaide", destination: "/buyer-agent-adelaide", statusCode: 301 },
+      { source: "/sell", destination: "/sell-property-house-adelaide", statusCode: 301 },
+      { source: "/manage-property", destination: "/manage-property-adelaide", statusCode: 301 },
       // Renamed for search on 2026-10-31: "new homes" and "Adelaide" are what people type.
       { source: "/projects-and-opportunities", destination: "/new-homes-adelaide", statusCode: 301 },
       // "Rent Out My Property" retired 2026-10-31 (owner's request); management covers it.
