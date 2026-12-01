@@ -171,7 +171,7 @@ export function MobileToday({ data, firstName }: { data: Data; firstName: string
     const late = new Date().getHours() >= 15;
     const item = "block w-full text-left rounded-lg px-2.5 py-2 text-[14.5px] hover:surface-3";
     return (
-      <div className={inline ? "relative" : "absolute top-3 right-3 lg:top-2 lg:right-2 z-10"}>
+      <div className={`${inline ? "relative" : "absolute top-3 right-3 lg:top-2 lg:right-2"} ${open ? "z-[60]" : "z-10"}`}>
         <button type="button" aria-label="Organise this card" aria-expanded={open} onClick={() => setMenu(open ? null : k)} className="grid place-items-center w-9 h-9 lg:w-8 lg:h-8 rounded-[10px] border surface-2 hover:surface-3">
           <MoreHorizontal size={18} />
         </button>
