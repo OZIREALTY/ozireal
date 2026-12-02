@@ -72,7 +72,7 @@ function AddSheet({ onClose }: { onClose: () => void }) {
         role="dialog"
         aria-modal="true"
         aria-label="Add"
-        className="w-full surface-2 rounded-t-[22px] px-4 pt-2.5"
+        className="crm-m w-full surface-2 rounded-t-[22px] px-4 pt-2.5"
         style={{ paddingBottom: "calc(18px + env(safe-area-inset-bottom, 0px))" }}
       >
         <div className="mx-auto mb-2 h-1.5 w-11 rounded-full bg-[var(--line,#DCE2EC)] surface-3" />

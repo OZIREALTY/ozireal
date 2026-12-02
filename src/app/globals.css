@@ -240,23 +240,23 @@ body {
  * left to the desktop.
  */
 @media (max-width: 767px) {
-  .crm main {
+  .crm :is(main, .crm-m) {
     font-size: 16px;
   }
-  .crm main .text-\[10\.5px\],
-  .crm main .text-\[11px\],
-  .crm main .text-\[11\.5px\],
-  .crm main .text-\[12px\] {
+  .crm :is(main, .crm-m) .text-\[10\.5px\],
+  .crm :is(main, .crm-m) .text-\[11px\],
+  .crm :is(main, .crm-m) .text-\[11\.5px\],
+  .crm :is(main, .crm-m) .text-\[12px\] {
     font-size: 13.5px;
   }
-  .crm main .text-\[12\.5px\],
-  .crm main .text-\[13px\],
-  .crm main .text-\[13\.5px\] {
+  .crm :is(main, .crm-m) .text-\[12\.5px\],
+  .crm :is(main, .crm-m) .text-\[13px\],
+  .crm :is(main, .crm-m) .text-\[13\.5px\] {
     font-size: 14.5px;
   }
-  .crm main .min-h-7,
-  .crm main .min-h-8,
-  .crm main .min-h-9 {
+  .crm :is(main, .crm-m) .min-h-7,
+  .crm :is(main, .crm-m) .min-h-8,
+  .crm :is(main, .crm-m) .min-h-9 {
     min-height: 44px;
   }
   .crm main .proto-note {

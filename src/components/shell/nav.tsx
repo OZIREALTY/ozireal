@@ -310,7 +310,7 @@ function MobileDrawer({
       />
       <aside
         className={cn(
-          "lg:hidden fixed inset-y-0 left-0 z-50 w-[264px] max-w-[85vw] surface-2 border-r print:hidden",
+          "crm-m lg:hidden fixed inset-y-0 left-0 z-50 w-[264px] max-w-[85vw] surface-2 border-r print:hidden",
           "flex flex-col transition-transform duration-200 will-change-transform",
           open ? "translate-x-0" : "-translate-x-full",
         )}
@@ -436,7 +436,7 @@ function CommandPalette({
       onClick={onClose}
     >
       <div
-        className="surface-2 border rounded-xl w-full max-w-[520px] shadow-xl overflow-hidden"
+        className="crm-m surface-2 border rounded-xl w-full max-w-[520px] shadow-xl overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center gap-2.5 px-3.5 py-3 border-b">

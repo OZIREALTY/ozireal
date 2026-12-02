@@ -95,7 +95,7 @@ export function Findings({ checkId, result }: { checkId: string; result: CheckRe
                   loading="lazy"
                   className="w-full aspect-[4/3] object-cover rounded-md border"
                 />
-                <span className="absolute bottom-1 left-1 rounded bg-[#13254A]/85 text-white text-[10px] px-1">Photo {p}</span>
+                <span className="absolute bottom-1 left-1 rounded bg-[#13254A]/85 text-white text-[11px] px-1">Photo {p}</span>
               </a>
             ))}
             {f.photos.length === 0 && <div className="aspect-[4/3] rounded-md border border-dashed text-3 text-[10.5px] grid place-items-center text-center p-1">not photographed</div>}

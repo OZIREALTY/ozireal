@@ -449,7 +449,7 @@ export function AssistantWidget() {
         <div
           role="dialog"
           aria-label="Assistant"
-          className="fixed z-[55] inset-0 sm:inset-auto sm:bottom-6 sm:right-6 sm:w-[410px] sm:h-[min(660px,calc(100vh-48px))] surface-2 sm:border sm:rounded-2xl shadow-2xl flex flex-col overflow-hidden"
+          className="crm-m fixed z-[55] inset-0 sm:inset-auto sm:bottom-6 sm:right-6 sm:w-[410px] sm:h-[min(660px,calc(100vh-48px))] surface-2 sm:border sm:rounded-2xl shadow-2xl flex flex-col overflow-hidden"
         >
           <div className="flex items-center gap-2 px-4 h-14 border-b shrink-0">
             <span className="h-8 w-8 rounded-full bg-[var(--accent)] text-white grid place-items-center">
