@@ -177,8 +177,8 @@ export function NewContactButton() {
       <Modal open={open} onClose={() => setOpen(false)} title="New contact">
         <form onSubmit={submit} className="space-y-3">
           <div className="grid sm:grid-cols-2 gap-3">
-            <Input label="First name" name="firstName" required errors={a.fieldErrors.firstName} />
-            <Input label="Last name" name="lastName" required errors={a.fieldErrors.lastName} />
+            <Input label="First name" name="firstName" errors={a.fieldErrors.firstName} />
+            <Input label="Last name" name="lastName" errors={a.fieldErrors.lastName} />
           </div>
           <div className="grid sm:grid-cols-2 gap-3">
             <Input label="Email" name="email" type="email" errors={a.fieldErrors.email} />
@@ -665,14 +665,12 @@ export function EditContactButton({ contact }: { contact: EditableContact }) {
             <Input
               label="First name"
               name="firstName"
-              required
               defaultValue={contact.firstName}
               errors={a.fieldErrors.firstName}
             />
             <Input
               label="Last name"
               name="lastName"
-              required
               defaultValue={contact.lastName}
               errors={a.fieldErrors.lastName}
             />

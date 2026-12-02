@@ -163,8 +163,8 @@ function phoneOk(v: string): boolean {
 }
 
 const contactInput = z.object({
-  firstName: z.string().trim().min(1, "First name is required").max(80),
-  lastName: z.string().trim().min(1, "Last name is required").max(80),
+  firstName: z.string().trim().max(80).default(""),
+  lastName: z.string().trim().max(80).default(""),
   email: z
     .string()
     .trim()
@@ -176,7 +176,7 @@ const contactInput = z.object({
     .max(30)
     .refine(phoneOk, "Enter a valid phone number, like 0412 345 678, or include the country code."),
   suburb: z.string().trim().max(80).optional(),
-  roles: z.array(z.enum(CONTACT_ROLES)).min(1, "Pick at least one role"),
+  roles: z.array(z.enum(CONTACT_ROLES)).default([]),
   doNotContact: z.boolean().default(false),
 });
 
@@ -192,6 +192,8 @@ const contactInput = z.object({
 export const createContact = defineAction({
   input: contactInput,
   async handler(input, ctx) {
+    if (!input.firstName && !input.lastName && !input.email && !input.phone && !input.suburb)
+      throw new ActionError("Fill in at least one thing: a name, email or phone.");
     const emailNormalised = normaliseEmail(input.email || null);
     const phoneE164 = toE164(input.phone || null);
 
@@ -223,7 +225,7 @@ export const createContact = defineAction({
       .insert(contacts)
       .values({
         tenantId: ctx.tenantId,
-        firstName: input.firstName,
+        firstName: input.firstName || "No name",
         lastName: input.lastName,
         emailRaw: input.email || null,
         emailNormalised,
@@ -294,7 +296,7 @@ export const updateContact = defineAction({
     await ctx.tx
       .update(contacts)
       .set({
-        firstName: input.firstName,
+        firstName: input.firstName || "No name",
         lastName: input.lastName,
         emailRaw: input.email || null,
         emailNormalised: normaliseEmail(input.email || null),
