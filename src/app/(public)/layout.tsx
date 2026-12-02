@@ -59,7 +59,7 @@ const body = localFont({
 
 export const metadata: Metadata = {
   title: {
-    default: "Ozi Realty Adelaide | Real Estate Sales, Property Management & Rentals",
+    default: "Ozi Realty: Adelaide Real Estate Agent, Sales and Property Management",
     template: "%s · Ozi Realty",
   },
   description:
@@ -78,6 +78,17 @@ export const metadata: Metadata = {
  * schema.org RealEstateAgent on every public page, from the same AGENCY constants the
  * footer prints, so the markup can never claim anything the page does not.
  */
+function websiteJsonLd() {
+  const url = process.env.NEXT_PUBLIC_SITE_URL ?? "https://www.ozirealty.com.au";
+  return {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    name: "Ozi Realty",
+    alternateName: ["OziRealty", "Ozi Realty Adelaide"],
+    url: `${url}/`,
+  };
+}
+
 function agencyJsonLd() {
   const url = process.env.NEXT_PUBLIC_SITE_URL ?? "https://www.ozirealty.com.au";
   return {
@@ -148,6 +159,13 @@ export default async function PublicLayout({
         // Our own constants, not user input; JSON.stringify output is safe here.
         dangerouslySetInnerHTML={{ __html: JSON.stringify(agencyJsonLd()) }}
       />
+      {path === "/" && (
+        <script
+          type="application/ld+json"
+          // Google site name (owner, 2026-12-02): shows "Ozi Realty" above the result.
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteJsonLd()) }}
+        />
+      )}
       <SiteFooter />
       <MobileDock mobile={AGENCY.mobile} mobileHref={AGENCY.mobileHref} />
       {/* Google Analytics, public pages only (preview and the CRM excluded). */}

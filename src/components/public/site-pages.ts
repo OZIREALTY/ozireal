@@ -128,7 +128,7 @@ export const SERVICE_PAGES: ServicePage[] = [
     title: "Sell with a strategy,",
     titleEm: "not a guess",
     lede: "A campaign built on comparable sales, buyer demand for your street, and a price-maximisation strategy you can read for yourself.",
-    metaTitle: "Sell your property in Adelaide",
+    metaTitle: "Sell Your Home in Adelaide",
     metaDescription:
       "Sell your Adelaide property with OziRealty. Free premium appraisal report valued at $399, comparable sales, buyer demand analysis and a price-maximisation strategy.",
     image: "photo-1598228723793-52759bba239c",
@@ -372,7 +372,7 @@ export const SERVICE_PAGES: ServicePage[] = [
     title: "From searching to settlement,",
     titleEm: "we are with you",
     lede: "Buying a home or investment property can be complex without the right support. We help South Australian buyers find the right property and buy it with confidence.",
-    metaTitle: "Buyer agent services in Adelaide",
+    metaTitle: "Buyer's Agent Adelaide",
     metaDescription:
       "OziRealty buyer agent services for South Australian buyers: market research, suburb growth analysis, valuation, building inspection coordination and negotiation support.",
     image: "photo-1600210491892-03d54c0aaf87",

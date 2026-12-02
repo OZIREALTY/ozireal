@@ -17,7 +17,7 @@ import { Fixed } from "@/components/public/fixed";
  */
 
 export const metadata: Metadata = {
-  title: "Every listing: homes for sale and lease in Adelaide",
+  title: "Homes for Sale and Rent in Adelaide",
   description:
     "Every property Ozi Realty is advertising for sale or lease across Adelaide, plus new-home projects and buying opportunities.",
   alternates: { canonical: "/all-listings" },

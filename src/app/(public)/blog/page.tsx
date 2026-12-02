@@ -17,7 +17,7 @@ export const metadata: Metadata = {
     count; this describes what somebody searching would be looking for, which is the job
     a title tag is actually doing.
   */
-  title: "Adelaide Property Tips, Guides and Market Insights",
+  title: "Adelaide Property Blog: Tips and Market Insights",
   description:
     "Practical guides on selling, renting out, managing and investing in Adelaide property. Search by topic: property management, selling, appraisals, buying, investment and suburbs.",
   alternates: { canonical: "/blog" },

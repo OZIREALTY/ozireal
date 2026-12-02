@@ -18,7 +18,7 @@ import { Fixed } from "@/components/public/fixed";
  */
 
 export const metadata: Metadata = {
-  title: "Property Management From 2.99%",
+  title: "Property Management Adelaide, From 2.99%",
   description:
     "Adelaide property management from 2.99% with 100 days risk-free. Four plans, cost-effective maintenance, professional tenancy dispute handling, and your property cared for as your most important asset.",
   alternates: { canonical: "/manage-property-adelaide" },

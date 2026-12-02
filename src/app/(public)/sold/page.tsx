@@ -19,7 +19,7 @@ import { Fixed } from "@/components/public/fixed";
  */
 
 export const metadata: Metadata = {
-  title: "Recently sold and leased",
+  title: "Recently Sold and Leased in Adelaide",
   description:
     "What we have sold and leased across Adelaide. The archive stays up so you can see how a street has actually moved.",
   alternates: { canonical: "/sold" },
