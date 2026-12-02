@@ -3412,3 +3412,26 @@
 .pf-seg { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; }
 .pf-seg button { border: 0; background: transparent; padding: 5px 12px; font-size: 13px; cursor: pointer; color: inherit; }
 .pf-seg button[aria-pressed="true"] { background: var(--ink, #13254A); color: #fff; }
+
+/* Finder dropdowns: one drawn chevron on every browser (owner, 2026-12-02). */
+.pf-select {
+  -webkit-appearance: none; appearance: none; padding-right: 30px; text-overflow: ellipsis; white-space: nowrap;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 4.5 6 8l3.5-3.5' fill='none' stroke='%2313254A' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 10px center; background-size: 12px;
+}
+/* Compact finder on phones (owner-approved preview, 2026-12-02). */
+@media (max-width: 760px) {
+  .site .pf { gap: 8px; padding-block: 8px; }
+  .site .pf-r1 { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  .site .pf-search { grid-column: 1 / -1; padding: 8px 11px; border-radius: 9px; }
+  .site .pf-select { padding: 6px 26px 6px 9px; border-radius: 9px; background-position: right 8px center; }
+  .site .pf-r2 { gap: 8px; }
+  .site .pf-chips { flex: 0 0 100%; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; gap: 6px; padding-bottom: 2px; }
+  .site .pf-chips::-webkit-scrollbar { display: none; }
+  .site .pf-chip { flex: none; white-space: nowrap; min-height: 34px; padding: 4px 12px; font-size: 14px; }
+  .site .pf-meta { display: contents; }
+  .site .pf-clear { margin-left: auto; }
+  .site .pf-ask { order: 9; flex: 0 0 100%; padding: 0; border: 0; background: none; white-space: normal; }
+  .site .pf-ask:hover { background: none; color: var(--accent-2); }
+  .site .pf-seg button { padding: 5px 10px; }
+}
