@@ -142,7 +142,7 @@ export function ProjectFinder({
             ))}
           </select>
           <select id="pf-sort" className="pf-select" aria-label="Sort" value={sort} onChange={(e) => setSort(e.target.value as Sort)}>
-            <option value="feat">Sort: Featured</option>
+            <option value="feat">Featured</option>
             <option value="lo">Price: low to high</option>
             <option value="hi">Price: high to low</option>
           </select>

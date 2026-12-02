@@ -3435,3 +3435,11 @@
   .site .pf-ask:hover { background: none; color: var(--accent-2); }
   .site .pf-seg button { padding: 5px 10px; }
 }
+/* Fix (2026-12-02): the one-line chip row widened the whole finder past the phone screen. */
+@media (max-width: 760px) {
+  .site .pf { grid-template-columns: minmax(0, 1fr); }
+  .site .pf > * { min-width: 0; }
+  .site .pf-chips { min-width: 0; max-width: 100%; }
+  /* Selects open a picker on iPhone (no zoom), so they can go below 16px to fit three across. */
+  .site .pf .pf-select { font-size: 13.5px; padding: 7px 22px 7px 8px; background-position: right 6px center; background-size: 10px; }
+}
