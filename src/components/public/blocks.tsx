@@ -440,7 +440,7 @@ export function ProjectGrid({ items }: { items: Project[] }) {
               data-hi={text.priceMax ?? text.priceMin ?? ""}
             >
               <figure className="proj-fig">
-                {text.sold && <span className="proj-stamp">Sold</span>}
+                {text.sold && <span className="proj-stamp"><b>Sold</b></span>}
                 {photoUrl ? (
                   <Image
                     src={photoUrl}
