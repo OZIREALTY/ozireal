@@ -82,6 +82,9 @@ const nextConfig: NextConfig = {
       { source: "/buy-property-adelaide", destination: "/buyer-agent-adelaide", statusCode: 301 },
       { source: "/sell", destination: "/sell-property-house-adelaide", statusCode: 301 },
       { source: "/manage-property", destination: "/manage-property-adelaide", statusCode: 301 },
+      // Placeholder Magill slugs left on two real listings (fixed 2026-12-02).
+      { source: "/property/20-omer-st-magill", destination: "/property/8-1-waterfall-terrace-burnside", statusCode: 301 },
+      { source: "/property/20-omer-street-magill", destination: "/property/23-casuarina-way-eyre", statusCode: 301 },
       // Renamed for search on 2026-10-31: "new homes" and "Adelaide" are what people type.
       { source: "/projects-and-opportunities", destination: "/new-homes-adelaide", statusCode: 301 },
       // "Rent Out My Property" retired 2026-10-31 (owner's request); management covers it.
