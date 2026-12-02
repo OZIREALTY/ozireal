@@ -607,6 +607,7 @@ export default async function HomePage() {
                   height={b.h}
                   sizes="240px"
                   unoptimized={b.src.endsWith(".svg")}
+                  className={"big" in b && b.big ? "partner-big" : undefined}
                 />
               ))}
             </div>

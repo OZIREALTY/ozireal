@@ -3443,3 +3443,5 @@
   /* Selects open a picker on iPhone (no zoom), so they can go below 16px to fit three across. */
   .site .pf .pf-select { font-size: 13.5px; padding: 7px 22px 7px 8px; background-position: right 6px center; background-size: 10px; }
 }
+/* CoreLogic and Cotality read small at the shared height (owner, 2026-12-03). */
+.partner-row img.partner-big { height: 50px; }
