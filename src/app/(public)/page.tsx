@@ -591,9 +591,9 @@ export default async function HomePage() {
           <div className="wrap">
             <div className="sec-head">
               <div>
-                <p className="eyebrow">Our partners</p>
+                <p className="eyebrow">Our tools</p>
                 <h2 className="display">
-                  We work with <em>the best</em>
+                  The tools and data <em>behind our advice</em>
                 </h2>
               </div>
             </div>
@@ -611,6 +611,13 @@ export default async function HomePage() {
                 />
               ))}
             </div>
+            {/* AI disclosure as text, not a logo: the agency uses Claude as a customer, not a partner (owner, 2026-12-03). */}
+            <p className="partner-ai">
+              <span aria-hidden="true">✦</span>
+              <span>
+                We also use AI, including <b>Anthropic&rsquo;s Claude</b>, to help us reply faster. A person checks every message before it&rsquo;s sent.
+              </span>
+            </p>
           </div>
         </section>
       </Fixed>

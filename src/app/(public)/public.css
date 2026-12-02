@@ -3445,3 +3445,6 @@
 }
 /* CoreLogic and Cotality read small at the shared height (owner, 2026-12-03). */
 .partner-row img.partner-big { height: 50px; }
+.partner-ai { margin-top: 28px; padding-top: 18px; border-top: 1px solid var(--line); display: flex; gap: 12px; align-items: flex-start; max-width: 760px; font-size: 15.5px; line-height: 1.55; color: var(--muted); }
+.partner-ai > span:first-child { flex: none; width: 30px; height: 30px; border-radius: 8px; background: var(--paper-2); display: grid; place-items: center; }
+.partner-ai b { color: var(--ink); font-weight: 600; }
