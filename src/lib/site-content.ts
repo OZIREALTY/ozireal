@@ -189,6 +189,8 @@ function blockOptions<I extends z.ZodTypeAny>(id: I) {
       area: t(60).optional(),
       kind: t(40).optional(),
       ready: z.boolean().optional(),
+      /** No longer offered (gone from UNIFI): stamped SOLD and listed last, never deleted (owner, 2026-12-02). */
+      sold: z.boolean().optional(),
       priceMin: z.number().int().positive().optional(),
       priceMax: z.number().int().positive().optional(),
       /** Short key facts, shown as pills over the photo when the block is a project card. */

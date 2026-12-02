@@ -427,7 +427,7 @@ export function ProjectGrid({ items }: { items: Project[] }) {
         <div className="proj-grid">
           {items.map(({ image, text, cta = fallback, photoUrl }, i) => (
             <article
-              className="proj"
+              className={text.sold ? "proj proj--sold" : "proj"}
               key={image.id}
               data-proj=""
               data-order={i}
@@ -435,10 +435,12 @@ export function ProjectGrid({ items }: { items: Project[] }) {
               data-area={text.area ?? ""}
               data-kind={text.kind ?? ""}
               data-ready={text.ready ? "1" : "0"}
+              data-sold={text.sold ? "1" : "0"}
               data-lo={text.priceMin ?? ""}
               data-hi={text.priceMax ?? text.priceMin ?? ""}
             >
               <figure className="proj-fig">
+                {text.sold && <span className="proj-stamp">Sold</span>}
                 {photoUrl ? (
                   <Image
                     src={photoUrl}
@@ -528,7 +530,7 @@ export function ProjectGrid({ items }: { items: Project[] }) {
                     {/talk to esi/i.test(cta.label) && (
                       <Image className="proj-btn-face" src="/brand/esi-dor.jpg" alt="" width={62} height={62} />
                     )}
-                    {cta.label}
+                    {text.sold ? "Looking for something similar?" : cta.label}
                   </SmartLink>
                 )}
                 {/*
@@ -536,7 +538,7 @@ export function ProjectGrid({ items }: { items: Project[] }) {
                   2026-10-31). The "subject to lender approval" line was removed from these cards at the owner's
                   request (2026-11-02).
                 */}
-                <div className="proj-loan">
+                {!text.sold && <div className="proj-loan">
                   <div className="proj-loan-copy">
                     <b>
                       Need a loan, <em>fast?</em>
@@ -551,10 +553,15 @@ export function ProjectGrid({ items }: { items: Project[] }) {
                   >
                     Book a free finance chat <span aria-hidden="true">&rarr;</span>
                   </a>
-                </div>
+                </div>}
               </div>
             </article>
           ))}
+          {items.some(({ text }) => text.sold) && (
+            <p className="proj-sold-div" data-sold-div="">
+              Sold
+            </p>
+          )}
         </div>
   );
 

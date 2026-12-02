@@ -36,6 +36,8 @@ export function ProjectFinder({
   const [types, setTypes] = React.useState<Set<string>>(new Set());
   const [budget, setBudget] = React.useState("");
   const [ready, setReady] = React.useState(false);
+  /** All / Available / Sold (owner, 2026-12-02). Sold always sorts last. */
+  const [status, setStatus] = React.useState<"all" | "avail" | "sold">("all");
   const [sort, setSort] = React.useState<Sort>("feat");
   const [shown, setShown] = React.useState<number | null>(null);
   const [total, setTotal] = React.useState(0);
@@ -58,7 +60,7 @@ export function ProjectFinder({
     const needle = q.trim().toLowerCase();
     const band = BUDGETS.find(([label]) => label === budget);
     let count = 0;
-    const visible: { el: HTMLElement; lo: number | null; order: number }[] = [];
+    const visible: { el: HTMLElement; lo: number | null; order: number; sold: boolean }[] = [];
 
     for (const el of cards) {
       const d = el.dataset;
@@ -71,17 +73,18 @@ export function ProjectFinder({
         (!area || d.area === area) &&
         (types.size === 0 || types.has(d.kind ?? "")) &&
         inBudget &&
-        (!ready || d.ready === "1");
+        (!ready || d.ready === "1") &&
+        (status === "all" || (status === "sold") === (d.sold === "1"));
       el.hidden = !ok;
       if (ok) {
         count++;
-        visible.push({ el, lo, order: Number(d.order) });
+        visible.push({ el, lo, order: Number(d.order), sold: d.sold === "1" });
       }
     }
 
     // Reorder with CSS `order`, so the DOM (and its server-rendered content) never moves.
     if (sort === "feat") {
-      for (const v of visible) v.el.style.order = "";
+      for (const v of visible) v.el.style.order = v.sold ? "1001" : "";
     } else {
       const dir = sort === "lo" ? 1 : -1;
       visible
@@ -89,11 +92,13 @@ export function ProjectFinder({
           if (a.lo === null || b.lo === null) return (a.lo === null ? 1 : 0) - (b.lo === null ? 1 : 0);
           return dir * (a.lo - b.lo) || a.order - b.order;
         })
-        .forEach((v, i) => (v.el.style.order = String(i)));
+        .forEach((v, i) => (v.el.style.order = String(v.sold ? 1001 + i : i)));
     }
+    const div = grid.querySelector<HTMLElement>("[data-sold-div]");
+    if (div) div.hidden = !(status === "all" && visible.some((v) => v.sold) && visible.some((v) => !v.sold));
     setShown(count);
     setTotal(cards.length);
-  }, [q, area, types, budget, ready, sort]);
+  }, [q, area, types, budget, ready, sort, status]);
 
   const toggleType = (k: string) => {
     const next = new Set(types);
@@ -107,6 +112,7 @@ export function ProjectFinder({
     setTypes(new Set());
     setBudget("");
     setReady(false);
+    setStatus("all");
     setSort("feat");
   };
 
@@ -156,6 +162,13 @@ export function ProjectFinder({
             <input id="pf-ready" type="checkbox" checked={ready} onChange={(e) => setReady(e.target.checked)} />
             Ready now
           </label>
+          <div className="pf-seg" role="group" aria-label="Availability">
+            {([["all", "All"], ["avail", "Available"], ["sold", "Sold"]] as const).map(([v, l]) => (
+              <button key={v} type="button" aria-pressed={status === v} onClick={() => setStatus(v)}>
+                {l}
+              </button>
+            ))}
+          </div>
           <span className="pf-meta">
             <button type="button" className="pf-clear" onClick={clear}>
               Clear

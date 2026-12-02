@@ -3389,3 +3389,22 @@
 .svc-card:has(.svc-cta):hover .svc-card-go { gap: 8px; }
 .dark .svc-cta { color: #fff; }
 @media (prefers-reduced-motion: reduce) { .svc-cta { animation: none; background-position: 0 0; } }
+
+/* Sold projects (owner, 2026-12-02): stamped, greyed, always after the available ones. */
+.proj--sold { order: 1001; }
+.proj--sold .proj-fig img, .proj--sold .proj-fig .proj-art { filter: grayscale(1) brightness(1.05); }
+.proj--sold .proj-body { opacity: .78; }
+.proj-stamp {
+  position: absolute; z-index: 3; top: 26px; left: -42px; transform: rotate(-30deg);
+  background: #b3261e; color: #fff; font-weight: 900; letter-spacing: .2em; text-transform: uppercase;
+  font-size: 15px; padding: 6px 56px; box-shadow: 0 2px 8px rgba(0,0,0,.28); pointer-events: none;
+}
+.proj-sold-div {
+  order: 1000; grid-column: 1 / -1; margin: 6px 0 0; display: flex; align-items: center; gap: 12px;
+  font-size: 13px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3, #7a6f60);
+}
+.proj-sold-div::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+.proj-sold-div[hidden] { display: none; }
+.pf-seg { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; }
+.pf-seg button { border: 0; background: transparent; padding: 5px 12px; font-size: 13px; cursor: pointer; color: inherit; }
+.pf-seg button[aria-pressed="true"] { background: var(--ink, #13254A); color: #fff; }
