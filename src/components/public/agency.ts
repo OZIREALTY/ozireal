@@ -37,6 +37,8 @@ export const AGENCY = {
   licence: "RLA 350 628",
   abn: "14 682 825 449",
   email: "support@ozirealty.com.au",
+  /** Esi's own address, shown on the founder card (owner, 2026-12-02). */
+  principalEmail: "esi@ozirealty.com.au",
 } as const;
 
 /**

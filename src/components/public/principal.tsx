@@ -40,7 +40,7 @@ export function PrincipalCard({
         <p className="principal-contact">
           <a href={AGENCY.phoneHref}>{AGENCY.phone}</a>
           <br />
-          <a href={`mailto:${AGENCY.email}`}>{AGENCY.email}</a>
+          <a href={`mailto:${AGENCY.principalEmail}`}>{AGENCY.principalEmail}</a>
         </p>
         {cta && (
           <Link className="btn" href={cta.href}>
