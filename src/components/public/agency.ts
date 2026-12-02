@@ -198,6 +198,10 @@ export const PARTNERS = [
   { name: "REISA", src: "/brand/partner-reisa.png", w: 2730, h: 586 },
   { name: "OnTheHouse", src: "/brand/partner-onthehouse.png", w: 1069, h: 263 },
   { name: "Reapit", src: "/brand/partner-reapit.png", w: 952, h: 210 },
+  // MRI added at the owner's request (2026-12-03). MRI publishes no separate Property Tree logo; this
+  // follows its own sub-nav: the MRI mark beside the product name.
+  { name: "MRI Software", src: "/brand/partner-mri.svg", w: 1367, h: 610 },
+  { name: "MRI Property Tree", src: "/brand/partner-propertytree.svg", w: 300, h: 48 },
   { name: "Google", src: "/brand/partner-google.png", w: 653, h: 221 },
 ] as const;
 

@@ -606,6 +606,7 @@ export default async function HomePage() {
                   width={b.w}
                   height={b.h}
                   sizes="240px"
+                  unoptimized={b.src.endsWith(".svg")}
                 />
               ))}
             </div>
