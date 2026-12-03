@@ -46,6 +46,16 @@ import {
 } from "@/components/forms/contact-forms";
 import { EditPreferencesButton } from "@/components/forms/preferences-form";
 import { roleLabel } from "@/lib/roles";
+
+/** Role tags under the name (owner, 2026-12-03). */
+const ROLE_TONE: Record<string, string> = {
+  buyer: "bg-[#e7eefc] text-[#0033cc] dark:bg-[#1a2647] dark:text-[#9db4ff]",
+  vendor: "bg-[#fde4dc] text-[#b3341a] dark:bg-[#3a1d16] dark:text-[#f08a6a]",
+  landlord: "bg-[#e3f4ea] text-[#1f7a4d] dark:bg-[#173527] dark:text-[#5fd39a]",
+  tenant: "bg-[#e0f3f6] text-[#0e6b7a] dark:bg-[#15333a] dark:text-[#6fd0df]",
+  investor: "bg-[#efe8fb] text-[#5b2bb5] dark:bg-[#2a1f45] dark:text-[#c3a8f5]",
+  developer: "bg-[#fff3d1] text-[#9a6a00] dark:bg-[#3a3016] dark:text-[#f0c14b]",
+};
 import { TaskSuggestions, WaitForReading } from "@/components/contacts/task-suggestion";
 import { getContactListings, LISTING_ROLE_LABELS } from "@/server/queries/stock";
 
@@ -77,7 +87,16 @@ export default async function ContactDetail({
     <>
       <PageHeader
         title={`${c.firstName} ${c.lastName}`}
-        subtitle={`${c.roles.map(roleLabel).join(" · ")} · owned by ${c.owner ?? "unassigned"} · created ${shortDate(c.createdAt)}`}
+        below={
+          c.roles.length ? (
+            <div className="flex flex-wrap gap-1.5 mt-2">
+              {c.roles.map((r) => (
+                <span key={r} className={`rounded-full px-2.5 py-0.5 text-[13px] font-semibold ${ROLE_TONE[r] ?? "surface-3 text-2"}`}>{roleLabel(r)}</span>
+              ))}
+            </div>
+          ) : null
+        }
+        subtitle={`Owned by ${c.owner ?? "unassigned"} · created ${shortDate(c.createdAt)}`}
         actions={
           // A superseded record takes no new activity. Leaving the buttons here would
           // contradict the banner below and split one person's history across two

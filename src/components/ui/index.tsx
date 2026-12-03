@@ -8,10 +8,13 @@ export function PageHeader({
   title,
   subtitle,
   actions,
+  below,
 }: {
   title: string;
   subtitle?: string;
   actions?: React.ReactNode;
+  /** Shown between the title and the subtitle, e.g. a contact's role tags. */
+  below?: React.ReactNode;
 }) {
   return (
     <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 sm:gap-6 border-b pb-4 mb-5 sm:mb-6">
@@ -19,6 +22,7 @@ export function PageHeader({
         <h1 className="text-[24px] sm:text-[26px] leading-tight font-extrabold tracking-[-0.02em]">
           {title}
         </h1>
+        {below}
         {subtitle && <p className="text-2 mt-1 text-[14px] max-w-2xl">{subtitle}</p>}
       </div>
       {actions && (

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { DontSendButton } from "./dont-send";
 import { ApprovalActions } from "@/components/forms/approval-actions";
 import { EmailFrame } from "@/components/campaigns/review";
 import type { waitingFor } from "@/server/queries/waiting";
@@ -34,9 +35,12 @@ export function WaitingForContact({ items, name }: { items: Item[]; name: string
               <p className="rounded-xl bg-[#fff3d1] dark:bg-[#3a3016] text-[#9a6a00] dark:text-[#f0c14b] px-3 py-2 text-[14px] mb-2">Check: {i.reviewNote}</p>
             )}
             {i.campaignId ? (
-              <Link href={`/campaigns/${i.campaignId}/review`} className="inline-flex rounded-xl bg-[var(--accent)] text-white font-bold px-4 min-h-10 items-center">
-                Review and send with its batch
-              </Link>
+              <div className="flex flex-wrap items-center gap-2">
+                <Link href={`/campaigns/${i.campaignId}/review`} className="inline-flex rounded-xl bg-[var(--accent)] text-white font-bold px-4 min-h-10 items-center">
+                  Review and send with its batch
+                </Link>
+                {i.status === "pending" && <DontSendButton id={i.id} />}
+              </div>
             ) : (
               <>
                 {i.kind === "email" ? (
