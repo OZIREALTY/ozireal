@@ -1,6 +1,7 @@
 import { and, desc, eq, isNull, sql } from "drizzle-orm";
 import { query } from "@/db";
 import { consents, contactIntent, contacts, listings, matches, properties, savedViews, suburbs } from "@/db/schema";
+import { roleLabel } from "@/lib/roles";
 import { segmentAudience } from "@/server/segments/preview";
 import { isEmptySegment, parseStoredFilter } from "@/server/segments/schema";
 
@@ -37,6 +38,7 @@ export async function composeData() {
         lastName: contacts.lastName,
         email: contacts.emailRaw,
         tags: contacts.tags,
+        roles: sql<string[]>`coalesce((select array_agg(r.role::text) from contact_roles r where r.contact_id = ${contacts.id}), '{}')`,
         suburb: contacts.suburb,
         doNotContact: contacts.doNotContact,
         intent: contactIntent.intentType,
@@ -65,9 +67,11 @@ export async function composeData() {
     }
 
     const tagCount = new Map<string, number>();
+    const roleCount = new Map<string, number>();
     const out = people.map((p) => {
       const tags = (p.tags ?? []).filter((t) => t && !/\.(csv|xlsx|vcf)$|^export_|^imported/i.test(t));
       for (const t of tags) tagCount.set(t, (tagCount.get(t) ?? 0) + 1);
+      for (const r of p.roles ?? []) roleCount.set(r, (roleCount.get(r) ?? 0) + 1);
       const reachable = !!p.email && !p.doNotContact && consent.get(p.id) === "granted";
       const canEmail = reachable;
       return {
@@ -75,6 +79,7 @@ export async function composeData() {
         name: `${p.firstName ?? ""} ${p.lastName ?? ""}`.trim() || p.email || "Unnamed",
         firstName: p.firstName,
         tags,
+        roles: p.roles ?? [],
         suburb: p.suburb,
         intent: p.intent,
         canEmail,
@@ -96,7 +101,9 @@ export async function composeData() {
       const members = await segmentAudience(tx, filter);
       audiences.push({ id: s.id, name: s.name, members: members.map((m) => m.id) });
     }
-    return { homes, people: out, tags, audiences };
+    // By role (owner, 2026-12-03): Buyer, Tenant, Landlord... as groups, largest first.
+    const roles = [...roleCount.entries()].sort((a, b) => b[1] - a[1]).map(([role, n]) => ({ role, label: roleLabel(role), n }));
+    return { homes, people: out, tags, roles, audiences };
   });
 }
 export type ComposeData = Awaited<ReturnType<typeof composeData>>;

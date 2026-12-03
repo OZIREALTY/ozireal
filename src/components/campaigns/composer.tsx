@@ -86,6 +86,7 @@ export function Composer({
       const inGroup =
         (groups.has("matched") && picked.some((h) => p.matches[h.propertyId] !== undefined)) ||
         (groups.has("all") && p.canEmail) ||
+        [...groups].some((g) => g.startsWith("role:") && p.roles.includes(g.slice(5))) ||
         [...groups].some((g) => g.startsWith("tag:") && p.tags.includes(g.slice(4))) ||
         [...groups].some((g) => g.startsWith("seg:") && !!audienceMembers.get(g.slice(4))?.has(p.id));
       if ((inGroup || hand.has(p.id)) && !removed.has(p.id)) ids.add(p.id);
@@ -413,6 +414,18 @@ export function Composer({
                     )}
                     <GroupRow checked={groups.has("all")} onChange={() => toggleGroup("all")} title="Everyone I can email" hint="Every contact with email consent" n={emailable} />
                   </div>
+                  {data.roles.length > 0 && (
+                    <>
+                      <p className="font-bold text-[13.5px] mt-4 mb-2">By role</p>
+                      <div className="flex flex-wrap gap-1.5">
+                        {data.roles.map((r) => (
+                          <button key={r.role} type="button" style={selStyle(groups.has(`role:${r.role}`))} className={pill(groups.has(`role:${r.role}`))} onClick={() => toggleGroup(`role:${r.role}`)}>
+                            {r.label} <span className="text-2 font-normal">{r.n}</span>
+                          </button>
+                        ))}
+                      </div>
+                    </>
+                  )}
                   {data.tags.length > 0 && (
                     <>
                       <p className="font-bold text-[13.5px] mt-4 mb-2">By tag</p>
