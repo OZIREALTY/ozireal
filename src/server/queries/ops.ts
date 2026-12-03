@@ -249,6 +249,9 @@ export async function getCampaigns() {
         // Counts over real recipient rows, so they cannot drift from what happened.
         recipients: sql<number>`(select count(*)::int from ${campaignRecipients} r where r.campaign_id = ${campaigns.id})`,
         approved: sql<number>`(select count(*)::int from approval_items a where a.campaign_id = ${campaigns.id} and a.status = 'sent')`,
+        pending: sql<number>`(select count(*)::int from approval_items a where a.campaign_id = ${campaigns.id} and a.status in ('pending','approved'))`,
+        // Recipients still being drafted: no draft yet and not skipped.
+        drafting: sql<number>`(select count(*)::int from ${campaignRecipients} r where r.campaign_id = ${campaigns.id} and r.approval_item_id is null and r.blocked_reason is null)`,
         blocked: sql<number>`(select count(*)::int from ${campaignRecipients} r where r.campaign_id = ${campaigns.id} and r.blocked_reason is not null)`,
         opened: sql<number>`(select count(*)::int from approval_items a where a.campaign_id = ${campaigns.id} and a.opened_at is not null)`,
         replied: sql<number>`(select count(*)::int from approval_items a where a.campaign_id = ${campaigns.id} and a.replied_at is not null)`,
