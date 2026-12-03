@@ -1,7 +1,7 @@
 import { SuggestionStrip } from "@/components/suggestions/strip";
 import { getPendingSuggestions, getContactMerges } from "@/server/queries/suggestions";
 import Link from "next/link";
-import { BriefEdit } from "@/components/contacts/brief-edit";
+import { BriefCard } from "@/components/contacts/brief-edit";
 import { MessageSquare, History } from "lucide-react";
 import { waitingFor } from "@/server/queries/waiting";
 import { WaitingForContact } from "@/components/contacts/waiting";
@@ -172,49 +172,20 @@ export default async function ContactDetail({
       <div className="grid lg:grid-cols-3 gap-6">
         <div className="lg:col-span-2 space-y-6 min-w-0">
           {c.intent && (
-            <Card className="border-[#4a3aa7]/25 bg-[#4a3aa7]/[0.04]">
-              <div className="flex flex-wrap items-center gap-2 mb-2">
-                <Sparkles size={14} className="text-[#4a3aa7] dark:text-[#a79bf0]" />
-                <CardTitle>Rolling brief</CardTitle>
-                <BriefEdit contactId={c.id} />
-                <span className="text-3 text-[11.5px] ml-auto">
-                  rebuilt {relative(c.intent.rebuiltAt)}
-                </span>
-              </div>
-              <p className="text-[13.5px] leading-relaxed">
-                {c.intent.brief ?? "No brief built yet."}
-              </p>
-              <div className="mt-3 pt-3 border-t">
-                <KeyValue
-                  cols={3}
-                  items={[
-                    ["Intent", <span className="capitalize" key="i">{c.intent.type ?? "—"}</span>],
-                    ["Budget band", c.intent.budgetBand ?? "—"],
-                    ["Timeline", c.intent.timeline ?? "—"],
-                    [
-                      "Sentiment",
-                      <span className="capitalize" key="s">
-                        {c.intent.sentiment ?? "—"}
-                      </span>,
-                    ],
-                    [
-                      "Confidence",
-                      c.intent.confidence !== null
-                        ? c.intent.confidence.toFixed(2)
-                        : "—",
-                    ],
-                    [
-                      "Blockers",
-                      c.intent.blockers.length ? c.intent.blockers.join("; ") : "None",
-                    ],
-                  ]}
-                />
-              </div>
-              <ProtoNote>
-                Derived, never hand-edited. A wrong brief is fixed by correcting the
-                interaction underneath it, then letting the job rebuild.
-              </ProtoNote>
-            </Card>
+            <BriefCard
+              contactId={c.id}
+              data={{
+                brief: c.intent.brief,
+                type: c.intent.type,
+                budgetBand: c.intent.budgetBand,
+                timeline: c.intent.timeline,
+                sentiment: c.intent.sentiment,
+                confidence: c.intent.confidence,
+                blockers: c.intent.blockers,
+                rebuiltLabel: relative(c.intent.rebuiltAt),
+                rebuiltAt: new Date(c.intent.rebuiltAt).toISOString(),
+              }}
+            />
           )}
 
           <WaitingForContact items={waiting} name={`${c.firstName} ${c.lastName}`.trim()} />
