@@ -1,6 +1,7 @@
 import { SuggestionStrip } from "@/components/suggestions/strip";
 import { getPendingSuggestions, getContactMerges } from "@/server/queries/suggestions";
 import Link from "next/link";
+import { BriefEdit } from "@/components/contacts/brief-edit";
 import { MessageSquare, History } from "lucide-react";
 import { waitingFor } from "@/server/queries/waiting";
 import { WaitingForContact } from "@/components/contacts/waiting";
@@ -172,9 +173,10 @@ export default async function ContactDetail({
         <div className="lg:col-span-2 space-y-6 min-w-0">
           {c.intent && (
             <Card className="border-[#4a3aa7]/25 bg-[#4a3aa7]/[0.04]">
-              <div className="flex items-center gap-2 mb-2">
+              <div className="flex flex-wrap items-center gap-2 mb-2">
                 <Sparkles size={14} className="text-[#4a3aa7] dark:text-[#a79bf0]" />
                 <CardTitle>Rolling brief</CardTitle>
+                <BriefEdit contactId={c.id} />
                 <span className="text-3 text-[11.5px] ml-auto">
                   rebuilt {relative(c.intent.rebuiltAt)}
                 </span>

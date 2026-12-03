@@ -310,7 +310,7 @@ export async function rebuildContactIntent(tenantId: string, contactId: string) 
   if (ctx.log.length === 0) return { skipped: "no-interactions" };
 
   const config = await getLlmConfig(tenantId);
-  const prompt = loadPrompt("rolling-brief.v1");
+  const prompt = loadPrompt("rolling-brief.v2");
   const { data } = await runTask(briefOutput, {
     task: "rebuild-contact-intent",
     model: "sonnet",
