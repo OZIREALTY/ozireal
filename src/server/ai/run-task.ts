@@ -53,6 +53,23 @@ export async function runTask<S extends z.ZodTypeAny>(
  * The first balanced JSON object in the text. Models are asked for JSON only, but a
  * stray preamble or a markdown fence must not fail a job that carried valid data.
  */
+/** Raw newlines, returns and tabs inside JSON strings, escaped. */
+function escapeRawControlChars(json: string): string {
+  let out = "";
+  let inString = false;
+  let escaped = false;
+  for (const ch of json) {
+    if (escaped) escaped = false;
+    else if (ch === "\\" && inString) escaped = true;
+    else if (ch === '"') inString = !inString;
+    else if (inString && ch === "\n") { out += "\\n"; continue; }
+    else if (inString && ch === "\r") { out += "\\r"; continue; }
+    else if (inString && ch === "\t") { out += "\\t"; continue; }
+    out += ch;
+  }
+  return out;
+}
+
 export function extractJson(text: string): unknown | null {
   const cleaned = text.replace(/```(?:json)?/g, "");
   const start = cleaned.indexOf("{");
@@ -74,10 +91,17 @@ export function extractJson(text: string): unknown | null {
       else if (ch === "}") {
         depth--;
         if (depth === 0) {
+          const body = cleaned.slice(start, i + 1);
           try {
-            return JSON.parse(cleaned.slice(start, i + 1));
+            return JSON.parse(body);
           } catch {
-            return null;
+            // Models sometimes put real line breaks inside a string (2026-12-03: four
+            // campaign emails skipped). Escape them and try once more.
+            try {
+              return JSON.parse(escapeRawControlChars(body));
+            } catch {
+              return null;
+            }
           }
         }
       }
