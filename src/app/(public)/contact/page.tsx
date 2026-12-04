@@ -3,7 +3,6 @@ import Image from "next/image";
 import Link from "next/link";
 import { FormSection } from "@/components/public/forms/form-section";
 import { ContactTabs } from "@/components/public/contact-tabs";
-import { BookingSection } from "@/components/public/booking/booking-section";
 import { AGENCY, PORTRAIT, REPORTS, photo } from "@/components/public/agency";
 import { Fixed } from "@/components/public/fixed";
 
@@ -98,7 +97,7 @@ export default function Page() {
             </div>
             <ContactTabs
               message={<FormSection slug="contact" bare />}
-              meeting={<BookingSection fallback={<FormSection slug="book-online" bare />} />}
+              meeting={<FormSection slug="book-online" bare />}
             />
           </div>
         </section>

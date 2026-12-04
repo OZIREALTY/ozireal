@@ -2,6 +2,7 @@ import { EnquiryForm } from "./enquiry-form";
 import { formForSlug } from "./definitions";
 import { publicFormKey } from "@/server/public/forms";
 import { AGENCY } from "../agency";
+import { BookingWidget } from "../booking/booking-widget";
 
 /**
  * The server half of an enquiry form.
@@ -28,6 +29,18 @@ export async function FormSection({
   const definition = formForSlug(slug);
   if (!definition) return null;
   const formKey = await publicFormKey();
+
+  // The meeting form is the live calendar booking everywhere (owner, 2026-12-05); the
+  // request form underneath shows only while Google Calendar is not connected.
+  if (slug === "book-online") {
+    const booking = (
+      <BookingWidget
+        formKey={formKey}
+        fallback={<EnquiryForm definition={definition} formKey={formKey} phone={phone} phoneHref={phoneHref} />}
+      />
+    );
+    return bare ? booking : <section className="sec enq-sec" id="enquire"><div className="wrap">{booking}</div></section>;
+  }
 
   // `bare`: just the form, for a section that supplies its own layout (the home page book).
   if (bare) {
