@@ -52,7 +52,7 @@ const FAQS = [
 export default function Page() {
   return (
     <>
-      <section className="sl-hero sl-hero--compact">
+      <section className="sl-hero sl-hero--compact sl-hero--dubai">
         <Image className="sl-hero-bg" src={photo(page.image, 1600)} alt="" fill priority sizes="100vw" />
         <div className="wrap">
           <p className="eyebrow">Overseas investment from Australia</p>

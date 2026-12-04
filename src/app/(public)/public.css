@@ -3546,3 +3546,6 @@
 /* Computer: the split Next in the times column is the button; the full-width one is for phones. */
 .bk-next-m { display: none !important; }
 @media (max-width: 760px) { .bk-next-m { display: block !important; } }
+
+/* Overseas investment: the real Dubai skyline, lightly tinted only behind the text (owner, 2026-12-05). */
+.site .sl-hero--dubai::before { background: linear-gradient(90deg, rgba(10,24,46,.78) 0%, rgba(10,24,46,.45) 42%, rgba(10,24,46,0) 70%); } .site .sl-hero--dubai .sl-hero-bg { object-position: center 35%; } @media (max-width: 760px) { .site .sl-hero--dubai::before { background: linear-gradient(180deg, rgba(10,24,46,.55) 0%, rgba(10,24,46,.75) 100%); } }
