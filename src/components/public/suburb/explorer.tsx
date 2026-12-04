@@ -68,7 +68,7 @@ export function Explorer({ w, h, items, formKey }: { w: number; h: number; items
   };
   React.useEffect(() => {
     const onPop = () => {
-      const m = window.location.pathname.match(/^/adelaide-suburbs/([a-z0-9-]+)$/);
+      const m = window.location.pathname.match(/^\/adelaide-suburbs\/([a-z0-9-]+)$/);
       setSel(m ? items.find((x) => x.slug === m[1]) ?? null : null);
     };
     window.addEventListener("popstate", onPop);
