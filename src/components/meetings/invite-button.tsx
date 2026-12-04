@@ -48,6 +48,7 @@ export function InviteMeetingButton({
     onSuccess: (r) => {
       setOpen(false);
       setDone((r as { when: string }).when);
+      setTimeout(() => setDone(null), 9000);
     },
   });
   const free = useAction(nextFreeTimes, { refreshOnSuccess: false, onSuccess: (r) => setPicks((r as { slots: string[] }).slots) });
@@ -81,9 +82,10 @@ export function InviteMeetingButton({
       </button>
       {blocked && <span className="sr-only">{blocked}</span>}
       {done && (
-        <p className="basis-full text-[13px] rounded-lg bg-[#e3f4ea] text-[#1f6b45] dark:bg-[#173527] dark:text-[#5fd39a] px-3 py-2">
-          ✓ Meeting booked for {done}. The Google Meet link was emailed to {name.split(" ")[0]}.
-        </p>
+        <div role="status" className="fixed z-[80] bottom-24 lg:bottom-6 left-1/2 -translate-x-1/2 w-[min(92vw,480px)] rounded-xl bg-[#1f6b45] text-white text-[13.5px] px-4 py-3 shadow-xl flex items-start gap-3">
+          <span className="flex-1">✓ Meeting booked for {done}. The Google Meet link was emailed to {name.split(" ")[0]}.</span>
+          <button type="button" aria-label="Close" onClick={() => setDone(null)} className="opacity-80 hover:opacity-100">✕</button>
+        </div>
       )}
       <Modal open={open} onClose={() => setOpen(false)} title="Invite to a meeting">
         <form onSubmit={submit} className="space-y-3">

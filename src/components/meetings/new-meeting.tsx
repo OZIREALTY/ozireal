@@ -20,6 +20,7 @@ export function NewMeetingButton({ contacts, topics }: { contacts: { value: stri
     onSuccess: (r) => {
       setOpen(false);
       setSent((r as { when: string }).when);
+      setTimeout(() => setSent(null), 9000);
     },
   });
   const options = [...new Set([...SERVICES, ...topics])];
@@ -41,7 +42,6 @@ export function NewMeetingButton({ contacts, topics }: { contacts: { value: stri
   return (
     <>
       <div className="flex flex-wrap items-center gap-3">
-        {sent && <span className="text-[13px] text-[#1f7a4d] dark:text-[#5fd39a]">✓ Booked for {sent}. The Meet link was emailed.</span>}
         <button
           type="button"
           onClick={() => {
@@ -53,6 +53,12 @@ export function NewMeetingButton({ contacts, topics }: { contacts: { value: stri
           <CalendarPlus size={14} /> New meeting
         </button>
       </div>
+      {sent && (
+        <div role="status" className="fixed z-[80] bottom-24 lg:bottom-6 left-1/2 -translate-x-1/2 w-[min(92vw,480px)] rounded-xl bg-[#1f6b45] text-white text-[13.5px] px-4 py-3 shadow-xl flex items-start gap-3">
+          <span className="flex-1">✓ Booked for {sent}. The Google Meet link was emailed.</span>
+          <button type="button" aria-label="Close" onClick={() => setSent(null)} className="opacity-80 hover:opacity-100">✕</button>
+        </div>
+      )}
       <Modal open={open} onClose={() => setOpen(false)} title="New meeting with a contact">
         <form onSubmit={submit} className="space-y-3">
           <SearchSelect label="Contact" name="contactId" options={contacts.map((c) => ({ ...c, hint: c.hint ?? undefined }))} errors={a.fieldErrors.contactId} />
