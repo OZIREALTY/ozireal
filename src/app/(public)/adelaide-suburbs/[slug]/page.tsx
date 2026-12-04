@@ -43,7 +43,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   return {
     title: `${p.name} SA ${p.postcode} suburb guide: house prices, schools and transport`,
     description: `${p.name} suburb guide: ${bits.join(", ")}. Schools, public transport and neighbouring suburbs, from official government data.`,
-    alternates: { canonical: `/suburbs/${p.slug}` },
+    alternates: { canonical: `/adelaide-suburbs/${p.slug}` },
     robots: p.indexable ? undefined : { index: false, follow: true },
   };
 }
@@ -98,7 +98,7 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
     "@context": "https://schema.org",
     "@graph": [
       { "@type": "Place", name: `${name} SA ${p.postcode}`, geo: { "@type": "GeoCoordinates", latitude: d.lat, longitude: d.lng }, address: { "@type": "PostalAddress", addressLocality: name, addressRegion: "SA", postalCode: p.postcode, addressCountry: "AU" } },
-      { "@type": "BreadcrumbList", itemListElement: [{ "@type": "ListItem", position: 1, name: "Suburbs", item: "https://www.ozirealty.com.au/suburbs" }, { "@type": "ListItem", position: 2, name }] },
+      { "@type": "BreadcrumbList", itemListElement: [{ "@type": "ListItem", position: 1, name: "Suburbs", item: "https://www.ozirealty.com.au/adelaide-suburbs" }, { "@type": "ListItem", position: 2, name }] },
     ],
   };
 
@@ -250,7 +250,7 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
           <section id="sg-nearby" className="sg-sec">
             <h2>Suburbs around {name}</h2>
             <div className="sg-nb">
-              {shapes.sort((a, b) => a.name.localeCompare(b.name)).map((s) => <Link key={s.slug} href={`/suburbs/${s.slug}`}>{s.name}</Link>)}
+              {shapes.sort((a, b) => a.name.localeCompare(b.name)).map((s) => <Link key={s.slug} href={`/adelaide-suburbs/${s.slug}`}>{s.name}</Link>)}
             </div>
           </section>
         )}

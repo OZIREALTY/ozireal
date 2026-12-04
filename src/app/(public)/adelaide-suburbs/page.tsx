@@ -17,7 +17,7 @@ export const metadata: Metadata = {
   title: "Adelaide suburb explorer: house prices, schools and transport by suburb",
   description:
     "Explore Adelaide suburbs on a map coloured by median house price, train access, schools and renters. Find the suburb that fits, with official government data for every suburb.",
-  alternates: { canonical: "/suburbs" },
+  alternates: { canonical: "/adelaide-suburbs" },
 };
 
 export default async function Page() {
@@ -51,7 +51,7 @@ export default async function Page() {
                 <h3>{l}</h3>
                 <ul>
                   {list.map((g) => (
-                    <li key={g.slug}><Link href={`/suburbs/${g.slug}`}>{g.name}</Link></li>
+                    <li key={g.slug}><Link href={`/adelaide-suburbs/${g.slug}`}>{g.name}</Link></li>
                   ))}
                 </ul>
               </div>

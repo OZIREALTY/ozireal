@@ -122,7 +122,7 @@ export function Explorer({ w, h, items, formKey }: { w: number; h: number; items
             </div>
             <div className="ex-btns">
               <button type="button" onClick={() => save(sel)}>{isSaved(sel) ? "♥ Saved" : "♡ Save"}</button>
-              <Link className="ex-go" href={`/suburbs/${sel.slug}`}>Open guide →</Link>
+              <Link className="ex-go" href={`/adelaide-suburbs/${sel.slug}`}>Open guide →</Link>
             </div>
           </div>
         ) : (
@@ -192,7 +192,7 @@ function Cards({ items, onClose, save, isSaved }: { items: ExplorerSuburb[]; onC
               <div><span>Nearest primary</span><b>{cur.primaryKm != null ? `${cur.primaryKm} km` : "—"}</b></div>
               <div><span>Train</span><b>{cur.trainKm != null ? `${cur.trainKm} km` : "—"}</b></div>
             </div>
-            <Link href={`/suburbs/${cur.slug}`} className="ex-sw-link">Open the {cur.name} guide →</Link>
+            <Link href={`/adelaide-suburbs/${cur.slug}`} className="ex-sw-link">Open the {cur.name} guide →</Link>
             <div className="ex-swa">
               <button type="button" onClick={() => next(false)}>✕ Skip</button>
               <button type="button" className="sv" onClick={() => next(true)}>{isSaved(cur) ? "♥ Saved" : "♥ Save"}</button>
@@ -259,7 +259,7 @@ function Quiz({ items, onClose, onSend }: { items: ExplorerSuburb[]; onClose: ()
           <h3>{results.length ? `${results.length} suburbs that fit` : "No suburb fits all of that"}</h3>
           <p className="ex-mut">{a.goal} · {a.budget} · {a.need} · {a.far}. House medians from the Valuer-General.</p>
           {results.map((s, i) => (
-            <Link key={s.slug} href={`/suburbs/${s.slug}`} className="ex-res">
+            <Link key={s.slug} href={`/adelaide-suburbs/${s.slug}`} className="ex-res">
               <b>{i + 1}. {s.name}</b>
               <small>{reason(s)}</small>
             </Link>

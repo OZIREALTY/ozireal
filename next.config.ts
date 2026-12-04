@@ -79,6 +79,9 @@ const nextConfig: NextConfig = {
       // the home page's free-book section, which is where old links and search results go.
       { source: "/realestate-gift-adelaide", destination: "/#free-book", statusCode: 301 },
       // Old Wix addresses Search Console still reports as 404 (2026-11-30).
+      // Suburb guides moved to /adelaide-suburbs (owner, 2026-12-05). Keep this address for good.
+      { source: "/suburbs", destination: "/adelaide-suburbs", statusCode: 301 },
+      { source: "/suburbs/:slug", destination: "/adelaide-suburbs/:slug", statusCode: 301 },
       { source: "/buy-property-adelaide", destination: "/buyer-agent-adelaide", statusCode: 301 },
       { source: "/sell", destination: "/sell-property-house-adelaide", statusCode: 301 },
       { source: "/manage-property", destination: "/manage-property-adelaide", statusCode: 301 },

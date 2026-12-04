@@ -210,7 +210,7 @@ const PAGES: Record<string, FixedSection[] | "service"> = {
       "label": "Closing call to action: Want to know what yours is worth?"
     }
   ],
-  "/suburbs": [
+  "/adelaide-suburbs": [
     {
       "id": "suburb-list",
       "label": "List of suburbs"

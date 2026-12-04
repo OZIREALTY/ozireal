@@ -70,7 +70,17 @@ export const NAV: NavItem[] = [
   },
   // Was "Opportunities" at /projects-and-opportunities until 2026-10-31; renamed for search.
   { href: "/new-homes-adelaide", label: "New Homes" },
-  { href: "/property-strategy-services", label: "Strategy Services" },
+  {
+    // Strategy Services opens its page; the dropdown leads with the suburb explorer (owner, 2026-12-05).
+    href: "/property-strategy-services",
+    label: "Strategy Services",
+    children: [
+      { href: "/adelaide-suburbs", label: "Adelaide Suburbs" },
+      { href: "/free-property-appraisal-sa", label: "Free Property Appraisal" },
+      { href: "/free-suburb-insight-report", label: "Suburb Insight Report" },
+      { href: "/property-rental-report", label: "Rental Report" },
+    ],
+  },
   { href: "/overseas-investment", label: "Oversea Investment" },
   {
     href: "/about-adelaide-land-agent",

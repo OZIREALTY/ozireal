@@ -171,7 +171,7 @@ export function Shortlist({
               <ul className="sg-list">
                 {list.map((s) => (
                   <li key={s.slug}>
-                    <Link href={`/suburbs/${s.slug}`}>
+                    <Link href={`/adelaide-suburbs/${s.slug}`}>
                       <b>{s.name}</b>
                       <small>{money(s.median)} · {s.gpoKm} km to the city</small>
                     </Link>

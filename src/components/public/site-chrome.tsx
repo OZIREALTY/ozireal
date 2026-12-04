@@ -124,7 +124,7 @@ export function SiteFooter() {
               <li><Link href="/blog">Blog</Link></li>
               <li><Link href="/adelaide-property-faq">FAQ</Link></li>
               <li><Link href="/sold">Recently sold</Link></li>
-              <li><Link href="/suburbs">Suburbs</Link></li>
+              <li><Link href="/adelaide-suburbs">Suburbs</Link></li>
             </ul>
           </div>
 

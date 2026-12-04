@@ -21,7 +21,7 @@ const PAGES = [
   "",
   "/all-listings",
   "/sold",
-  "/suburbs",
+  "/adelaide-suburbs",
   "/property-services",
   "/property-strategy-services",
   "/overseas-investment",
@@ -61,7 +61,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...custom.map((p) => ({ url: base + p })),
     ...posts.map((p) => ({ url: base + postHref(p), ...(p.date ? { lastModified: p.date } : {}) })),
     ...TOPICS.map((t) => ({ url: `${base}/blog/topic/${t.key}` })),
-    ...[...new Set([...suburbs.map((s) => s.slug), ...guides.map((g) => g.slug)])].map((slug) => ({ url: `${base}/suburbs/${slug}`, ...(guides.find((g) => g.slug === slug) ? { lastModified: guides.find((g) => g.slug === slug)!.updatedAt } : {}) })),
+    ...[...new Set([...suburbs.map((s) => s.slug), ...guides.map((g) => g.slug)])].map((slug) => ({ url: `${base}/adelaide-suburbs/${slug}`, ...(guides.find((g) => g.slug === slug) ? { lastModified: guides.find((g) => g.slug === slug)!.updatedAt } : {}) })),
     ...props.map((l) => ({ url: `${base}/property/${l.slug}`, ...(l.updatedAt ? { lastModified: l.updatedAt } : {}) })),
   ];
 }

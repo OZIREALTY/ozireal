@@ -25,7 +25,7 @@ export function SuburbMap({ me, others }: { me: Shape; others: Shape[] }) {
   return (
     <svg className="sg-map" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Map of ${me.name} and neighbouring suburbs`}>
       {others.map((o) => (
-        <Link key={o.slug} href={`/suburbs/${o.slug}`} aria-label={o.name}>
+        <Link key={o.slug} href={`/adelaide-suburbs/${o.slug}`} aria-label={o.name}>
           <path d={path(o)} className="sg-map-nb" />
         </Link>
       ))}
