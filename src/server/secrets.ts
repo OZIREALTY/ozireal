@@ -36,6 +36,8 @@ export const SECRET_NAMES = [
   "GMAIL_APP_PASSWORD",
   /** Google Contacts, read-only (People API, 2026-11-27): the long-lived sign-in from Connect. */
   "GOOGLE_CONTACTS_REFRESH_TOKEN",
+  /** Google Calendar (2026-12-04): free/busy and creating meeting bookings with Meet links. */
+  "GOOGLE_CALENDAR_REFRESH_TOKEN",
 ] as const;
 export type SecretName = (typeof SECRET_NAMES)[number];
 

@@ -33,7 +33,7 @@ const esc = (s: string) =>
   s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
 /** HTML signature under the receipt. Images are absolute: mail clients cannot resolve paths. */
-const SIGNATURE_HTML = `
+export const SIGNATURE_HTML = `
 <table cellpadding="0" cellspacing="0" style="margin-top:24px;border-top:2px solid #D84315;padding-top:16px;font-family:Arial,sans-serif;font-size:13px;color:#13254A">
   <tr>
     <td style="padding-right:16px;vertical-align:top">
@@ -64,7 +64,7 @@ const SIGNATURE_HTML = `
 const FROM_ADDRESS = process.env.MAIL_FROM_ADDRESS ?? "noreply@mail.ozirealty.com.au";
 
 /** Where enquiry alerts go: NOTIFY_TO, else the agency inbox named in .env.example. */
-const ALERT_TO = env.NOTIFY_TO ?? "admin@ozirealty.com.au";
+export const ALERT_TO = env.NOTIFY_TO ?? "admin@ozirealty.com.au";
 
 /**
  * SES lives in the OziRealty AWS account (310792823958). While the web server still
@@ -178,7 +178,7 @@ async function sendViaGmail(
 /** A refusal that will not change on retry: end the job instead of retrying it. */
 class Refused extends Error {}
 
-async function sendPlain(to: string, subject: string, body: string, replyTo?: string, html?: string) {
+export async function sendPlain(to: string, subject: string, body: string, replyTo?: string, html?: string) {
   try {
     const r = await client().send(
       new SendEmailCommand({

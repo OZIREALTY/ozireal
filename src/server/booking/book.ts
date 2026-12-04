@@ -1,0 +1,193 @@
+import { createHash, randomBytes, randomUUID } from "node:crypto";
+import { and, eq } from "drizzle-orm";
+import { withTenant } from "@/db";
+import { bookings } from "@/db/schema";
+import { createMeeting, deleteMeeting } from "@/server/gcal/google";
+import { ALERT_TO, SIGNATURE_HTML, sendPlain } from "@/server/outbound/notices";
+import { BOOKING, slotStillFree, whenLabel } from "./slots";
+
+/**
+ * Website meeting bookings (owner, 2026-12-04). These emails are fixed confirmations of
+ * what the person just asked for, not marketing and not AI-written, so like the enquiry
+ * receipt they go out without the approval queue (§3.1 covers AI drafts). Keep them free
+ * of promotional lines.
+ */
+export const BOOKING_FORM_NAME = "Free meeting booking";
+const SITE = process.env.NEXT_PUBLIC_SITE_URL ?? "https://www.ozirealty.com.au";
+const CRM = process.env.AUTH_URL ?? "https://crm.ozirealty.com.au";
+
+const hash = (t: string) => createHash("sha256").update(t).digest("hex");
+const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+
+export class BookingError extends Error {}
+
+export type BookingInput = {
+  start: Date;
+  topic: string;
+  note: string;
+  firstName: string;
+  lastName: string;
+  email: string;
+  phone: string;
+};
+
+/** Google Calendar "add" link, so the visitor can save it in one tap. */
+function addToGoogle(start: Date, end: Date, title: string, details: string) {
+  const f = (d: Date) => d.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
+  return `https://calendar.google.com/calendar/render?${new URLSearchParams({ action: "TEMPLATE", text: title, dates: `${f(start)}/${f(end)}`, details })}`;
+}
+
+function button(href: string, label: string, color: string) {
+  return `<a href="${esc(href)}" style="display:inline-block;background:${color};color:#fff;text-decoration:none;font-weight:bold;padding:10px 16px;border-radius:6px;margin:4px 6px 4px 0">${esc(label)}</a>`;
+}
+
+function page(inner: string) {
+  return `<div style="font-family:Arial,sans-serif;font-size:14px;color:#13254A;line-height:1.55;max-width:560px">${inner}${SIGNATURE_HTML}</div>`;
+}
+
+/**
+ * Re-check the slot, create the Google event with a Meet link, store the booking, and
+ * email both sides. The calendar event comes first: if Google refuses, nothing is stored
+ * and the visitor is told to pick again.
+ */
+export async function createBooking(tenantId: string, contactId: string | null, b: BookingInput) {
+  if (!(await slotStillFree(tenantId, b.start))) throw new BookingError("That time has just been taken. Please pick another.");
+  const end = new Date(b.start.getTime() + BOOKING.minutes * 60000);
+  const name = `${b.firstName} ${b.lastName}`.trim();
+  const token = randomBytes(24).toString("base64url");
+  const cancelUrl = `${SITE}/booking/cancel?t=${token}`;
+
+  const event = await createMeeting(tenantId, {
+    requestId: randomUUID(),
+    summary: `Free consultation: ${name}`,
+    description: `Topic: ${b.topic}\nPhone: ${b.phone}\nEmail: ${b.email}\n\n${b.note}\n\nCancel: ${cancelUrl}`,
+    start: b.start,
+    end,
+    attendeeEmail: b.email,
+    attendeeName: name,
+  });
+
+  const [row] = await withTenant(tenantId, (tx) =>
+    tx
+      .insert(bookings)
+      .values({
+        tenantId,
+        contactId,
+        startsAt: b.start,
+        endsAt: end,
+        topic: b.topic,
+        note: b.note,
+        firstName: b.firstName,
+        lastName: b.lastName,
+        email: b.email,
+        phone: b.phone,
+        googleEventId: event.eventId,
+        meetUrl: event.meetUrl,
+        cancelTokenHash: hash(token),
+      })
+      .returning({ id: bookings.id }),
+  );
+
+  const when = whenLabel(b.start);
+  const meet = event.meetUrl ?? "";
+  const gcal = addToGoogle(b.start, end, "Free consultation with Esi Dor, Ozi Realty", `Google Meet: ${meet}\nCancel: ${cancelUrl}`);
+
+  // Visitor
+  await sendPlain(
+    b.email,
+    `Confirmed: your free consultation, ${when}`,
+    [
+      `Hi ${b.firstName},`,
+      "",
+      "Your meeting with Esi is booked.",
+      `${when} (Adelaide time)`,
+      `Topic: ${b.topic}`,
+      meet ? `Join Google Meet: ${meet}` : "",
+      "",
+      `Add to Google Calendar: ${gcal}`,
+      `Need to cancel or change it? ${cancelUrl}`,
+      "",
+      "Esi Dor | Ozi Realty",
+    ].join("\n"),
+    ALERT_TO,
+    page(
+      `<p>Hi ${esc(b.firstName)},</p><p>Your meeting with Esi is booked.</p>
+       <p style="font-size:16px"><b>${esc(when)}</b> (Adelaide time)<br>Topic: ${esc(b.topic)}</p>
+       ${meet ? `<p>${button(meet, "Join Google Meet", "#1a73e8")}<br><span style="color:#5B6478;font-size:12px">${esc(meet)}</span></p>` : ""}
+       <p>${button(gcal, "Add to Google Calendar", "#13254A")}</p>
+       <p>Need to cancel or pick another time? <a href="${esc(cancelUrl)}" style="color:#b3261e;font-weight:bold">Cancel or reschedule</a></p>`,
+    ),
+  ).catch((e) => console.error("[booking] visitor email failed:", e instanceof Error ? e.message : e));
+
+  // Agent: the whole form
+  const rows: [string, string][] = [
+    ["Name", name],
+    ["Email", b.email],
+    ["Phone", b.phone],
+    ["Topic", b.topic],
+    ["Their note", b.note],
+  ];
+  await sendPlain(
+    ALERT_TO,
+    `New booking: ${name}, ${when}`,
+    [`New meeting booked from the website.`, `${when} (Adelaide time)`, "", ...rows.map(([k, v]) => `${k}: ${v}`), "", meet ? `Google Meet: ${meet}` : "", contactId ? `CRM: ${CRM}/contacts/${contactId}` : "", `Cancel: ${cancelUrl}`].join("\n"),
+    b.email,
+    page(
+      `<p>New meeting booked from the website.</p><p style="font-size:16px"><b>${esc(when)}</b> (Adelaide time)</p>
+       <table cellpadding="0" cellspacing="0" style="font-size:14px;margin:8px 0">${rows
+         .map(([k, v]) => `<tr><td style="color:#7a6f60;padding:3px 14px 3px 0;vertical-align:top">${k}</td><td style="white-space:pre-wrap">${esc(v)}</td></tr>`)
+         .join("")}</table>
+       <p>${meet ? button(meet, "Join Google Meet", "#1a73e8") : ""}${contactId ? button(`${CRM}/contacts/${contactId}`, "Open in CRM", "#13254A") : ""}</p>
+       <p><a href="${esc(cancelUrl)}" style="color:#b3261e;font-weight:bold">Cancel meeting</a></p>`,
+    ),
+  ).catch((e) => console.error("[booking] agent email failed:", e instanceof Error ? e.message : e));
+
+  return { id: row.id, when, meetUrl: meet || null };
+}
+
+/** The booking behind a cancel link, as the public cancel page may show it. */
+export async function bookingForToken(tenantId: string, token: string) {
+  if (!/^[A-Za-z0-9_-]{20,64}$/.test(token)) return null;
+  const [b] = await withTenant(tenantId, (tx) =>
+    tx
+      .select({ startsAt: bookings.startsAt, topic: bookings.topic, firstName: bookings.firstName, status: bookings.status })
+      .from(bookings)
+      .where(eq(bookings.cancelTokenHash, hash(token)))
+      .limit(1),
+  );
+  return b ? { when: whenLabel(b.startsAt), topic: b.topic, firstName: b.firstName, cancelled: b.status === "cancelled", past: b.startsAt.getTime() < Date.now() } : null;
+}
+
+/** Cancel from either email. Idempotent: a second press is a no-op. */
+export async function cancelBooking(tenantId: string, token: string, reason: string) {
+  if (!/^[A-Za-z0-9_-]{20,64}$/.test(token)) throw new BookingError("This link is not valid.");
+  const [b] = await withTenant(tenantId, (tx) =>
+    tx
+      .update(bookings)
+      .set({ status: "cancelled", cancelReason: reason.slice(0, 500) || null, cancelledAt: new Date(), cancelledBy: "link" })
+      .where(and(eq(bookings.cancelTokenHash, hash(token)), eq(bookings.status, "booked")))
+      .returning(),
+  );
+  if (!b) return { already: true };
+  if (b.googleEventId) await deleteMeeting(tenantId, b.googleEventId).catch((e) => console.error("[booking] calendar delete failed:", e instanceof Error ? e.message : e));
+
+  const when = whenLabel(b.startsAt);
+  const name = `${b.firstName} ${b.lastName}`.trim();
+  const why = reason.trim() ? `Reason: ${reason.trim()}` : "";
+  const rebook = `${SITE}/contact#meeting`;
+  await sendPlain(
+    b.email,
+    `Cancelled: your consultation, ${when}`,
+    [`Hi ${b.firstName},`, "", `Your meeting with Esi on ${when} is cancelled.`, why, "", `Book another time: ${rebook}`, "", "Esi Dor | Ozi Realty"].join("\n"),
+    ALERT_TO,
+    page(`<p>Hi ${esc(b.firstName)},</p><p>Your meeting with Esi on <b>${esc(when)}</b> is cancelled.</p>${why ? `<p>${esc(why)}</p>` : ""}<p>${button(rebook, "Book another time", "#0033cc")}</p>`),
+  ).catch(() => null);
+  await sendPlain(
+    ALERT_TO,
+    `Cancelled: ${name}, ${when}`,
+    [`The meeting with ${name} on ${when} was cancelled. It has been removed from your Google Calendar.`, why].join("\n"),
+    b.email,
+    page(`<p>The meeting with <b>${esc(name)}</b> on <b>${esc(when)}</b> was cancelled. It has been removed from your Google Calendar.</p>${why ? `<p>${esc(why)}</p>` : ""}`),
+  ).catch(() => null);
+  return { already: false };
+}

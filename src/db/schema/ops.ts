@@ -536,3 +536,28 @@ export const gmailContactItems = pgTable(
   },
   (t) => [uniqueIndex("gmail_contact_items_tenant_id_resource_name_kind_key").on(t.tenantId, t.resourceName, t.kind)],
 );
+
+/** Website meeting bookings (0042): a free slot from Google Calendar, with a Meet link. */
+export const bookings = pgTable("bookings", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  tenantId: uuid("tenant_id")
+    .notNull()
+    .references(() => tenants.id, { onDelete: "restrict" }),
+  contactId: uuid("contact_id").references(() => contacts.id, { onDelete: "set null" }),
+  startsAt: timestamp("starts_at", { withTimezone: true }).notNull(),
+  endsAt: timestamp("ends_at", { withTimezone: true }).notNull(),
+  topic: text("topic").notNull(),
+  note: text("note").notNull(),
+  firstName: text("first_name").notNull(),
+  lastName: text("last_name").notNull(),
+  email: text("email").notNull(),
+  phone: text("phone").notNull(),
+  googleEventId: text("google_event_id"),
+  meetUrl: text("meet_url"),
+  status: text("status").$type<"booked" | "cancelled">().notNull().default("booked"),
+  cancelTokenHash: text("cancel_token_hash").notNull().unique(),
+  cancelledBy: text("cancelled_by"),
+  cancelReason: text("cancel_reason"),
+  cancelledAt: timestamp("cancelled_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});

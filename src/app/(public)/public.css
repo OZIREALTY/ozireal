@@ -3467,3 +3467,21 @@
   .site .partner-row img.partner-big { max-height: 36px; }
   .site .partner-ai { font-size: 14px; margin-top: 20px; }
 }
+
+/* Book a free meeting (owner, 2026-12-04): day strip, time slots, summary, done. */
+.bk-label { font-weight: 700; font-size: 13px; letter-spacing: .04em; margin: 18px 0 8px; }
+.bk-muted { color: #5B6478; margin-top: 14px; }
+.bk-days { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: thin; }
+.bk-day { flex: 0 0 auto; width: 62px; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 8px 0; border: 1px solid #c7d3f5; background: #fff; color: #0033cc; cursor: pointer; }
+.bk-day small { font-size: 11px; color: #5B6478; }
+.bk-day b { font-size: 19px; }
+.bk-day.on { background: #0033cc; color: #fff; border-color: #0033cc; }
+.bk-day.on small { color: #dfe6ff; }
+.bk-slots { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; }
+.bk-slot { border: 1px solid #c7d3f5; background: #fff; color: #0033cc; font-weight: 600; padding: 10px 0; cursor: pointer; font-size: 15px; }
+.bk-slot.on { background: #0033cc; color: #fff; }
+.bk-sum { background: #f4f6fc; border-left: 3px solid #0033cc; padding: 12px 14px; line-height: 1.6; margin: 8px 0 16px; }
+.bk-link { background: none; border: 0; padding: 0; color: #0033cc; text-decoration: underline; cursor: pointer; font: inherit; }
+.bk-done { text-align: center; padding: 18px 0; }
+.bk-tick { width: 56px; height: 56px; border-radius: 50%; background: #e3f4ea; color: #1f7a4d; display: grid; place-items: center; font-size: 30px; margin: 0 auto 10px; }
+.bk-when { font-size: 1.25rem; font-weight: 800; margin: 6px 0 0; }

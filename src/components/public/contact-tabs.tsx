@@ -48,10 +48,6 @@ export function ContactTabs({ message, meeting }: { message: React.ReactNode; me
       </div>
       <div className="ss-form" role="tabpanel" id="ct-p2" aria-labelledby="ct-t2" hidden={tab !== "meeting"}>
         {meeting}
-        <p className="ct-note">
-          This is a request: Esi will confirm a time with you. Nothing is held in the diary until
-          then.
-        </p>
       </div>
     </div>
   );

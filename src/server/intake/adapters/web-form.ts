@@ -95,7 +95,8 @@ export const webFormAdapter: ChannelAdapter = {
       listingRef: p.listingRef,
       consents,
       roles: rolesForSubmission(p.formName, p.message),
-      notify: true,
+      // A meeting booking sends its own confirmation emails (src/server/booking).
+      notify: p.formName !== "Free meeting booking",
     };
   },
 };

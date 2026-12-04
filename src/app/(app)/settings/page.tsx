@@ -225,14 +225,17 @@ async function AiTab({ tenantId, spent, budget }: { tenantId: string; spent: str
 }
 
 async function ConnectionsTab({ tenantId }: { tenantId: string }) {
-  const statuses = (await getSecretStatus(tenantId)).filter((x) => x.name !== "GOOGLE_CONTACTS_REFRESH_TOKEN");
-  const [contacts, st] = await Promise.all([getSecret(tenantId, "GOOGLE_CONTACTS_REFRESH_TOKEN").catch(() => null), systemStatus()]);
+  const statuses = (await getSecretStatus(tenantId)).filter((x) => x.name !== "GOOGLE_CONTACTS_REFRESH_TOKEN" && x.name !== "GOOGLE_CALENDAR_REFRESH_TOKEN");
+  const [contacts, calendar, st] = await Promise.all([getSecret(tenantId, "GOOGLE_CONTACTS_REFRESH_TOKEN").catch(() => null), getSecret(tenantId, "GOOGLE_CALENDAR_REFRESH_TOKEN").catch(() => null), systemStatus()]);
   return (
     <>
       <Panel title="🔌 Connected services" desc="Services the CRM uses that sign in by themselves.">
         <Row label="Google Contacts" action={<Link href="/contacts/gmail-check" className={linkBtn}>Open check</Link>}>
           {contacts ? <Ok>✓ Connected</Ok> : <Warn>Not connected</Warn>}
           <span className="text-2 text-[13px]">checked every second Monday</span>
+        </Row>
+        <Row label="Google Calendar" action={<a href="/api/google-calendar/connect" className={linkBtn}>{calendar ? "Reconnect" : "Connect"}</a>}>
+          {calendar ? <Ok>✓ Connected: website bookings use it</Ok> : <Warn>Not connected: website shows the request form</Warn>}
         </Row>
         <Row label="Google Search Console" action={<Link href="/seo" className={linkBtn}>Open SEO</Link>}>
           {st.searchConsoleLast ? <Ok>✓ Connected</Ok> : <Warn>No data yet</Warn>}
