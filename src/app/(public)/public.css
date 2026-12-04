@@ -3590,3 +3590,4 @@
   .site .kb-q summary h3 { font-size: 15px; }
   .site .kb-a { padding: 0 14px 14px; }
 }
+.site .kb-search input::-webkit-search-cancel-button { display: none; -webkit-appearance: none; }
