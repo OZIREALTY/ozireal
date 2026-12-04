@@ -6,6 +6,11 @@ import * as React from "react";
  * A pan-and-zoom SVG (owner, 2026-12-05): mouse wheel, drag, two-finger pinch on phones,
  * and + / − / reset buttons. `focus` animates the view to a box (e.g. a tapped suburb).
  * A drag never counts as a click, so panning doesn't select a suburb by accident.
+ *
+ * Page scrolling always wins (owner, 2026-12-05, "the hand on the map" bug): on a phone
+ * one finger scrolls the page and two fingers move or zoom the map; on a computer the
+ * wheel scrolls the page and Ctrl + wheel zooms. A short hint says so when needed. The
+ * pointer is only captured once a real drag starts, so taps reach the suburb underneath.
  */
 type Box = [number, number, number, number];
 
@@ -31,6 +36,14 @@ export function ZoomSvg({
   const pointers = React.useRef(new Map<number, { x: number; y: number }>());
   const moved = React.useRef(0);
   const anim = React.useRef<number | null>(null);
+  const dragging = React.useRef(false);
+  const [hint, setHint] = React.useState<string | null>(null);
+  const hintT = React.useRef<number | undefined>(undefined);
+  const showHint = (t: string) => {
+    setHint(t);
+    window.clearTimeout(hintT.current);
+    hintT.current = window.setTimeout(() => setHint(null), 1400);
+  };
   // Screen width of the map, so labels and lines can be sized in real pixels at any zoom.
   const [px, setPx] = React.useState<[number, number]>([0, 0]);
   React.useEffect(() => {
@@ -68,8 +81,14 @@ export function ZoomSvg({
     [],
   );
 
+  const hadFocus = React.useRef(false);
   React.useEffect(() => {
-    if (!focus) return;
+    if (!focus) {
+      if (hadFocus.current) animateTo(base);
+      hadFocus.current = false;
+      return;
+    }
+    hadFocus.current = true;
     const [x, y, w, h] = focus;
     const pad = Math.max(w, h) * 0.6 + base[2] * 0.01;
     animateTo(clamp([x - pad, y - pad, w + pad * 2, h + pad * 2]));
@@ -94,6 +113,10 @@ export function ZoomSvg({
     const el = ref.current;
     if (!el) return;
     const onWheel = (e: WheelEvent) => {
+      if (!e.ctrlKey && !e.metaKey) {
+        showHint("Hold Ctrl and scroll to zoom the map");
+        return;
+      }
       e.preventDefault();
       const [px, py] = toSvg(e.clientX, e.clientY);
       zoomAt(e.deltaY > 0 ? 1.18 : 1 / 1.18, px, py);
@@ -104,16 +127,27 @@ export function ZoomSvg({
 
   const onDown = (e: React.PointerEvent) => {
     pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    moved.current = 0;
-    (e.currentTarget as Element).setPointerCapture(e.pointerId);
+    if (pointers.current.size === 1) { moved.current = 0; dragging.current = false; }
   };
   const onMove = (e: React.PointerEvent) => {
     const prev = pointers.current.get(e.pointerId);
     if (!prev) return;
     const pts = [...pointers.current.values()];
     if (pts.length === 1) {
+      const step = Math.abs(e.clientX - prev.x) + Math.abs(e.clientY - prev.y);
+      moved.current += step;
+      if (e.pointerType !== "mouse") {
+        // One finger is the page's: let it scroll, just say how to move the map.
+        if (moved.current > 12) showHint("Use two fingers to move the map");
+        pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        return;
+      }
+      if (!dragging.current) {
+        if (moved.current < 5) { pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY }); return; }
+        dragging.current = true;
+        (e.currentTarget as Element).setPointerCapture(e.pointerId);
+      }
       const u = unit(), dx = (e.clientX - prev.x) * u, dy = (e.clientY - prev.y) * u;
-      moved.current += Math.abs(e.clientX - prev.x) + Math.abs(e.clientY - prev.y);
       const [x, y, w, h] = vbRef.current;
       setVb(clamp([x - dx, y - dy, w, h]));
     } else if (pts.length === 2) {
@@ -127,7 +161,10 @@ export function ZoomSvg({
     }
     pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
   };
-  const onUp = (e: React.PointerEvent) => pointers.current.delete(e.pointerId);
+  const onUp = (e: React.PointerEvent) => {
+    pointers.current.delete(e.pointerId);
+    if (pointers.current.size === 0) dragging.current = false;
+  };
   const centre = () => { const [x, y, w, h] = vbRef.current; return [x + w / 2, y + h / 2]; };
 
   return (
@@ -142,11 +179,17 @@ export function ZoomSvg({
         onPointerMove={onMove}
         onPointerUp={onUp}
         onPointerCancel={onUp}
-        onClickCapture={(e) => { if (moved.current > 6) { e.preventDefault(); e.stopPropagation(); } }}
-        style={{ touchAction: "none" }}
+        onClickCapture={(e) => { if (dragging.current || moved.current > 12) { e.preventDefault(); e.stopPropagation(); } }}
+        style={{ touchAction: "pan-y" }}
       >
         <g style={{ ["--zoom" as string]: String(base[2] / vb[2]), ["--u" as string]: String(px[0] && px[1] ? Math.max(vb[2] / px[0], vb[3] / px[1]) : 1) }}>{children}</g>
       </svg>
+      {vb[2] < base[2] * 0.9 && (
+        <button type="button" className="zm-back" onClick={() => animateTo(base)}>
+          ← Whole map
+        </button>
+      )}
+      {hint && <div className="zm-hint" role="status">{hint}</div>}
       <div className="zm-ctl">
         <button type="button" aria-label="Zoom in" onClick={() => { const [cx, cy] = centre(); zoomAt(1 / 1.5, cx, cy); }}>+</button>
         <button type="button" aria-label="Zoom out" onClick={() => { const [cx, cy] = centre(); zoomAt(1.5, cx, cy); }}>−</button>
