@@ -3542,3 +3542,7 @@
   .bk-split { grid-column: span 2; }
   .bk-next-m { display: block; }
 }
+
+/* Computer: the split Next in the times column is the button; the full-width one is for phones. */
+.bk-next-m { display: none !important; }
+@media (max-width: 760px) { .bk-next-m { display: block !important; } }
