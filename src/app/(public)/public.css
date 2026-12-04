@@ -3549,3 +3549,44 @@
 
 /* Overseas investment: the real Dubai skyline, lightly tinted only behind the text (owner, 2026-12-05). */
 .site .sl-hero--dubai::before { background: linear-gradient(90deg, rgba(10,24,46,.78) 0%, rgba(10,24,46,.45) 42%, rgba(10,24,46,0) 70%); } .site .sl-hero--dubai .sl-hero-bg { object-position: center 0%; } @media (max-width: 760px) { .site .sl-hero--dubai::before { background: linear-gradient(180deg, rgba(10,24,46,.55) 0%, rgba(10,24,46,.75) 100%); } }
+
+/* Knowledge base (owner, 2026-12-04): search, services, topics, sourced answers. */
+.site .kb-search { display: flex; align-items: center; background: #fff; border: 1px solid #d9d2c6; max-width: 760px; }
+.site .kb-search input { flex: 1; border: 0; padding: 16px 18px; font: inherit; font-size: 16px; outline: none; background: transparent; min-width: 0; }
+.site .kb-search button { border: 0; background: none; padding: 0 16px; font-size: 16px; color: #5B6478; cursor: pointer; }
+.site .kb-popular { font-size: 13.5px; color: #5B6478; margin: 10px 0 26px; }
+.site .kb-popular button { border: 1px solid #d9d2c6; background: #fff; border-radius: 999px; padding: 4px 11px; margin: 0 6px 6px 0; font: inherit; font-size: 13px; cursor: pointer; }
+.site .kb-layout { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 32px; align-items: start; }
+.site .kb-side { position: sticky; top: 110px; display: flex; flex-direction: column; gap: 2px; }
+.site .kb-side-h { font-size: 12px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: #7a6f60; margin: 0 0 8px; }
+.site .kb-side button { text-align: left; border: 0; background: none; padding: 9px 11px; font: inherit; font-size: 14.5px; border-radius: 8px; cursor: pointer; color: inherit; }
+.site .kb-side button:hover { background: #f0ece4; }
+.site .kb-side button.on { background: #0b1a33; color: #fff; }
+.site .kb-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+.site .kb-tags button, .site .kb-meta button { border: 1px solid #d9d2c6; background: #fff; border-radius: 999px; padding: 5px 11px; font: inherit; font-size: 13px; cursor: pointer; }
+.site .kb-tags button.on { background: #0033cc; color: #fff; border-color: #0033cc; }
+.site .kb-count { font-size: 13.5px; color: #5B6478; margin: 0 0 6px; display: flex; gap: 12px; align-items: center; }
+.site .kb-count button { border: 0; background: none; color: #0033cc; text-decoration: underline; cursor: pointer; font: inherit; font-size: 13.5px; padding: 0; }
+.site .kb-h2 { font-size: 1.5rem; margin: 26px 0 10px; }
+.site .kb-q { background: #fff; border: 1px solid #e4ddd2; margin-bottom: 8px; }
+.site .kb-q summary { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 18px; cursor: pointer; list-style: none; }
+.site .kb-q summary::-webkit-details-marker { display: none; }
+.site .kb-q summary h3 { font-size: 16px; font-weight: 700; margin: 0; line-height: 1.4; }
+.site .kb-a { padding: 0 18px 16px; }
+.site .kb-a > p:first-child { margin: 0; line-height: 1.7; color: #3c475e; }
+.site .kb-src { font-size: 13px; background: #f4f6fc; padding: 8px 11px; margin: 12px 0 8px; color: #3c475e; }
+.site .kb-src a { color: #0033cc; }
+.site .kb-meta { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 0; }
+.site .kb-meta button { font-size: 12px; padding: 2px 9px; background: #f6f3ee; }
+.site .kb-link { margin-left: auto; font-size: 12.5px; color: #5B6478; }
+@media (max-width: 860px) {
+  .site .kb-layout { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .site .kb-side { position: static; flex-direction: row; overflow-x: auto; gap: 6px; padding-bottom: 4px; }
+  .site .kb-side-h { display: none; }
+  .site .kb-side button { flex: 0 0 auto; border: 1px solid #d9d2c6; background: #fff; border-radius: 999px; padding: 6px 12px; font-size: 13.5px; }
+  .site .kb-tags { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 4px; }
+  .site .kb-tags button { flex: 0 0 auto; }
+  .site .kb-q summary { padding: 12px 14px; }
+  .site .kb-q summary h3 { font-size: 15px; }
+  .site .kb-a { padding: 0 14px 14px; }
+}
