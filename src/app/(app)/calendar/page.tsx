@@ -7,6 +7,8 @@ import { calendarConnected } from "@/server/gcal/google";
 import { MeetingRow } from "@/components/meetings/meeting-row";
 import { HoursEditor } from "@/components/meetings/hours-editor";
 import { WeekTab } from "./week";
+import { NewMeetingButton } from "@/components/meetings/new-meeting";
+import { contactOptions } from "@/server/queries/pickers";
 
 export const dynamic = "force-dynamic";
 
@@ -40,7 +42,7 @@ export default async function MeetingsPage({ searchParams }: { searchParams: Pro
   const { tab: raw } = await searchParams;
   const tab: Tab = (TABS.find(([k]) => k === raw)?.[0] ?? "upcoming") as Tab;
   const tenantId = await currentTenantId();
-  const [meetings, connected, rules] = await Promise.all([getMeetings(), calendarConnected(tenantId), getRules(tenantId)]);
+  const [meetings, connected, rules, contactOpts] = await Promise.all([getMeetings(), calendarConnected(tenantId), getRules(tenantId), contactOptions()]);
 
   const now = Date.now();
   const upcoming = meetings.filter((m) => m.status === "booked" && new Date(m.endsAt).getTime() > now).reverse();
@@ -69,7 +71,11 @@ export default async function MeetingsPage({ searchParams }: { searchParams: Pro
 
   return (
     <>
-      <PageHeader title="Meetings" subtitle="Website bookings, your open hours, and what to do before and after each meeting." />
+      <PageHeader
+        title="Meetings"
+        subtitle="Website bookings, your open hours, and what to do before and after each meeting."
+        actions={connected ? <NewMeetingButton contacts={contactOpts} topics={rules.topics} /> : undefined}
+      />
 
       <div className="flex gap-2 overflow-x-auto pb-1 mb-4" role="tablist">
         {TABS.map(([k, label]) => {

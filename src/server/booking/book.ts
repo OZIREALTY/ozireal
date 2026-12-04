@@ -51,17 +51,23 @@ function page(inner: string) {
  * email both sides. The calendar event comes first: if Google refuses, nothing is stored
  * and the visitor is told to pick again.
  */
-export async function createBooking(tenantId: string, contactId: string | null, b: BookingInput) {
-  if (!(await slotStillFree(tenantId, b.start))) throw new BookingError("That time has just been taken. Please pick another.");
+export async function createBooking(
+  tenantId: string,
+  contactId: string | null,
+  b: BookingInput,
+  /** Booked by the agent from the Meetings page: any time, any length, no slot check. */
+  agent?: { minutes: number },
+) {
+  if (!agent && !(await slotStillFree(tenantId, b.start))) throw new BookingError("That time has just been taken. Please pick another.");
   const rules = await getRules(tenantId);
-  const end = new Date(b.start.getTime() + rules.minutes * 60000);
+  const end = new Date(b.start.getTime() + (agent?.minutes ?? rules.minutes) * 60000);
   const name = `${b.firstName} ${b.lastName}`.trim();
   const token = randomBytes(24).toString("base64url");
   const cancelUrl = `${SITE}/booking/cancel?t=${token}`;
 
   const event = await createMeeting(tenantId, {
     requestId: randomUUID(),
-    summary: `Free consultation: ${name}`,
+    summary: agent ? `Meeting: ${name}` : `Free consultation: ${name}`,
     description: `Topic: ${b.topic}\nPhone: ${b.phone}\nEmail: ${b.email}\n\n${b.note}\n\nCancel: ${cancelUrl}`,
     start: b.start,
     end,
@@ -97,11 +103,11 @@ export async function createBooking(tenantId: string, contactId: string | null, 
   // Visitor
   await sendPlain(
     b.email,
-    `Confirmed: your free consultation, ${when}`,
+    agent ? `Meeting with Esi Dor, ${when}` : `Confirmed: your free consultation, ${when}`,
     [
       `Hi ${b.firstName},`,
       "",
-      "Your meeting with Esi is booked.",
+      agent ? "Esi has set up a meeting with you." : "Your meeting with Esi is booked.",
       `${when} (Adelaide time)`,
       `Topic: ${b.topic}`,
       meet ? `Join Google Meet: ${meet}` : "",
@@ -113,7 +119,7 @@ export async function createBooking(tenantId: string, contactId: string | null, 
     ].join("\n"),
     ALERT_TO,
     page(
-      `<p>Hi ${esc(b.firstName)},</p><p>Your meeting with Esi is booked.</p>
+      `<p>Hi ${esc(b.firstName)},</p><p>${agent ? "Esi has set up a meeting with you." : "Your meeting with Esi is booked."}</p>
        <p style="font-size:16px"><b>${esc(when)}</b> (Adelaide time)<br>Topic: ${esc(b.topic)}</p>
        ${meet ? `<p>${button(meet, "Join Google Meet", "#1a73e8")}<br><span style="color:#5B6478;font-size:12px">${esc(meet)}</span></p>` : ""}
        <p>${button(gcal, "Add to Google Calendar", "#13254A")}</p>
@@ -131,11 +137,11 @@ export async function createBooking(tenantId: string, contactId: string | null, 
   ];
   await sendPlain(
     ALERT_TO,
-    `New booking: ${name}, ${when}`,
-    [`New meeting booked from the website.`, `${when} (Adelaide time)`, "", ...rows.map(([k, v]) => `${k}: ${v}`), "", meet ? `Google Meet: ${meet}` : "", contactId ? `CRM: ${CRM}/contacts/${contactId}` : "", `Cancel: ${cancelUrl}`].join("\n"),
+    agent ? `Sent: meeting with ${name}, ${when}` : `New booking: ${name}, ${when}`,
+    [agent ? `You booked a meeting with ${name}. They have been emailed the Meet link.` : `New meeting booked from the website.`, `${when} (Adelaide time)`, "", ...rows.map(([k, v]) => `${k}: ${v}`), "", meet ? `Google Meet: ${meet}` : "", contactId ? `CRM: ${CRM}/contacts/${contactId}` : "", `Cancel: ${cancelUrl}`].join("\n"),
     b.email,
     page(
-      `<p>New meeting booked from the website.</p><p style="font-size:16px"><b>${esc(when)}</b> (Adelaide time)</p>
+      `<p>${agent ? `You booked a meeting with ${esc(name)}. They have been emailed the Meet link.` : "New meeting booked from the website."}</p><p style="font-size:16px"><b>${esc(when)}</b> (Adelaide time)</p>
        <table cellpadding="0" cellspacing="0" style="font-size:14px;margin:8px 0">${rows
          .map(([k, v]) => `<tr><td style="color:#7a6f60;padding:3px 14px 3px 0;vertical-align:top">${k}</td><td style="white-space:pre-wrap">${esc(v)}</td></tr>`)
          .join("")}</table>
@@ -144,6 +150,7 @@ export async function createBooking(tenantId: string, contactId: string | null, 
     ),
   ).catch((e) => console.error("[booking] agent email failed:", e instanceof Error ? e.message : e));
 
+  if (agent) await recordHistory(tenantId, contactId, "Meeting booked by Esi", `Esi booked a meeting on ${when} (${b.topic}) and emailed the Google Meet link.${b.note ? `\nNote: ${b.note}` : ""}`, "out");
   return { id: row.id, when, meetUrl: meet || null };
 }
 

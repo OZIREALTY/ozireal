@@ -3,7 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { useAction } from "@/components/forms/action-form";
-import { cancelMeeting, setMeetingOutcome } from "@/server/actions/meetings";
+import { addMeetingTask, cancelMeeting, setMeetingOutcome } from "@/server/actions/meetings";
 import type { Meeting } from "@/server/queries/meetings";
 
 const TZ = "Australia/Adelaide";
@@ -23,6 +23,8 @@ export function MeetingRow({ m, mode }: { m: Meeting; mode: "upcoming" | "needs"
   const [note, setNote] = React.useState("");
   const cancel = useAction(cancelMeeting);
   const out = useAction(setMeetingOutcome);
+  const task = useAction(addMeetingTask);
+  const [tasked, setTasked] = React.useState(false);
   const name = `${m.firstName} ${m.lastName}`.trim();
   const mins = Math.round((new Date(m.endsAt).getTime() - new Date(m.startsAt).getTime()) / 60000);
 
@@ -68,6 +70,11 @@ export function MeetingRow({ m, mode }: { m: Meeting; mode: "upcoming" | "needs"
             <a href={m.meetUrl} target="_blank" rel="noopener" className="rounded-lg bg-[#1a73e8] text-white text-[12.5px] font-bold px-3 min-h-8 inline-flex items-center">
               Join Meet
             </a>
+          )}
+          {mode === "upcoming" && (
+            <button type="button" disabled={task.pending || tasked} onClick={() => task.run({ id: m.id }).then(() => setTasked(true))} className="rounded-lg border surface-2 text-[12.5px] font-bold px-3 min-h-8 disabled:opacity-60">
+              {tasked ? "✓ In tasks" : task.pending ? "Adding…" : "Add to tasks"}
+            </button>
           )}
           {mode === "upcoming" && !cancelling && (
             <button type="button" onClick={() => setCancelling(true)} className="rounded-lg border surface-2 text-[12.5px] font-bold px-3 min-h-8 text-[#b3261e] dark:text-[#f08a8a]">

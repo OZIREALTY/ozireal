@@ -3,8 +3,11 @@
 import { z } from "zod";
 import { revalidatePath } from "next/cache";
 import { defineAction, ActionError } from "./action";
-import { bookingSettings, tasks } from "@/db/schema";
-import { BookingError, cancelBookingById, recordOutcome } from "@/server/booking/book";
+import { eq } from "drizzle-orm";
+import { bookings, bookingSettings, contacts, tasks } from "@/db/schema";
+import { BookingError, cancelBookingById, createBooking, recordOutcome } from "@/server/booking/book";
+import { adelaide } from "@/server/booking/slots";
+import { calendarConnected } from "@/server/gcal/google";
 
 /**
  * Meetings page (owner, 2026-12-04): open hours and rules that the website follows,
@@ -12,8 +15,14 @@ import { BookingError, cancelBookingById, recordOutcome } from "@/server/booking
  * write to the person's history, so their rolling brief rebuilds.
  */
 
-const HHMM = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Use a time like 09:00");
-const DATE = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Pick a date");
+// Browsers may send "09:00:00"; keep "09:00". An empty box gets a clear message.
+const HHMM = z
+  .string()
+  .trim()
+  .min(1, "A time box is empty")
+  .regex(/^([01]\d|2[0-3]):[0-5]\d(:\d\d)?$/, "Use a time like 09:00")
+  .transform((v) => v.slice(0, 5));
+const DATE = z.string().trim().regex(/^\d{4}-\d{2}-\d{2}$/, "A date box is empty");
 const day = z.object({ on: z.boolean(), ranges: z.array(z.tuple([HHMM, HHMM])).max(4) });
 
 const settingsInput = z.object({
@@ -88,5 +97,72 @@ export const setMeetingOutcome = defineAction({
     revalidatePath("/calendar");
     revalidatePath("/tasks");
     return { saved: true };
+  },
+});
+
+/**
+ * Book a meeting with a contact from the Meetings page (owner, 2026-12-05): any date,
+ * time and length the agent chooses. The contact gets the email with the Google Meet
+ * link and a cancel link. It is the agent's own action with a fixed template, not an
+ * AI draft, so it does not go through the approval queue.
+ */
+export const createAgentMeeting = defineAction({
+  input: z.object({
+    contactId: z.string().uuid("Choose a contact"),
+    date: DATE,
+    time: HHMM,
+    minutes: z.coerce.number().int().min(15).max(240),
+    topic: z.string().trim().min(1, "Say what it is about").max(80),
+    note: z.string().trim().max(2000).default(""),
+  }),
+  async handler(input, ctx) {
+    const [c] = await ctx.tx
+      .select({ firstName: contacts.firstName, lastName: contacts.lastName, email: contacts.emailRaw, phone: contacts.phoneRaw, dnc: contacts.doNotContact, gone: contacts.tombstonedAt })
+      .from(contacts)
+      .where(eq(contacts.id, input.contactId))
+      .limit(1);
+    if (!c || c.gone) throw new ActionError("That contact no longer exists.");
+    if (!c.email) throw new ActionError("This contact has no email address. Add one first.");
+    if (c.dnc) throw new ActionError("This contact is marked Do not contact.");
+    if (!(await calendarConnected(ctx.tenantId))) throw new ActionError("Connect Google Calendar first (Settings).");
+    const [y, m, d] = input.date.split("-").map(Number);
+    const [hh, mm] = input.time.split(":").map(Number);
+    const start = adelaide(y, m, d, hh, mm);
+    if (start.getTime() < Date.now()) throw new ActionError("That time has already passed.");
+    let r;
+    try {
+      r = await createBooking(
+        ctx.tenantId,
+        input.contactId,
+        { start, topic: input.topic, note: input.note, firstName: c.firstName, lastName: c.lastName, email: c.email, phone: c.phone ?? "" },
+        { minutes: input.minutes },
+      );
+    } catch (e) {
+      if (e instanceof BookingError) throw new ActionError(e.message);
+      throw e;
+    }
+    await ctx.audit({ kind: "edit", action: "Booked a meeting and emailed the Meet link", target: `${c.firstName} ${c.lastName}`.trim(), entityType: "booking", entityId: r.id });
+    revalidatePath("/calendar");
+    return { when: r.when };
+  },
+});
+
+/** Put a meeting on the task list, due at the meeting time (owner, 2026-12-05). */
+export const addMeetingTask = defineAction({
+  input: z.object({ id: z.string().uuid() }),
+  async handler(input, ctx) {
+    const [b] = await ctx.tx.select().from(bookings).where(eq(bookings.id, input.id)).limit(1);
+    if (!b) throw new ActionError("That meeting no longer exists.");
+    await ctx.tx.insert(tasks).values({
+      tenantId: ctx.tenantId,
+      contactId: b.contactId,
+      title: `Meeting: ${`${b.firstName} ${b.lastName}`.trim()} (${b.topic})`,
+      details: [b.note, b.meetUrl ? `Google Meet: ${b.meetUrl}` : ""].filter(Boolean).join("\n") || null,
+      priority: 2,
+      status: "open",
+      dueAt: b.startsAt,
+    });
+    revalidatePath("/tasks");
+    return { added: true };
   },
 });

@@ -152,7 +152,14 @@ export function HoursEditor({ initial, connected }: { initial: BookingRules; con
           {saved && <span className="text-[13px] text-[#1f7a4d] dark:text-[#5fd39a]">✓ Saved. The website now offers these times.</span>}
           {!connected && <span className="text-[13px] text-[#9a6a00]">Google Calendar isn&apos;t connected, so the website shows the request form.</span>}
         </div>
-        {a.error && <p className="text-[13px] text-[#b3261e]">{a.error}</p>}
+        {a.error && (
+          <div className="text-[13px] text-[#b3261e]">
+            <p>{a.error}</p>
+            {Object.entries(a.fieldErrors).map(([k, v]) => (
+              <p key={k}>• {k === "hours" ? "Weekly hours" : k === "daysOff" ? "Days off" : k === "extraSlots" ? "Extra slots" : k === "topics" ? "Topics" : k}: {(v as string[])[0]}</p>
+            ))}
+          </div>
+        )}
       </div>
     </div>
   );

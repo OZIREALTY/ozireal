@@ -56,6 +56,17 @@ export function BookingWidget({ formKey, fallback }: { formKey: string; fallback
       .catch(() => null);
   }, [formKey, loadSlots]);
 
+  // A new step starts at its top, not wherever the last tap left the page (phones).
+  const firstStep = React.useRef(true);
+  React.useEffect(() => {
+    if (firstStep.current) {
+      firstStep.current = false;
+      return;
+    }
+    const el = document.getElementById("meeting");
+    if (el) window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 90, behavior: "smooth" });
+  }, [step]);
+
   if (!connected) return <>{fallback}</>;
 
   const current = days?.find((d) => d.date === day);
