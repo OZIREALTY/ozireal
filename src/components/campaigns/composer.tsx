@@ -68,7 +68,7 @@ export function Composer({
   const picked = kind === "property" ? listingIds.map((id) => data.homes.find((h) => h.listingId === id)).filter((h): h is (typeof data.homes)[number] => !!h) : [];
   const home = picked[0] ?? null;
   const shownHomes = React.useMemo(() => {
-    const words = homeQ.toLowerCase().split(/s+/).filter(Boolean);
+    const words = homeQ.toLowerCase().split(/\s+/).filter(Boolean);
     if (!words.length) return data.homes;
     return data.homes.filter((h) => {
       const t = [h.label, h.priceDisplay, h.beds ? `${h.beds} bed` : null, h.section === "new_homes" ? "new homes project" : null, h.section === "email_only" ? "email only" : null].filter(Boolean).join(" ").toLowerCase();

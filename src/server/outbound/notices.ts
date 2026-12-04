@@ -380,7 +380,7 @@ export async function forwardReply(tenantId: string, o: { fromName: string; from
   const pass = await getSecret(tenantId, "GMAIL_APP_PASSWORD").catch(() => null);
   if (pass) {
     const { createTransport } = await import("nodemailer");
-    const t = createTransport({ host: "smtp.gmail.com", port: 465, secure: true, auth: { user: GMAIL_USER, pass: pass.replace(/s+/g, "") } });
+    const t = createTransport({ host: "smtp.gmail.com", port: 465, secure: true, auth: { user: GMAIL_USER, pass: pass.replace(/\s+/g, "") } });
     await t.sendMail({
       from: { name: `${o.fromName || o.fromAddress} via Ozi Realty CRM`, address: GMAIL_USER },
       to: ALERT_TO,

@@ -55,8 +55,8 @@ export default async function ContactsPage({
   ]);
   /** Search (2026-11-21): name, email, phone, suburb or tag, all words must match. */
   const q = (sp.q ?? "").trim().slice(0, 80);
-  const words = q.toLowerCase().split(/s+/).filter(Boolean);
-  const digits = q.replace(/D/g, "");
+  const words = q.toLowerCase().split(/\s+/).filter(Boolean);
+  const digits = q.replace(/\D/g, "");
   const byRole = !roleFilter
     ? everyone
     : roleFilter === "ai" ? everyone.filter((c) => (aiByContact[c.id] ?? 0) > 0) : everyone.filter((c) => (roleFilter === "none" ? c.roles.length === 0 : (c.roles as string[]).includes(roleFilter)));
@@ -64,7 +64,7 @@ export default async function ContactsPage({
     ? byRole
     : byRole.filter((c) => {
         const hay = [c.firstName, c.lastName, c.email, c.suburb, ...c.tags].filter(Boolean).join(" ").toLowerCase();
-        const phone = [c.phone, c.secondaryPhone].filter(Boolean).join(" ").replace(/D/g, "");
+        const phone = [c.phone, c.secondaryPhone].filter(Boolean).join(" ").replace(/\D/g, "");
         return words.every((w) => hay.includes(w)) || (digits.length >= 4 && phone.includes(digits.replace(/^0/, "")));
       });
   const roleCount = (r: string) =>
@@ -245,7 +245,7 @@ export default async function ContactsPage({
               </small>
             </Link>
             {c.phone && (
-              <a href={`tel:${c.phone.replace(/s+/g, "")}`} aria-label={`Call ${c.firstName}`} className="h-11 w-11 shrink-0 rounded-full bg-[#e3f4ea] text-[#1f7a4d] dark:bg-[#173527] dark:text-[#5fd39a] grid place-items-center">
+              <a href={`tel:${c.phone.replace(/\s+/g, "")}`} aria-label={`Call ${c.firstName}`} className="h-11 w-11 shrink-0 rounded-full bg-[#e3f4ea] text-[#1f7a4d] dark:bg-[#173527] dark:text-[#5fd39a] grid place-items-center">
                 <Phone size={19} />
               </a>
             )}

@@ -146,8 +146,8 @@ export default async function ContactDetail({
       {!c.mergedIntoId && (
         <div className="md:hidden grid grid-cols-4 gap-2 mb-5">
           {[
-            { href: c.phone ? `tel:${c.phone.replace(/s+/g, "")}` : null, label: "Call", icon: Phone },
-            { href: c.phone ? `sms:${c.phone.replace(/s+/g, "")}` : null, label: "Text", icon: MessageSquare },
+            { href: c.phone ? `tel:${c.phone.replace(/\s+/g, "")}` : null, label: "Call", icon: Phone },
+            { href: c.phone ? `sms:${c.phone.replace(/\s+/g, "")}` : null, label: "Text", icon: MessageSquare },
             { href: c.email ? `/campaigns?new=1&to=${c.id}` : null, label: "Email", icon: Mail },
             { href: "#log", label: "History", icon: History },
           ].map((a) =>
