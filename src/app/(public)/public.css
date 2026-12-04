@@ -3485,3 +3485,24 @@
 .bk-done { text-align: center; padding: 18px 0; }
 .bk-tick { width: 56px; height: 56px; border-radius: 50%; background: #e3f4ea; color: #1f7a4d; display: grid; place-items: center; font-size: 30px; margin: 0 auto 10px; }
 .bk-when { font-size: 1.25rem; font-weight: 800; margin: 6px 0 0; }
+
+/* Booking widget on phones (owner, 2026-12-05): fits the screen, more compact. */
+/* Booking widget: never wider than its box (the day strip scrolls inside it). */
+.ct-forms, .ct-forms .ss-form { min-width: 0; max-width: 100%; }
+.bk-days { max-width: 100%; min-width: 0; }
+@media (max-width: 760px) {
+  .ct-forms .ss-form { padding: 16px 14px; }
+  .ct-forms .enq-title { font-size: 1.25rem; margin-bottom: 4px; }
+  .ct-forms .enq-intro { font-size: 14px; margin: 0 0 10px; }
+  .ct-forms .enq-field select, .ct-forms .enq-field input { height: 44px; }
+  .bk-label { margin: 12px 0 6px; font-size: 12.5px; }
+  .bk-days { gap: 6px; margin: 0 -14px; padding: 0 14px 4px; max-width: none; width: calc(100% + 28px); }
+  .bk-day { width: 52px; padding: 6px 0; }
+  .bk-day b { font-size: 17px; }
+  .bk-slots { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  .bk-slot { padding: 9px 0; font-size: 14px; }
+  .ct-forms .enq-submit { margin-top: 12px; }
+  .ct-forms .enq-submit .btn { width: 100%; min-height: 46px; }
+  .ct-forms .enq-reassure { font-size: 13px; }
+  .bk-sum { padding: 10px 12px; margin: 6px 0 12px; font-size: 14px; }
+}
