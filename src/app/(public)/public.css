@@ -3738,3 +3738,6 @@
 }
 /* On suburb guides the suburb bar replaces the quick-contact dock and the back-to-top button. */
 .site:has(.sg-bar) .m-dock, .site:has(.sg-bar) .to-top { display: none !important; }
+/* Suburb tabs sit under the sticky site menu (83px), sections land below both. */
+.site .sg-tabs { top: 82px; }
+.site .sg-sec { scroll-margin-top: 140px; }

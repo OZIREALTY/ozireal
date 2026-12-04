@@ -106,7 +106,6 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
     <>
       <header className="sg-hero">
         <div className="wrap">
-          <p className="sg-crumb"><Link href="/suburbs">Suburbs</Link> › {name}</p>
           <h1>{name} SA {p.postcode}</h1>
           <p className="sg-sub">Suburb guide: house prices, schools, transport and people</p>
           <div className="sg-facts">
