@@ -3820,3 +3820,6 @@
   .site .ex-panel { border-left: 0; border-top: 1px solid #e4ddd2; border-radius: 20px 20px 0 0; margin-top: -18px; position: relative; z-index: 2; box-shadow: 0 -8px 24px rgba(0, 0, 0, .1); }
   .site .ex-legend { bottom: 26px; }
 }
+.site .ex-hint-p { margin: 0; font-size: 14.5px; color: #3c475e; line-height: 1.55; }
+.site .ex-pop { display: flex; flex-wrap: wrap; gap: 6px; }
+.site .ex-pop button { border: 1px solid #c7d3f5; background: #eef2fb; color: #0033cc; border-radius: 999px; padding: 6px 12px; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }

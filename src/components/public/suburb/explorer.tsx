@@ -51,11 +51,24 @@ export function Explorer({ w, h, items, formKey }: { w: number; h: number; items
   };
   const hits = q.trim().length > 1 ? items.filter((s) => s.name.toLowerCase().startsWith(q.trim().toLowerCase())).slice(0, 6) : [];
   const sc = SCALES[layer];
+  // Frame the map on the suburbs with price data (the main metro area), not the outer fringe.
+  const vb = React.useMemo(() => {
+    const core = items.filter((s) => s.median);
+    if (!core.length) return `0 0 ${w} ${h}`;
+    const xs = core.map((s) => s.cx), ys = core.map((s) => s.cy);
+    const pad = 40;
+    const x0 = Math.max(0, Math.min(...xs) - pad), y0 = Math.max(0, Math.min(...ys) - pad);
+    const x1 = Math.min(w, Math.max(...xs) + pad), y1 = Math.min(h, Math.max(...ys) + pad);
+    return `${x0} ${y0} ${x1 - x0} ${y1 - y0}`;
+  }, [items, w, h]);
+  const popular = ["Prospect", "Norwood", "Glenelg", "Westbourne Park", "Torrensville", "Greenacres"]
+    .map((n) => items.find((s) => s.name === n))
+    .filter((s): s is ExplorerSuburb => !!s);
 
   return (
     <div className="ex">
       <div className="ex-map">
-        <svg viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="xMidYMid meet" role="img" aria-label={`Map of Adelaide suburbs coloured by ${sc.title.toLowerCase()}`}>
+        <svg viewBox={vb} preserveAspectRatio="xMidYMid meet" role="img" aria-label={`Map of Adelaide suburbs coloured by ${sc.title.toLowerCase()}`}>
           {items.map((s) => (
             <path
               key={s.slug}
@@ -113,11 +126,15 @@ export function Explorer({ w, h, items, formKey }: { w: number; h: number; items
             </div>
           </div>
         ) : (
+          <>
+          <p className="ex-hint-p"><b>Tap any suburb</b> on the map to see its price, people and train, or start with a popular one:</p>
+          <div className="ex-pop">{popular.map((s) => <button key={s.slug} type="button" onClick={() => setSel(s)}>{s.name}</button>)}</div>
           <div className="ex-modes">
             <button type="button" className="ex-dark" onClick={() => setMode("quiz")}>✨ Find my suburb</button>
             <button type="button" onClick={() => setMode("cards")}>🃏 Browse cards</button>
             {saved.length > 0 && <button type="button" onClick={() => setSheet(true)}>♥ Shortlist ({saved.length})</button>}
           </div>
+          </>
         )}
         <p className="ex-src">🏛️ Valuer-General SA (Sep quarter 2026), ABS 2021 Census, SA Dept for Education, Adelaide Metro, SA Government boundaries. CC BY 4.0.</p>
       </div>
