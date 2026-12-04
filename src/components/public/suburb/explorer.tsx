@@ -58,7 +58,22 @@ export function Explorer({ w, h, items, formKey }: { w: number; h: number; items
     fetch(`/api/suburb-guide/${sel.slug}`).then((r) => (r.ok ? r.json() : null)).then((j) => live && setDetail(j)).catch(() => {});
     return () => { live = false; };
   }, [sel]);
-  const pick = (s: ExplorerSuburb | null) => setSel(s);
+  // Each tapped suburb gets its own address (its guide page), so it can be shared,
+  // bookmarked and reached with Back (owner, 2026-12-05). No reload: the explorer stays.
+  const pick = (s: ExplorerSuburb | null) => {
+    setSel(s);
+    const url = s ? `/adelaide-suburbs/${s.slug}` : "/adelaide-suburbs";
+    if (window.location.pathname !== url) window.history.pushState({ explorer: s?.slug ?? null }, "", url);
+    if (s) document.title = `${s.name} suburb guide | Ozi Realty`;
+  };
+  React.useEffect(() => {
+    const onPop = () => {
+      const m = window.location.pathname.match(/^/adelaide-suburbs/([a-z0-9-]+)$/);
+      setSel(m ? items.find((x) => x.slug === m[1]) ?? null : null);
+    };
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, [items]);
   React.useEffect(() => setSaved(load()), []);
   const isSaved = (s: ExplorerSuburb) => saved.some((x) => x.slug === s.slug);
   const save = (s: ExplorerSuburb, on = !isSaved(s)) => {
