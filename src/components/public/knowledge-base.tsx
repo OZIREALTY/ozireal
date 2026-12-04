@@ -16,6 +16,8 @@ export function KnowledgeBase() {
   const [q, setQ] = React.useState("");
   const [service, setService] = React.useState<ServiceKey | "all">("all");
   const [tag, setTag] = React.useState<string>("all");
+  const [phone, setPhone] = React.useState(false);
+  React.useEffect(() => setPhone(window.matchMedia("(max-width: 760px)").matches), []);
 
   // Read ?q=, ?service=, ?tag= on arrival; write them back as they change.
   React.useEffect(() => {
@@ -55,6 +57,7 @@ export function KnowledgeBase() {
 
   return (
     <>
+      <div className="kb-top">
       <div className="kb-search" role="search">
         <label htmlFor="kb-q" className="sr-only">Search the questions</label>
         <input
@@ -62,7 +65,7 @@ export function KnowledgeBase() {
           type="search"
           value={q}
           onChange={(e) => setQ(e.target.value)}
-          placeholder='Search, e.g. "cooling-off", "bond", "Form 1"'
+          placeholder={phone ? 'Search, e.g. "bond"' : 'Search, e.g. "cooling-off", "bond", "Form 1"'}
           autoComplete="off"
         />
         {q && (
@@ -79,6 +82,7 @@ export function KnowledgeBase() {
           </button>
         ))}
       </p>
+      </div>
 
       <div className="kb-layout">
         <nav className="kb-side" aria-label="Services">

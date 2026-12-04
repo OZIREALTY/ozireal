@@ -3591,3 +3591,26 @@
   .site .kb-a { padding: 0 14px 14px; }
 }
 .site .kb-search input::-webkit-search-cancel-button { display: none; -webkit-appearance: none; }
+
+/* Knowledge base: compact banner, search card overlapping it (owner, 2026-12-05). */
+.site .phero--kb .phero-inner { padding-block: clamp(28px, 4vw, 48px) clamp(64px, 7vw, 84px); }
+.site .phero--kb h1 { font-size: clamp(2rem, 4.2vw, 3.3rem); line-height: 1.05; margin: 6px 0 10px; }
+.site .phero--kb .phero-inner p:not(.eyebrow) { font-size: 16px; max-width: 640px; margin-bottom: 14px; }
+.site .phero--kb .phero-facts, .site .phero--kb ul { margin-top: 0; }
+.site .kb-top { position: relative; z-index: 3; margin: -64px auto 26px; max-width: 860px; background: #fff; border-radius: 16px; box-shadow: 0 18px 44px rgba(11, 26, 51, .16); padding: 16px 16px 12px; }
+.site .kb-search { max-width: none; border: 2px solid #e4e8f0; border-radius: 12px; background: #f7f8fb; transition: border-color .15s, background .15s; }
+.site .kb-search:focus-within { border-color: #0033cc; background: #fff; }
+.site .kb-search::before { content: ""; width: 20px; height: 20px; margin-left: 16px; flex: 0 0 20px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235B6478' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E") center/contain no-repeat; }
+.site .kb-search input { padding: 15px 12px; font-size: 17px; }
+.site .kb-search input::-webkit-search-cancel-button { display: none; }
+.site .kb-popular { margin: 10px 2px 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: #7a6f60; }
+.site .kb-popular button { margin: 0; border: 0; background: #eef2fb; color: #0033cc; font-weight: 600; padding: 6px 12px; transition: background .15s; }
+.site .kb-popular button:hover { background: #dbe5fb; }
+.site .kb-popular button::before { content: "↗ "; opacity: .55; }
+.site .kb-after { padding-top: 0 !important; }
+@media (max-width: 760px) {
+  .site .phero--kb .phero-inner { padding-block: 24px 60px; }
+  .site .kb-top { margin: -48px 0 18px; padding: 12px 12px 10px; border-radius: 14px; }
+  .site .kb-popular { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 2px; }
+  .site .kb-popular button { flex: 0 0 auto; }
+}

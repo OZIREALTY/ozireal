@@ -30,10 +30,13 @@ export async function PageHero({
   imageAlt,
   facts,
   noEdits,
+  className,
 }: {
   eyebrow: string;
   title: string;
   titleEm?: string;
+  /** Extra class on the header, e.g. a compact variant for one page. */
+  className?: string;
   lede: string;
   image: string;
   imageAlt: string;
@@ -55,7 +58,7 @@ export async function PageHero({
 
   return (
     <>
-    <header className="phero">
+    <header className={className ? `phero ${className}` : "phero"}>
       <div className="phero-media">
         <Image
           src={photo(image, 1600)}

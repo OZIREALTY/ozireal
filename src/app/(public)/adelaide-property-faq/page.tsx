@@ -43,10 +43,11 @@ export default function Page() {
         image="photo-1583847268964-b28dc8f51f92"
         imageAlt="Living room with a large window"
         facts={["Government sources", "South Australia", "General information only"]}
+        className="phero--kb"
       />
 
       <Fixed id="questions">
-        <section className="sec">
+        <section className="sec kb-after">
           <div className="wrap">
             <KnowledgeBase />
             <p className="faq-note">
