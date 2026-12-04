@@ -11,12 +11,14 @@ import {
   ArrowRight,
   Plus,
   Sparkles,
+  Video,
 } from "lucide-react";
 import { getAgency, getHomeCounts, getHomeExtraCounts } from "@/server/queries";
 import { AskButton } from "@/components/assistant/ask-button";
 import { MobileToday } from "@/components/mobile/today";
 import { getToday } from "@/server/queries/today";
 import { gmailCheckCounts } from "@/server/queries/gmail-contacts";
+import { meetingCounts } from "@/server/queries/meetings";
 
 /**
  * The home screen: four doors, and nothing else to read.
@@ -160,6 +162,7 @@ export default async function DashboardPage() {
     firstWaitingHref(),
     gmailCheckCounts().catch(() => ({ new: 0, duplicate: 0, extra: 0 })),
   ]);
+  const mc = await meetingCounts().catch(() => ({ week: 0, outcome: 0 }));
   const x = await getHomeExtraCounts().catch(() => ({ sent7: 0, replies7: 0, waiting: 0, live: 0, drafts: 0, scheduled: 0 }));
   const gmailOpen = gmail.new + gmail.duplicate + gmail.extra;
   const firstName = agency.user.name.split(" ")[0];
@@ -227,7 +230,7 @@ export default async function DashboardPage() {
         </Link>
       )}
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3 sm:gap-4">
         <Tile
           href="/contacts"
           icon={Users}
@@ -259,6 +262,22 @@ export default async function DashboardPage() {
             { text: "Board", href: "/properties?view=board" },
           ]}
           action={{ label: "Add property", prefill: "Add a new property: " }}
+        />
+        <Tile
+          href="/calendar"
+          icon={Video}
+          color="#1a73e8"
+          title="My meetings"
+          blurb="Website bookings and invites"
+          big={mc.week}
+          bigLabel="this week"
+          stats={[
+            mc.outcome > 0
+              ? { text: `${mc.outcome} need${mc.outcome === 1 ? "s" : ""} an outcome`, href: "/calendar?tab=past", warn: true }
+              : { text: "Outcomes up to date" },
+            { text: "Open hours", href: "/calendar?tab=hours" },
+          ]}
+          action={{ label: "New meeting", href: "/calendar" }}
         />
         <Tile
           href="/matching"

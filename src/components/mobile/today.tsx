@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { Phone, Check, Mail, Navigation, Sparkles, ChevronRight, Loader2, MoreHorizontal, Pin, LayoutGrid, List as ListIcon } from "lucide-react";
 import { resetTodayCards, setTodayCard } from "@/server/actions/today";
 import { DateApply } from "@/components/ui/date-apply";
-import type { TodayBatch, TodayEnquiry, TodayTask } from "@/server/queries/today";
+import type { TodayBatch, TodayEnquiry, TodayMeeting, TodayTask } from "@/server/queries/today";
 import { completeTask, reopenTask, updateTask } from "@/server/actions/ops";
 import { openAssistant } from "@/components/assistant/ask-button";
 
@@ -16,15 +16,16 @@ import { openAssistant } from "@/components/assistant/ask-button";
  * two taps per job, Undo after every change. On a computer the same list heads the dashboard, two columns wide.
  */
 
-type Item = TodayEnquiry | TodayBatch | TodayTask;
+type Item = TodayEnquiry | TodayBatch | TodayTask | TodayMeeting;
 type Data = {
   next: { id: string; title: string; startsAt: Date; contactId: string | null; name: string | null; phone: string | null } | null;
-  counts: { enquiries: number; emails: number; overdue: number; today: number };
+  nextMeeting: TodayMeeting | null;
+  counts: { enquiries: number; emails: number; overdue: number; today: number; meetings: number };
   items: Item[];
   prefs: Pref[];
 };
 type Pref = { key: string; pinned: boolean; hidden: boolean; snoozedUntil: string | null };
-type Filter = "all" | "enquiry" | "emails" | "overdue" | "today" | "parked";
+type Filter = "all" | "enquiry" | "emails" | "overdue" | "meetings" | "today" | "parked";
 type Sort = "urgent" | "new" | "old";
 
 const time = (d: Date) => new Intl.DateTimeFormat("en-AU", { hour: "numeric", minute: "2-digit", timeZone: "Australia/Adelaide" }).format(new Date(d));
@@ -32,11 +33,27 @@ const ago = (d: Date) => {
   const m = Math.max(1, Math.round((Date.now() - new Date(d).getTime()) / 60000));
   return m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} days ago`;
 };
+const dayWord = (d: Date) => {
+  const f = (x: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: "Australia/Adelaide" }).format(x);
+  const k = f(new Date(d));
+  if (k === f(new Date())) return "today";
+  if (k === f(new Date(Date.now() + 864e5))) return "tomorrow";
+  if (k === f(new Date(Date.now() - 864e5))) return "yesterday";
+  return new Intl.DateTimeFormat("en-AU", { weekday: "short", day: "numeric", month: "short", timeZone: "Australia/Adelaide" }).format(new Date(d));
+};
+const untilWord = (d: Date) => {
+  const m = Math.round((new Date(d).getTime() - Date.now()) / 60000);
+  if (m <= 0) return "now";
+  if (m < 60) return `in ${m} min`;
+  if (m < 1440) return `in ${Math.round(m / 60)} h`;
+  return dayWord(d);
+};
 const FILTERS: { k: Filter; l: string }[] = [
   { k: "all", l: "All" },
   { k: "enquiry", l: "New enquiries" },
   { k: "emails", l: "Emails waiting" },
   { k: "overdue", l: "Overdue" },
+  { k: "meetings", l: "Meetings" },
   { k: "today", l: "Tasks today" },
   { k: "parked", l: "Hidden & snoozed" },
 ];
@@ -100,10 +117,11 @@ export function MobileToday({ data, firstName }: { data: Data; firstName: string
   const snoozedN = live.filter((i) => !isHidden(i) && isSnoozed(i)).length;
   const match = (i: Item, f: Filter) =>
     f === "all" || (f === "enquiry" && i.kind === "enquiry") || (f === "emails" && i.kind === "emails") ||
-    (f === "overdue" && i.kind === "task" && i.overdue) || (f === "today" && i.kind === "task" && !i.overdue);
+    (f === "overdue" && i.kind === "task" && i.overdue) || (f === "today" && i.kind === "task" && !i.overdue) ||
+    (f === "meetings" && i.kind === "meeting");
   const parked = live.filter((i) => isHidden(i) || isSnoozed(i));
   const countOf = (f: Filter) => (f === "parked" ? parked.length : shown.filter((i) => match(i, f)).length);
-  const when = (i: Item) => (i.kind === "enquiry" ? new Date(i.at).getTime() : i.kind === "task" && i.dueAt ? new Date(i.dueAt).getTime() : null);
+  const when = (i: Item) => (i.kind === "enquiry" ? new Date(i.at).getTime() : i.kind === "meeting" ? new Date(i.startsAt).getTime() : i.kind === "task" && i.dueAt ? new Date(i.dueAt).getTime() : null);
   const items = (filter === "parked" ? parked : shown)
     .map((i, n) => ({ i, n }))
     .filter(({ i }) => filter === "parked" || match(i, filter))
@@ -241,6 +259,41 @@ export function MobileToday({ data, firstName }: { data: Data; firstName: string
                   </div>
                 </>
               )}
+              {i.kind === "meeting" && (
+                <>
+                  <Tag tone={i.state === "outcome" ? "warn" : i.state === "new" ? "bad" : "info"}>
+                    {i.state === "outcome" ? "Meeting · needs an outcome" : i.state === "new" ? `Meeting · new booking` : `Meeting · ${dayWord(i.startsAt)} ${time(i.startsAt)}`}
+                  </Tag>
+                  {i.contactId ? (
+                    <Link href={`/contacts/${i.contactId}`} className="block text-[19px] lg:text-[15.5px] font-bold mt-2 lg:mt-1.5 leading-snug">
+                      {i.name}
+                    </Link>
+                  ) : (
+                    <p className="text-[19px] lg:text-[15.5px] font-bold mt-2 lg:mt-1.5 leading-snug">{i.name}</p>
+                  )}
+                  <p className="text-[16px] lg:text-[13.5px] lg:text-2">
+                    {i.topic}
+                    {i.state !== "soon" && ` · ${dayWord(i.startsAt)} ${time(i.startsAt)}`}
+                  </p>
+                  {i.note && <p className="text-2 text-[14px] lg:text-[13px] mt-1 lg:mt-0 line-clamp-2">“{i.note}”</p>}
+                  <div className="flex flex-wrap gap-2.5 lg:gap-2 mt-3.5 lg:mt-2.5">
+                    {i.state === "soon" && i.meetUrl && (
+                      <a href={i.meetUrl} target="_blank" rel="noopener" className={`${btn} bg-[#1a73e8] text-white`}>
+                        Join Meet
+                      </a>
+                    )}
+                    {i.state === "outcome" ? (
+                      <Link href="/calendar?tab=past" className={primary}>
+                        Add outcome
+                      </Link>
+                    ) : (
+                      <Link href="/calendar" className={ghost}>
+                        Open
+                      </Link>
+                    )}
+                  </div>
+                </>
+              )}
               {i.kind === "emails" && (
                 <>
                   <Tag tone="info">
@@ -338,6 +391,7 @@ export function MobileToday({ data, firstName }: { data: Data; firstName: string
     { n: data.counts.emails, l: "Emails to approve", hot: false, jump: "emails" },
     { n: data.counts.overdue, l: "Overdue", hot: data.counts.overdue > 0, jump: "task" },
     { n: data.counts.today, l: "Due today", hot: false, jump: "task" },
+    { n: data.counts.meetings, l: "Meetings today", hot: false, jump: "meeting" },
   ];
 
   return (
@@ -372,8 +426,23 @@ export function MobileToday({ data, firstName }: { data: Data; firstName: string
         </>
       )}
 
+      {data.nextMeeting && (
+        <div className="mt-4 flex flex-wrap items-center gap-2.5 rounded-2xl border border-[#c6dafc] bg-[#e8f0fe] dark:bg-[#182C4F] dark:border-[#2c4a7a] px-4 py-3">
+          <span aria-hidden>🎥</span>
+          <p className="min-w-0 flex-1 text-[15px]">
+            <b>Next meeting: {data.nextMeeting.name} at {time(data.nextMeeting.startsAt)}</b>
+            <span className="text-2"> · {untilWord(data.nextMeeting.startsAt)} · {data.nextMeeting.topic}</span>
+          </p>
+          {data.nextMeeting.meetUrl && (
+            <a href={data.nextMeeting.meetUrl} target="_blank" rel="noopener" className="rounded-[10px] bg-[#1a73e8] text-white px-3.5 min-h-10 inline-flex items-center text-[14px] font-bold">
+              Join Meet
+            </a>
+          )}
+        </div>
+      )}
+
       <h2 className="mt-6 mb-2.5 text-[13px] font-bold tracking-[0.08em] uppercase text-2">Today at a glance</h2>
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5">
         {counts.map((c) => (
           <button
             key={c.l}
@@ -425,17 +494,23 @@ export function MobileToday({ data, firstName }: { data: Data; firstName: string
         <div className="space-y-1.5">
           {items.map((i) => (
             <div key={keyOf(i)} data-kind={i.kind === "emails" ? "emails" : i.kind} className={`relative flex items-center gap-3 surface-2 border rounded-xl px-3 py-2 ${isPinned(i) ? "border-[var(--accent)]" : ""}`}>
-              <Tag tone={i.kind === "emails" ? "info" : i.kind === "task" && !i.overdue ? "warn" : "bad"}>
-                {i.kind === "enquiry" ? "Enquiry" : i.kind === "emails" ? "Email" : i.overdue ? "Overdue" : "Task"}
+              <Tag tone={i.kind === "emails" || i.kind === "meeting" ? "info" : i.kind === "task" && !i.overdue ? "warn" : "bad"}>
+                {i.kind === "enquiry" ? "Enquiry" : i.kind === "emails" ? "Email" : i.kind === "meeting" ? "Meeting" : i.overdue ? "Overdue" : "Task"}
               </Tag>
               <b className="min-w-0 flex-1 truncate text-[15px]">{isPinned(i) && "📌 "}{i.kind === "task" ? i.title : i.name}</b>
               <span className="hidden sm:block flex-[1.4] min-w-0 truncate text-2 text-[14px]">
-                {i.kind === "enquiry" ? `${i.subject} · ${ago(i.at)}` : i.kind === "emails" ? `${i.count} waiting for your OK` : i.name ?? (i.dueAt ? `Due ${time(i.dueAt)}` : "Today")}
+                {i.kind === "enquiry" ? `${i.subject} · ${ago(i.at)}` : i.kind === "emails" ? `${i.count} waiting for your OK` : i.kind === "meeting" ? `${i.topic} · ${dayWord(i.startsAt)} ${time(i.startsAt)}` : i.name ?? (i.dueAt ? `Due ${time(i.dueAt)}` : "Today")}
               </span>
               {i.kind === "enquiry" ? (
                 <button type="button" className="rounded-[9px] bg-[var(--accent)] text-white px-3 min-h-9 text-[13px] font-bold" onClick={() => openAssistant({ send: `Draft a reply to ${i.name}'s latest enquiry, for my approval.` })}>Draft reply</button>
               ) : i.kind === "emails" ? (
                 <Link href={i.href} className="rounded-[9px] bg-[var(--accent)] text-white px-3 min-h-9 inline-flex items-center text-[13px] font-bold">Review</Link>
+              ) : i.kind === "meeting" ? (
+                i.state === "soon" && i.meetUrl ? (
+                  <a href={i.meetUrl} target="_blank" rel="noopener" className="rounded-[9px] bg-[#1a73e8] text-white px-3 min-h-9 inline-flex items-center text-[13px] font-bold">Join Meet</a>
+                ) : (
+                  <Link href={i.state === "outcome" ? "/calendar?tab=past" : "/calendar"} className="rounded-[9px] bg-[var(--accent)] text-white px-3 min-h-9 inline-flex items-center text-[13px] font-bold">{i.state === "outcome" ? "Add outcome" : "Open"}</Link>
+                )
               ) : (
                 <button type="button" disabled={busy === i.id} className="rounded-[9px] bg-[var(--accent)] text-white px-3 min-h-9 text-[13px] font-bold" onClick={() => done(i)}>Done</button>
               )}

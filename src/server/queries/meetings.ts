@@ -41,3 +41,15 @@ export async function getMeetings() {
 }
 
 export type Meeting = Awaited<ReturnType<typeof getMeetings>>[number];
+
+/** For the Today page's My meetings box: booked meetings this week, and past ones with no outcome. */
+export async function meetingCounts() {
+  return query(async (tx) => {
+    const [r] = await tx.execute<{ week: number; outcome: number }>(sql`
+      select
+        count(*) filter (where status = 'booked' and starts_at >= now() and starts_at < now() + interval '7 days')::int as week,
+        count(*) filter (where status = 'booked' and ends_at < now() and outcome is null)::int as outcome
+      from bookings`);
+    return { week: Number(r?.week ?? 0), outcome: Number(r?.outcome ?? 0) };
+  });
+}

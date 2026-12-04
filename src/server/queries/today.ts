@@ -12,6 +12,19 @@ export type TodayEnquiry = { kind: "enquiry"; id: string; contactId: string; nam
 export type TodayBatch = { kind: "emails"; campaignId: string; propertyId: string | null; name: string; count: number; href: string };
 export type TodayTask = { kind: "task"; id: string; title: string; priority: number; dueAt: Date | null; overdue: boolean; contactId: string | null; name: string | null; phone: string | null };
 
+/** A website meeting on Today (owner, 2026-12-05): soon, needs an outcome, or just booked. */
+export type TodayMeeting = {
+  kind: "meeting";
+  id: string;
+  contactId: string | null;
+  name: string;
+  topic: string;
+  note: string;
+  startsAt: Date;
+  meetUrl: string | null;
+  state: "soon" | "outcome" | "new";
+};
+
 export async function getToday() {
   // Adelaide day boundaries, computed in the database so DST is right.
   return query(async (tx) => {
@@ -115,18 +128,45 @@ export async function getToday() {
     }));
     void now;
 
+    // Meetings: today and tomorrow (Join), past without an outcome (last 14 days), and
+    // bookings made in the last 2 days that are further out.
+    const mrows = await tx.execute<{ id: string; contact_id: string | null; first_name: string; last_name: string; topic: string; note: string; starts_at: Date; ends_at: Date; meet_url: string | null; created_at: Date; outcome: string | null }>(sql`
+      select id, contact_id, first_name, last_name, topic, note, starts_at, ends_at, meet_url, created_at, outcome
+      from bookings
+      where status = 'booked'
+        and (starts_at between now() - interval '14 days' and ${new Date(end.getTime() + 86400_000).toISOString()}::timestamptz or created_at > now() - interval '2 days')
+      order by starts_at`);
+    const meetings: TodayMeeting[] = [];
+    for (const m of mrows) {
+      const startsAt = new Date(m.starts_at), endsAt = new Date(m.ends_at);
+      const past = endsAt.getTime() < Date.now();
+      const state: TodayMeeting["state"] | null = past
+        ? (m.outcome ? null : "outcome")
+        : startsAt.getTime() < end.getTime() + 86400_000
+          ? "soon"
+          : new Date(m.created_at).getTime() > Date.now() - 2 * 86400_000
+            ? "new"
+            : null;
+      if (!state) continue;
+      meetings.push({ kind: "meeting", id: m.id, contactId: m.contact_id, name: `${m.first_name} ${m.last_name}`.trim(), topic: m.topic, note: m.note, startsAt, meetUrl: m.meet_url, state });
+    }
+    const meetingsToday = meetings.filter((m) => m.state === "soon" && m.startsAt.getTime() < end.getTime()).length;
+    const nextMeeting = meetings.find((m) => m.state === "soon" && m.startsAt.getTime() > Date.now() - 30 * 60000 && m.startsAt.getTime() < Date.now() + 86400_000) ?? null;
+
     const pendingEmails = batches.reduce((n, b) => n + b.count, 0);
     const prefs = (await tx.select().from(todayCardPrefs)).map((p) => ({ key: p.key, pinned: p.pinned, hidden: p.hidden, snoozedUntil: p.snoozedUntil?.toISOString() ?? null }));
     return {
       prefs,
       next: next ?? null,
+      nextMeeting,
       counts: {
         enquiries: enquiries.length,
         emails: pendingEmails,
         overdue: taskItems.filter((t) => t.overdue).length,
         today: taskItems.filter((t) => !t.overdue).length,
+        meetings: meetingsToday,
       },
-      items: [...enquiries, ...batches, ...taskItems.filter((t) => t.overdue), ...taskItems.filter((t) => !t.overdue)] as (TodayEnquiry | TodayBatch | TodayTask)[],
+      items: [...meetings.filter((m) => m.state === "soon"), ...enquiries, ...meetings.filter((m) => m.state !== "soon"), ...batches, ...taskItems.filter((t) => t.overdue), ...taskItems.filter((t) => !t.overdue)] as (TodayEnquiry | TodayBatch | TodayTask | TodayMeeting)[],
     };
   });
 }
