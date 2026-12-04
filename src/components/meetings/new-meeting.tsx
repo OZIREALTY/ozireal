@@ -11,6 +11,26 @@ import { createAgentMeeting } from "@/server/actions/meetings";
  * contact is emailed the Google Meet link with a cancel link; it lands in Google
  * Calendar and in the contact's history.
  */
+/** Every service the agency offers (owner, 2026-12-05), plus the website form topics. */
+const SERVICES = [
+  "Free property appraisal",
+  "Selling my home",
+  "Buyer's agent",
+  "Buying",
+  "Property management",
+  "Renting out my property",
+  "Rental appraisal / rental report",
+  "Renting a property",
+  "Property investment",
+  "Overseas investment",
+  "New homes and house & land",
+  "Land opportunities",
+  "Property strategy",
+  "Suburb insight report",
+  "Selling a business",
+  "Something else",
+];
+
 export function NewMeetingButton({ contacts, topics }: { contacts: { value: string; label: string; hint?: string | null }[]; topics: string[] }) {
   const [open, setOpen] = React.useState(false);
   const [sent, setSent] = React.useState<string | null>(null);
@@ -20,6 +40,7 @@ export function NewMeetingButton({ contacts, topics }: { contacts: { value: stri
       setSent((r as { when: string }).when);
     },
   });
+  const options = [...new Set([...SERVICES, ...topics])];
   const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Australia/Adelaide" }).format(new Date());
 
   function submit(e: React.FormEvent<HTMLFormElement>) {
@@ -71,12 +92,11 @@ export function NewMeetingButton({ contacts, topics }: { contacts: { value: stri
             </label>
             <label className="block text-[13px] font-medium">
               Topic
-              <input name="topic" list="meeting-topics" defaultValue={topics[0] ?? ""} className="mt-1 w-full rounded-md border surface-2 px-2.5 min-h-9 text-[16px] sm:text-[13.5px]" />
-              <datalist id="meeting-topics">
-                {topics.map((t) => (
-                  <option key={t} value={t} />
+              <select name="topic" defaultValue={SERVICES[0]} className="mt-1 w-full rounded-md border surface-2 px-2.5 min-h-9 text-[16px] sm:text-[13.5px]">
+                {options.map((t) => (
+                  <option key={t}>{t}</option>
                 ))}
-              </datalist>
+              </select>
             </label>
           </div>
           <label className="block text-[13px] font-medium">

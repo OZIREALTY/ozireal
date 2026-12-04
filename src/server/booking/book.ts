@@ -200,13 +200,15 @@ async function cancelWhere(tenantId: string, which: ReturnType<typeof eq>, by: "
     by === "agent" ? "out" : "in",
   );
   const why = reason.trim() ? `Reason: ${reason.trim()}` : "";
+  // The agent's reason stays internal (owner, 2026-12-05): the contact's email never shows it.
+  const whyForContact = by === "agent" ? "" : why;
   const rebook = `${SITE}/contact#meeting`;
   await sendPlain(
     b.email,
     `Cancelled: your consultation, ${when}`,
-    [`Hi ${b.firstName},`, "", `Your meeting with Esi on ${when} is cancelled.`, why, "", `Book another time: ${rebook}`, "", "Esi Dor | Ozi Realty"].join("\n"),
+    [`Hi ${b.firstName},`, "", `Your meeting with Esi on ${when} is cancelled.`, whyForContact, "", `Book another time: ${rebook}`, "", "Esi Dor | Ozi Realty"].join("\n"),
     ALERT_TO,
-    page(`<p>Hi ${esc(b.firstName)},</p><p>Your meeting with Esi on <b>${esc(when)}</b> is cancelled.</p>${why ? `<p>${esc(why)}</p>` : ""}<p>${button(rebook, "Book another time", "#0033cc")}</p>`),
+    page(`<p>Hi ${esc(b.firstName)},</p><p>Your meeting with Esi on <b>${esc(when)}</b> is cancelled.</p>${whyForContact ? `<p>${esc(whyForContact)}</p>` : ""}<p>${button(rebook, "Book another time", "#0033cc")}</p>`),
   ).catch(() => null);
   await sendPlain(
     ALERT_TO,
