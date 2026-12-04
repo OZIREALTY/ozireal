@@ -3,6 +3,7 @@ import { suburbsWithListings, publicListingSlugs } from "@/server/public/listing
 import { TOPICS, postHref } from "@/components/public/posts";
 import { publishedPosts } from "@/server/public/posts";
 import { publishedCustomPaths } from "@/server/public/content";
+import { indexableSuburbs } from "@/server/public/suburb-profiles";
 
 /**
  * sitemap.xml for the public site: every static page, every blog post (at /blog/<slug>, with
@@ -54,12 +55,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const custom = await publishedCustomPaths();
   const posts = await publishedPosts().catch(() => []);
   const props = await publicListingSlugs().catch(() => []);
+  const guides = await indexableSuburbs().catch(() => []);
   return [
     ...PAGES.map((p) => ({ url: base + p })),
     ...custom.map((p) => ({ url: base + p })),
     ...posts.map((p) => ({ url: base + postHref(p), ...(p.date ? { lastModified: p.date } : {}) })),
     ...TOPICS.map((t) => ({ url: `${base}/blog/topic/${t.key}` })),
-    ...suburbs.map((s) => ({ url: `${base}/suburbs/${s.slug}` })),
+    ...[...new Set([...suburbs.map((s) => s.slug), ...guides.map((g) => g.slug)])].map((slug) => ({ url: `${base}/suburbs/${slug}`, ...(guides.find((g) => g.slug === slug) ? { lastModified: guides.find((g) => g.slug === slug)!.updatedAt } : {}) })),
     ...props.map((l) => ({ url: `${base}/property/${l.slug}`, ...(l.updatedAt ? { lastModified: l.updatedAt } : {}) })),
   ];
 }

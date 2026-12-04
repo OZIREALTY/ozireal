@@ -64,6 +64,15 @@ export function EnquiryForm({
   const [meta, setMeta] = React.useState<Meta | null>(null);
   const [metaFailed, setMetaFailed] = React.useState(false);
   const [values, setValues] = React.useState<Record<string, string | string[]>>({});
+
+  // Arriving from a suburb guide (?suburb=Prospect): fill in the suburb field so the
+  // visitor doesn't type it again (owner, 2026-12-05).
+  React.useEffect(() => {
+    const s = new URLSearchParams(window.location.search).get("suburb")?.slice(0, 60);
+    if (!s) return;
+    const field = definition.fields.find((f) => f.id === "suburb" || f.id === "suburbs");
+    if (field) setValues((v) => (v[field.id] ? v : { ...v, [field.id]: s }));
+  }, [definition.fields]);
   const [privacy, setPrivacy] = React.useState(false);
   const [busy, setBusy] = React.useState(false);
   const [done, setDone] = React.useState(false);

@@ -583,3 +583,20 @@ export const bookingSettings = pgTable("booking_settings", {
   extraSlots: jsonb("extra_slots").$type<{ date: string; from: string; to: string }[]>().notNull().default([]),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
+
+/** Suburb guides (0044): government open data per SA suburb, rebuilt by the import script. */
+export const suburbProfiles = pgTable(
+  "suburb_profiles",
+  {
+    tenantId: uuid("tenant_id")
+      .notNull()
+      .references(() => tenants.id, { onDelete: "restrict" }),
+    slug: text("slug").notNull(),
+    name: text("name").notNull(),
+    postcode: text("postcode").notNull(),
+    data: jsonb("data").notNull(),
+    indexable: boolean("indexable").notNull().default(false),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.tenantId, t.slug] })],
+);

@@ -3649,3 +3649,92 @@
   .site .ctx-r { margin: 14px; padding: 18px; }
 }
 .site .ctx { padding-top: 0; }
+
+/* Suburb guides (owner, 2026-12-05): mobile-first. */
+.site .sg-hero { background: #0b1a33; color: #fff; padding: 22px 0 18px; }
+.site .sg-crumb { font-size: 12.5px; color: #aab4c8; margin: 0; }
+.site .sg-crumb a { color: #aab4c8; }
+.site .sg-hero h1 { font-size: clamp(1.9rem, 4.5vw, 3rem); margin: 6px 0 4px; color: #fff; }
+.site .sg-sub { color: #c7cfdd; margin: 0; }
+.site .sg-facts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+.site .sg-facts span { background: rgba(255, 255, 255, .1); border-radius: 999px; padding: 5px 11px; font-size: 13px; }
+.site .sg-mapwrap { background: #f2efe9; }
+.site .sg-map { display: block; width: 100%; max-width: 900px; margin: 0 auto; height: auto; max-height: 360px; }
+.site .sg-map-nb { fill: #e7eefc; stroke: #fff; stroke-width: 1.4; transition: fill .15s; }
+.site .sg-map a:hover .sg-map-nb { fill: #d3e0fb; }
+.site .sg-map-me { fill: #D84315; fill-opacity: .88; stroke: #fff; stroke-width: 1.6; }
+.site .sg-map-lbl { font: 600 11px Inter, Arial, sans-serif; fill: #3c4a66; text-anchor: middle; pointer-events: none; }
+.site .sg-map-me-lbl { font: 800 15px Inter, Arial, sans-serif; fill: #fff; text-anchor: middle; pointer-events: none; }
+.site .sg-src--map { text-align: center; margin: 0; padding: 4px 0 8px; }
+.site .sg-tabs { position: sticky; top: 0; z-index: 20; background: #fff; border-bottom: 1px solid #e4ddd2; }
+.site .sg-tabs .wrap { display: flex; gap: 6px; overflow-x: auto; padding-block: 9px; scrollbar-width: none; }
+.site .sg-tabs a { flex: 0 0 auto; border: 1px solid #d9dde6; border-radius: 999px; padding: 6px 13px; font-size: 13px; font-weight: 600; color: #0b1a33; text-decoration: none; }
+.site .sg-body { max-width: 860px; padding-bottom: 30px; }
+.site .sg-sec { background: #fff; border: 1px solid #ebe5dc; border-radius: 18px; padding: 18px; margin-top: 14px; scroll-margin-top: 70px; }
+.site .sg-sec h2 { font-size: 1.25rem; margin: 0 0 10px; }
+.site .sg-intro { font-size: 15.5px; line-height: 1.65; color: #3c475e; margin: 0 0 12px; }
+.site .sg-two { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
+.site .sg-two div { background: #f6f3ee; border-radius: 12px; padding: 10px 12px; }
+.site .sg-two span { display: block; font-size: 12px; color: #5B6478; }
+.site .sg-two b { font-size: 19px; }
+.site .sg-big { font-size: 2rem; font-weight: 800; margin: 2px 0; }
+.site .sg-mut { color: #5B6478; font-size: 13.5px; margin: 0; }
+.site .sg-src { font-size: 12px; color: #7a6f60; margin: 10px 0 0; padding-top: 8px; border-top: 1px dashed #eee; }
+.site .sg-ten { display: flex; height: 14px; border-radius: 9px; overflow: hidden; margin: 6px 0; }
+.site .sg-ten i { display: block; }
+.site .sg-leg { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12.5px; color: #3c475e; margin: 0; }
+.site .sg-leg i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; }
+.site .sg-li { list-style: none; margin: 0; padding: 0; }
+.site .sg-li li { display: flex; justify-content: space-between; gap: 10px; padding: 9px 0; border-bottom: 1px solid #f0ece4; font-size: 14.5px; }
+.site .sg-li em { font-style: normal; font-size: 11.5px; background: #f0ece4; border-radius: 6px; padding: 1px 7px; color: #5B6478; margin-left: 6px; }
+.site .sg-li b { white-space: nowrap; }
+.site .sg-hook { display: flex; align-items: center; gap: 12px; margin-top: 14px; padding: 12px 14px; border-radius: 14px; text-decoration: none; color: #0b1a33; border: 1px solid #f6c9b3; background: #fff3e8; transition: transform .15s; }
+.site .sg-hook:hover { transform: translateY(-1px); }
+.site .sg-hook-ic { width: 38px; height: 38px; border-radius: 11px; display: grid; place-items: center; font-size: 18px; color: #fff; background: #D84315; flex: 0 0 38px; }
+.site .sg-hook-t b { display: block; font-size: 14.5px; }
+.site .sg-hook-t small { font-size: 13px; color: #5B6478; }
+.site .sg-hook-ar { margin-left: auto; font-weight: 800; color: #D84315; }
+.site .sg-hook--blue { background: #eef2fb; border-color: #c7d3f5; } .site .sg-hook--blue .sg-hook-ic { background: #0033cc; } .site .sg-hook--blue .sg-hook-ar { color: #0033cc; }
+.site .sg-hook--green { background: #e8f5ee; border-color: #b9e2c8; } .site .sg-hook--green .sg-hook-ic { background: #1f7a4d; } .site .sg-hook--green .sg-hook-ar { color: #1f7a4d; }
+.site .sg-dark { background: #0b1a33; color: #fff; border-color: #0b1a33; }
+.site .sg-dark h2 { color: #fff; }
+.site .sg-dark .sg-li li { border-color: #24324f; }
+.site .sg-nb { display: flex; flex-wrap: wrap; gap: 7px; }
+.site .sg-nb a { border: 1px solid #d9dde6; border-radius: 999px; padding: 6px 12px; font-size: 13.5px; font-weight: 600; color: #0b1a33; text-decoration: none; background: #fff; }
+.site .sg-foot { font-size: 12.5px; color: #7a6f60; margin: 18px 0 0; }
+.site .sg-bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 60; display: grid; grid-template-columns: 1fr 1fr 1.35fr; gap: 6px; padding: 9px 10px calc(10px + env(safe-area-inset-bottom)); background: #fff; border-top: 1px solid #e4ddd2; box-shadow: 0 -6px 20px rgba(11, 26, 51, .08); }
+.site .sg-bar > * { border: 1px solid #d9dde6; background: #fff; border-radius: 12px; padding: 11px 4px; text-align: center; font: inherit; font-weight: 700; font-size: 14px; color: #0b1a33; text-decoration: none; cursor: pointer; }
+.site .sg-bar .sg-bar-main { background: #D84315; color: #fff; border-color: #D84315; }
+.site .sg-toast { position: fixed; left: 50%; bottom: 84px; transform: translateX(-50%); z-index: 61; background: #0b1a33; color: #fff; border-radius: 12px; padding: 10px 14px; font-size: 14px; display: flex; gap: 12px; align-items: center; box-shadow: 0 8px 24px rgba(0, 0, 0, .25); }
+.site .sg-toast button { background: none; border: 0; color: #ff8a5c; font-weight: 800; cursor: pointer; font: inherit; }
+.site .sg-sheet-back { position: fixed; inset: 0; z-index: 70; background: rgba(11, 26, 51, .45); display: flex; align-items: flex-end; justify-content: center; }
+.site .sg-sheet { width: 100%; max-width: 560px; max-height: 88vh; overflow-y: auto; background: #fff; border-radius: 22px 22px 0 0; padding: 10px 18px calc(18px + env(safe-area-inset-bottom)); }
+.site .sg-grab { width: 42px; height: 5px; border-radius: 9px; background: #d0d4dc; margin: 0 auto 10px; }
+.site .sg-sheet-h { display: flex; justify-content: space-between; align-items: center; font-size: 17px; }
+.site .sg-sheet-h button { background: none; border: 0; font-size: 18px; cursor: pointer; }
+.site .sg-list { list-style: none; padding: 0; margin: 10px 0; }
+.site .sg-list li { display: flex; align-items: center; gap: 10px; border: 1px solid #ebe5dc; border-radius: 12px; padding: 10px 12px; margin-bottom: 8px; }
+.site .sg-list a { flex: 1; text-decoration: none; color: #0b1a33; }
+.site .sg-list small { display: block; color: #5B6478; font-size: 12.5px; }
+.site .sg-list button { background: none; border: 0; color: #8a90a0; cursor: pointer; font-size: 15px; }
+.site .sg-link { background: none; border: 0; color: #0033cc; font: inherit; font-weight: 700; cursor: pointer; padding: 4px 0; }
+.site .sg-cmp { overflow-x: auto; margin: 10px 0; }
+.site .sg-cmp table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+.site .sg-cmp th, .site .sg-cmp td { padding: 8px 6px; border-bottom: 1px solid #f0ece4; text-align: left; vertical-align: top; }
+.site .sg-send { border-top: 1px solid #eee; margin-top: 12px; padding-top: 12px; }
+.site .sg-send-h { font-weight: 800; margin: 0 0 8px; }
+.site .sg-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.site .sg-grid input, .site .sg-grid select { border: 1px solid #d9dde6; border-radius: 10px; padding: 11px; font: inherit; font-size: 16px; min-width: 0; }
+.site .sg-priv { display: flex; gap: 8px; align-items: center; font-size: 13.5px; margin: 10px 0; }
+.site .sg-go { width: 100%; background: #D84315; color: #fff; border: 0; border-radius: 12px; padding: 14px; font: inherit; font-weight: 800; cursor: pointer; }
+.site .sg-err { color: #b3261e; font-size: 13.5px; }
+.site .sg-ok { color: #1f6b45; background: #e3f4ea; border-radius: 12px; padding: 12px; }
+@media (min-width: 900px) {
+  .site .sg-bar { left: auto; right: 24px; bottom: 24px; width: 420px; border-radius: 16px; border: 1px solid #e4ddd2; padding: 10px; }
+}
+@media (max-width: 760px) {
+  .site .sg-sec { padding: 14px; border-radius: 16px; }
+  .site .sg-body { padding-bottom: 90px; }
+}
+/* On suburb guides the suburb bar replaces the quick-contact dock and the back-to-top button. */
+.site:has(.sg-bar) .m-dock, .site:has(.sg-bar) .to-top { display: none !important; }
