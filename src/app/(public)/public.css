@@ -3858,3 +3858,10 @@
 .site .sg-h1 { font-size: clamp(1.9rem, 4.5vw, 3rem); margin: 6px 0 4px; color: #fff; font-weight: 400; }
 .site .sg-facts-link { color: #ff8a5c; font-weight: 700; padding: 5px 4px; font-size: 13px; }
 .site .ex-detail { padding-top: 0; }
+/* Map text and lines in real screen pixels at any zoom (--u = map units per screen pixel). */
+.site .sg-map-lbl { font-size: calc(var(--u, 1) * 12px); }
+.site .sg-map-me-lbl { font-size: calc(var(--u, 1) * 17px); stroke-width: calc(var(--u, 1) * 4px); }
+.site .sg-map-nb, .site .sg-map-me { stroke-width: calc(var(--u, 1) * 1.4px); }
+.site .ex-map path { stroke-width: calc(var(--u, 1) * .8px); }
+.site .ex-map path.on { stroke-width: calc(var(--u, 1) * 3px); }
+.site .ex-sel-lbl { font-size: calc(var(--u, 1) * 16px); stroke-width: calc(var(--u, 1) * 4px); }

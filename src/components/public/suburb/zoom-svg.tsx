@@ -31,6 +31,15 @@ export function ZoomSvg({
   const pointers = React.useRef(new Map<number, { x: number; y: number }>());
   const moved = React.useRef(0);
   const anim = React.useRef<number | null>(null);
+  // Screen width of the map, so labels and lines can be sized in real pixels at any zoom.
+  const [px, setPx] = React.useState(0);
+  React.useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => setPx(el.getBoundingClientRect().width));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
 
   const clamp = React.useCallback(
     (b: Box): Box => {
@@ -136,7 +145,7 @@ export function ZoomSvg({
         onClickCapture={(e) => { if (moved.current > 6) { e.preventDefault(); e.stopPropagation(); } }}
         style={{ touchAction: "none" }}
       >
-        <g style={{ ["--zoom" as string]: String(base[2] / vb[2]) }}>{children}</g>
+        <g style={{ ["--zoom" as string]: String(base[2] / vb[2]), ["--u" as string]: String(px ? vb[2] / px : 1) }}>{children}</g>
       </svg>
       <div className="zm-ctl">
         <button type="button" aria-label="Zoom in" onClick={() => { const [cx, cy] = centre(); zoomAt(1 / 1.5, cx, cy); }}>+</button>
