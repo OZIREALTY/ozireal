@@ -3865,3 +3865,10 @@
 .site .ex-map path { stroke-width: calc(var(--u, 1) * .8px); }
 .site .ex-map path.on { stroke-width: calc(var(--u, 1) * 3px); }
 .site .ex-sel-lbl { font-size: calc(var(--u, 1) * 16px); stroke-width: calc(var(--u, 1) * 4px); }
+/* Search and layer row always above the map, solid white (owner, 2026-12-05). */
+.site .ex-top { z-index: 4; pointer-events: none; }
+.site .ex-top > * { pointer-events: auto; }
+.site .ex-search input { background: #fff !important; color: #0b1a33; opacity: 1; }
+.site .ex-search input:focus { outline: 2px solid #0033cc; outline-offset: 0; }
+.site .ex-legend { z-index: 3; }
+.site .zm-ctl { z-index: 3; }
