@@ -412,8 +412,8 @@ export const SERVICE_PAGES: ServicePage[] = [
     metaTitle: "Overseas property investment in Dubai",
     metaDescription:
       "Invest in Dubai property through OziRealty. Real estate expertise combined with financial advising and finance broking, from property selection to finance and settlement.",
-    image: "photo-1628624747186-a941c476b7ef",
-    imageAlt: "Coastal home with established trees",
+    image: "photo-1512453979798-5ea266f8880c",
+    imageAlt: "Dubai skyline at sunset with the Burj Khalifa",
     facts: ["Dubai portfolio", "Dual expertise", "oversea@ozirealty.com.au"],
     points: [
       "Dual expertise: real estate knowledge combined with financial advising and finance broking",
