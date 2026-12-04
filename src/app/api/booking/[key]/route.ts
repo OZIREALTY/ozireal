@@ -86,6 +86,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ key
     const lead = await ingestThrough("web_form", parsed.data, t.id);
     if (lead.duplicate) return NextResponse.json({ ok: true, already: true });
     const booked = await createBooking(t.id, lead.contactId, {
+      newContact: lead.resolution === "new",
       start,
       topic: b.topic,
       note: b.note,

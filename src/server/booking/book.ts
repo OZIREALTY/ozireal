@@ -6,6 +6,7 @@ import { createMeeting, deleteMeeting } from "@/server/gcal/google";
 import { ALERT_TO, SIGNATURE_HTML, sendPlain } from "@/server/outbound/notices";
 import { getRules, slotStillFree, whenLabel } from "./slots";
 import { ingestThrough } from "@/server/intake";
+import { addToOutlook, agentNewHtml, cancelHtml, visitorConfirmHtml } from "./emails";
 
 /**
  * Website meeting bookings (owner, 2026-12-04). These emails are fixed confirmations of
@@ -30,20 +31,14 @@ export type BookingInput = {
   lastName: string;
   email: string;
   phone: string;
+  /** First time this person is in the CRM (for the agent's copy). */
+  newContact?: boolean;
 };
 
 /** Google Calendar "add" link, so the visitor can save it in one tap. */
 function addToGoogle(start: Date, end: Date, title: string, details: string) {
   const f = (d: Date) => d.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
   return `https://calendar.google.com/calendar/render?${new URLSearchParams({ action: "TEMPLATE", text: title, dates: `${f(start)}/${f(end)}`, details })}`;
-}
-
-function button(href: string, label: string, color: string) {
-  return `<a href="${esc(href)}" style="display:inline-block;background:${color};color:#fff;text-decoration:none;font-weight:bold;padding:10px 16px;border-radius:6px;margin:4px 6px 4px 0">${esc(label)}</a>`;
-}
-
-function page(inner: string) {
-  return `<div style="font-family:Arial,sans-serif;font-size:14px;color:#13254A;line-height:1.55;max-width:560px">${inner}${SIGNATURE_HTML}</div>`;
 }
 
 /**
@@ -118,13 +113,18 @@ export async function createBooking(
       "Esi Dor | Ozi Realty",
     ].join("\n"),
     ALERT_TO,
-    page(
-      `<p>Hi ${esc(b.firstName)},</p><p>${agent ? "Esi has set up a meeting with you." : "Your meeting with Esi is booked."}</p>
-       <p style="font-size:16px"><b>${esc(when)}</b> (Adelaide time)<br>Topic: ${esc(b.topic)}</p>
-       ${meet ? `<p>${button(meet, "Join Google Meet", "#1a73e8")}<br><span style="color:#5B6478;font-size:12px">${esc(meet)}</span></p>` : ""}
-       <p>${button(gcal, "Add to Google Calendar", "#13254A")}</p>
-       <p>Need to cancel or pick another time? <a href="${esc(cancelUrl)}" style="color:#b3261e;font-weight:bold">Cancel or reschedule</a></p>`,
-    ),
+    visitorConfirmHtml({
+      firstName: b.firstName,
+      start: b.start,
+      end,
+      topic: b.topic,
+      meet,
+      gcal,
+      outlook: addToOutlook(b.start, end, "Meeting with Esi Dor, Ozi Realty", `Google Meet: ${meet}`),
+      cancelUrl,
+      byAgent: !!agent,
+      note: b.note,
+    }),
   ).catch((e) => console.error("[booking] visitor email failed:", e instanceof Error ? e.message : e));
 
   // Agent: the whole form
@@ -140,14 +140,17 @@ export async function createBooking(
     agent ? `Sent: meeting with ${name}, ${when}` : `New booking: ${name}, ${when}`,
     [agent ? `You booked a meeting with ${name}. They have been emailed the Meet link.` : `New meeting booked from the website.`, `${when} (Adelaide time)`, "", ...rows.map(([k, v]) => `${k}: ${v}`), "", meet ? `Google Meet: ${meet}` : "", contactId ? `CRM: ${CRM}/contacts/${contactId}` : "", `Cancel: ${cancelUrl}`].join("\n"),
     b.email,
-    page(
-      `<p>${agent ? `You booked a meeting with ${esc(name)}. They have been emailed the Meet link.` : "New meeting booked from the website."}</p><p style="font-size:16px"><b>${esc(when)}</b> (Adelaide time)</p>
-       <table cellpadding="0" cellspacing="0" style="font-size:14px;margin:8px 0">${rows
-         .map(([k, v]) => `<tr><td style="color:#7a6f60;padding:3px 14px 3px 0;vertical-align:top">${k}</td><td style="white-space:pre-wrap">${esc(v)}</td></tr>`)
-         .join("")}</table>
-       <p>${meet ? button(meet, "Join Google Meet", "#1a73e8") : ""}${contactId ? button(`${CRM}/contacts/${contactId}`, "Open in CRM", "#13254A") : ""}</p>
-       <p><a href="${esc(cancelUrl)}" style="color:#b3261e;font-weight:bold">Cancel meeting</a></p>`,
-    ),
+    agentNewHtml({
+      name,
+      start: b.start,
+      end,
+      rows,
+      meet,
+      crmUrl: contactId ? `${CRM}/contacts/${contactId}` : null,
+      cancelUrl,
+      byAgent: !!agent,
+      isNew: !!b.newContact,
+    }),
   ).catch((e) => console.error("[booking] agent email failed:", e instanceof Error ? e.message : e));
 
   if (agent) await recordHistory(tenantId, contactId, "Meeting booked by Esi", `Esi booked a meeting on ${when} (${b.topic}) and emailed the Google Meet link.${b.note ? `\nNote: ${b.note}` : ""}`, "out");
@@ -208,14 +211,14 @@ async function cancelWhere(tenantId: string, which: ReturnType<typeof eq>, by: "
     `Cancelled: your consultation, ${when}`,
     [`Hi ${b.firstName},`, "", `Your meeting with Esi on ${when} is cancelled.`, whyForContact, "", `Book another time: ${rebook}`, "", "Esi Dor | Ozi Realty"].join("\n"),
     ALERT_TO,
-    page(`<p>Hi ${esc(b.firstName)},</p><p>Your meeting with Esi on <b>${esc(when)}</b> is cancelled.</p>${whyForContact ? `<p>${esc(whyForContact)}</p>` : ""}<p>${button(rebook, "Book another time", "#0033cc")}</p>`),
+    cancelHtml({ greeting: `Hi ${b.firstName},`, start: b.startsAt, end: b.endsAt, text: "Your meeting with Esi is cancelled. If you'd still like to talk, pick another time below.", reason: whyForContact.replace(/^Reason: /, ""), rebook, toAgent: false }),
   ).catch(() => null);
   await sendPlain(
     ALERT_TO,
     `Cancelled: ${name}, ${when}`,
     [`The meeting with ${name} on ${when} was cancelled. It has been removed from your Google Calendar.`, why].join("\n"),
     b.email,
-    page(`<p>The meeting with <b>${esc(name)}</b> on <b>${esc(when)}</b> was cancelled. It has been removed from your Google Calendar.</p>${why ? `<p>${esc(why)}</p>` : ""}`),
+    cancelHtml({ greeting: `Cancelled by ${by === "agent" ? "you" : name}`, start: b.startsAt, end: b.endsAt, text: `The meeting with ${name} was cancelled and removed from your Google Calendar.`, reason: why.replace(/^Reason: /, ""), rebook: null, toAgent: true }),
   ).catch(() => null);
   return { already: false };
 }
