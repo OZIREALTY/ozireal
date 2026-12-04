@@ -30,10 +30,10 @@ export async function getMeetings() {
         outcomeNote: bookings.outcomeNote,
         createdAt: bookings.createdAt,
         /** Earlier bookings by the same person: "Booked before". */
-        priorBookings: sql<number>`(select count(*)::int from bookings b2 where b2.contact_id = ${bookings.contactId} and b2.created_at < ${bookings.createdAt})`,
+        priorBookings: sql<number>`(select count(*)::int from bookings b2 where b2.contact_id = bookings.contact_id and b2.created_at < bookings.created_at)`,
         /** Known before this booking: any history older than the booking itself. */
-        knownBefore: sql<boolean>`exists (select 1 from interactions i where i.contact_id = ${bookings.contactId} and i.occurred_at < ${bookings.createdAt} - interval '1 minute')`,
-        brief: sql<string | null>`(select ci.rolling_brief from contact_intent ci where ci.contact_id = ${bookings.contactId})`,
+        knownBefore: sql<boolean>`exists (select 1 from interactions i where i.contact_id = bookings.contact_id and i.occurred_at < bookings.created_at - interval '1 minute')`,
+        brief: sql<string | null>`(select ci.rolling_brief from contact_intent ci where ci.contact_id = bookings.contact_id)`,
       })
       .from(bookings)
       .orderBy(desc(bookings.startsAt)),
