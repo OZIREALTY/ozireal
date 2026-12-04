@@ -14,14 +14,14 @@ const KEY = "ozi-shortlist";
 const FORM = "Suburb shortlist";
 const money = (n: number | null) => (n ? `$${n.toLocaleString("en-AU")}` : "—");
 
-function load(): SavedSuburb[] {
+export function load(): SavedSuburb[] {
   try {
     return JSON.parse(localStorage.getItem(KEY) ?? "[]");
   } catch {
     return [];
   }
 }
-function store(list: SavedSuburb[]) {
+export function store(list: SavedSuburb[]) {
   try {
     localStorage.setItem(KEY, JSON.stringify(list));
   } catch {}
@@ -90,7 +90,7 @@ export function SuburbBar({ me, formKey }: { me: SavedSuburb; formKey: string | 
   );
 }
 
-function Shortlist({
+export function Shortlist({
   list,
   setList,
   onClose,

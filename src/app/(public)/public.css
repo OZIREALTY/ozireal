@@ -3741,3 +3741,82 @@
 /* Suburb tabs sit under the sticky site menu (83px), sections land below both. */
 .site .sg-tabs { top: 82px; }
 .site .sg-sec { scroll-margin-top: 140px; }
+
+/* Suburb explorer (owner, 2026-12-05): full-width map, slide-up panel, cards and quiz. */
+.site .ex-hero { padding: 18px 0 14px; }
+.site .ex-hero h1 { font-size: clamp(1.7rem, 4vw, 2.6rem); margin: 0 0 4px; }
+.site .ex { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 360px; background: #f2efe9; }
+.site .ex-map { position: relative; min-height: 70vh; overflow: hidden; }
+.site .ex-map svg { display: block; width: 100%; height: 100%; max-height: 82vh; touch-action: manipulation; }
+.site .ex-map path { stroke: #fff; stroke-width: .8; cursor: pointer; transition: opacity .15s; }
+.site .ex-map path:hover { opacity: .8; }
+.site .ex-map path.on { stroke: #D84315; stroke-width: 3; }
+.site .ex-top { position: absolute; left: 12px; right: 12px; top: 12px; display: flex; flex-direction: column; gap: 8px; max-width: 520px; }
+.site .ex-search { position: relative; }
+.site .ex-search input { width: 100%; box-sizing: border-box; border: 0; border-radius: 14px; padding: 13px 15px; font: inherit; font-size: 16px; box-shadow: 0 4px 16px rgba(0, 0, 0, .15); }
+.site .ex-search ul { position: absolute; left: 0; right: 0; top: 52px; list-style: none; margin: 0; padding: 6px; background: #fff; border-radius: 12px; box-shadow: 0 8px 24px rgba(0, 0, 0, .15); z-index: 3; }
+.site .ex-search button { width: 100%; text-align: left; border: 0; background: none; padding: 10px; font: inherit; border-radius: 8px; cursor: pointer; }
+.site .ex-search button:hover { background: #f4f6fc; }
+.site .ex-layers { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+.site .ex-layers button { flex: 0 0 auto; border: 0; background: #fff; border-radius: 999px; padding: 7px 12px; font: inherit; font-size: 13px; font-weight: 700; box-shadow: 0 2px 8px rgba(0, 0, 0, .12); cursor: pointer; }
+.site .ex-layers button.on { background: #0b1a33; color: #fff; }
+.site .ex-legend { position: absolute; left: 12px; bottom: 12px; background: #fff; border-radius: 12px; padding: 8px 10px; font-size: 11.5px; box-shadow: 0 2px 8px rgba(0, 0, 0, .12); display: flex; flex-direction: column; gap: 2px; }
+.site .ex-legend i { display: inline-block; width: 12px; height: 10px; margin-right: 5px; vertical-align: middle; border-radius: 2px; }
+.site .ex-panel { background: #fff; border-left: 1px solid #e4ddd2; padding: 18px; display: flex; flex-direction: column; gap: 12px; }
+.site .ex-card { position: relative; }
+.site .ex-card h2 { margin: 0; font-size: 1.6rem; }
+.site .ex-x { position: absolute; right: 0; top: 0; border: 0; background: none; font-size: 18px; cursor: pointer; }
+.site .ex-mut { color: #5B6478; font-size: 13.5px; margin: 0; }
+.site .ex-kp { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 12px 0; }
+.site .ex-kp div { background: #f6f3ee; border-radius: 10px; padding: 8px; }
+.site .ex-kp span { display: block; font-size: 11px; color: #5B6478; }
+.site .ex-kp b { font-size: 15px; }
+.site .ex-btns, .site .ex-modes { display: flex; gap: 8px; flex-wrap: wrap; }
+.site .ex-btns > *, .site .ex-modes > button { flex: 1; text-align: center; border: 1px solid #d9dde6; background: #fff; border-radius: 12px; padding: 12px; font: inherit; font-weight: 800; font-size: 14px; color: #0b1a33; text-decoration: none; cursor: pointer; }
+.site .ex-go { background: #D84315 !important; color: #fff !important; border-color: #D84315 !important; }
+.site .ex-dark { background: #0b1a33 !important; color: #fff !important; border-color: #0b1a33 !important; }
+.site .ex-src { font-size: 11.5px; color: #7a6f60; margin: auto 0 0; }
+.site .ex-over { position: fixed; inset: 0; z-index: 80; background: #f7f5f1; display: flex; flex-direction: column; overflow-y: auto; }
+.site .ex-over-h { display: flex; justify-content: space-between; align-items: center; padding: 14px 16px; background: #fff; border-bottom: 1px solid #e4ddd2; font-size: 17px; }
+.site .ex-over-h button { border: 0; background: none; font-size: 20px; cursor: pointer; }
+.site .ex-filters { display: flex; gap: 10px; align-items: center; padding: 12px 16px; flex-wrap: wrap; }
+.site .ex-filters select { border: 1px solid #d9dde6; border-radius: 10px; padding: 9px; font: inherit; font-size: 15px; }
+.site .ex-deck { position: relative; flex: 1; max-width: 440px; width: 100%; margin: 6px auto 0; padding: 0 16px; box-sizing: border-box; }
+.site .ex-sw { background: #fff; border-radius: 22px; box-shadow: 0 12px 34px rgba(0, 0, 0, .18); overflow: hidden; touch-action: pan-y; user-select: none; transition: transform .05s; }
+.site .ex-swh { height: 140px; background: linear-gradient(180deg, rgba(11, 26, 51, .1), rgba(11, 26, 51, .85)), linear-gradient(135deg, #7fa6df, #c9b28f); color: #fff; padding: 14px; display: flex; flex-direction: column; justify-content: flex-end; }
+.site .ex-swh b { font-size: 28px; }
+.site .ex-swb { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 14px; }
+.site .ex-swb div { background: #f6f3ee; border-radius: 12px; padding: 10px; }
+.site .ex-swb span { display: block; font-size: 11.5px; color: #5B6478; }
+.site .ex-swb b { font-size: 19px; }
+.site .ex-sw-link { display: block; padding: 0 14px 10px; color: #0033cc; font-weight: 700; font-size: 14px; }
+.site .ex-swa { display: flex; gap: 10px; padding: 0 14px 14px; }
+.site .ex-swa button { flex: 1; border: 1px solid #d9dde6; background: #fff; border-radius: 14px; padding: 13px; font: inherit; font-weight: 800; cursor: pointer; }
+.site .ex-swa .sv { background: #D84315; color: #fff; border-color: #D84315; }
+.site .ex-hint { text-align: center; color: #5B6478; font-size: 12.5px; padding-bottom: 20px; }
+.site .ex-prog { height: 6px; background: #e4e8f0; }
+.site .ex-prog i { display: block; height: 100%; background: #D84315; transition: width .2s; }
+.site .ex-q { max-width: 520px; width: 100%; margin: 0 auto; padding: 22px 18px 30px; box-sizing: border-box; }
+.site .ex-step { font-size: 12px; color: #D84315; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; margin: 0; }
+.site .ex-q h3 { font-size: 1.5rem; margin: 6px 0 16px; }
+.site .ex-opt { display: block; width: 100%; text-align: left; border: 1.5px solid #d9dde6; background: #fff; border-radius: 14px; padding: 15px; margin-bottom: 9px; font: inherit; font-weight: 700; font-size: 16px; cursor: pointer; }
+.site .ex-opt:hover { border-color: #0033cc; background: #eef2fb; }
+.site .ex-back { border: 0; background: none; color: #0033cc; font: inherit; font-weight: 700; margin-top: 8px; cursor: pointer; }
+.site .ex-res { display: block; background: #fff; border: 1px solid #ebe5dc; border-radius: 14px; padding: 12px 14px; margin: 8px 0; color: #0b1a33; text-decoration: none; }
+.site .ex-res b { display: block; font-size: 16px; }
+.site .ex-res small { color: #5B6478; font-size: 13px; }
+.site .ex-send { width: 100%; background: #D84315; color: #fff; border: 0; border-radius: 14px; padding: 15px; font: inherit; font-weight: 800; margin-top: 8px; cursor: pointer; }
+.site .ex-az-jump { display: flex; flex-wrap: wrap; gap: 4px; margin: 10px 0 18px; }
+.site .ex-az-jump a { width: 32px; height: 32px; display: grid; place-items: center; border: 1px solid #d9dde6; border-radius: 8px; font-weight: 700; color: #0b1a33; text-decoration: none; }
+.site .ex-az { columns: 4 200px; column-gap: 28px; }
+.site .ex-az > div { break-inside: avoid; margin-bottom: 14px; scroll-margin-top: 100px; }
+.site .ex-az h3 { font-size: 1.1rem; margin: 0 0 4px; color: #D84315; }
+.site .ex-az ul { list-style: none; margin: 0; padding: 0; }
+.site .ex-az li a { display: block; padding: 3px 0; color: #0b1a33; }
+@media (max-width: 900px) {
+  .site .ex { grid-template-columns: minmax(0, 1fr); }
+  .site .ex-map { min-height: 62vh; }
+  .site .ex-map svg { max-height: none; height: 62vh; }
+  .site .ex-panel { border-left: 0; border-top: 1px solid #e4ddd2; border-radius: 20px 20px 0 0; margin-top: -18px; position: relative; z-index: 2; box-shadow: 0 -8px 24px rgba(0, 0, 0, .1); }
+  .site .ex-legend { bottom: 26px; }
+}
