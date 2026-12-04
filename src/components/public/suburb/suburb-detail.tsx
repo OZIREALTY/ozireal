@@ -177,3 +177,22 @@ export function SuburbSections({
     </>
   );
 }
+
+/** The dark suburb header with its fact chips, on the guide page and under the explorer map. */
+export function SuburbHeader({ name, postcode, d, link }: { name: string; postcode: string; d: SuburbData; link?: string }) {
+  const priceOk = !!d.price?.median && (d.price.sales ?? 0) >= 5;
+  return (
+    <header className="sg-hero">
+      <div className="wrap">
+        {link ? <h2 className="sg-h1">{name} SA {postcode}</h2> : <h1>{name} SA {postcode}</h1>}
+        <p className="sg-sub">Suburb guide: house prices, schools, transport and people</p>
+        <div className="sg-facts">
+          <span>📍 {d.gpoKm} km from the city</span>
+          {d.census && <span>👥 {d.census.population.toLocaleString("en-AU")} people</span>}
+          {priceOk && <span>🏠 Median {money(d.price!.median!)}</span>}
+          {link && <Link href={link} className="sg-facts-link">Full guide page →</Link>}
+        </div>
+      </div>
+    </header>
+  );
+}

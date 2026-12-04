@@ -12,7 +12,7 @@ import { SuburbMap } from "@/components/public/suburb/suburb-map";
 import { SuburbBar } from "@/components/public/suburb/suburb-bar";
 import { AGENCY } from "@/components/public/agency";
 import { SuburbTabs } from "@/components/public/suburb/suburb-tabs";
-import { SuburbSections, SRC } from "@/components/public/suburb/suburb-detail";
+import { SuburbSections, SuburbHeader, SRC } from "@/components/public/suburb/suburb-detail";
 
 /**
  * Suburb guide (owner, 2026-12-05, approved preview). Built from government open data
@@ -87,17 +87,7 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
 
   return (
     <>
-      <header className="sg-hero">
-        <div className="wrap">
-          <h1>{name} SA {p.postcode}</h1>
-          <p className="sg-sub">Suburb guide: house prices, schools, transport and people</p>
-          <div className="sg-facts">
-            <span>📍 {d.gpoKm} km from the city</span>
-            {c && <span>👥 {c.population.toLocaleString("en-AU")} people</span>}
-            {priceOk && <span>🏠 Median {money(d.price!.median!)}</span>}
-          </div>
-        </div>
-      </header>
+      <SuburbHeader name={name} postcode={p.postcode} d={d} />
 
       <div className="sg-mapwrap">
         <SuburbMap me={{ slug: p.slug, name, shape: d.shape }} others={shapes} />

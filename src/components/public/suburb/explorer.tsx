@@ -5,7 +5,7 @@ import Link from "next/link";
 import type { ExplorerSuburb } from "@/server/public/suburb-profiles";
 import { load, store, Shortlist, type SavedSuburb } from "./suburb-bar";
 import { ZoomSvg, pathBox } from "./zoom-svg";
-import { SuburbSections } from "./suburb-detail";
+import { SuburbSections, SuburbHeader } from "./suburb-detail";
 import type { SuburbData } from "@/server/public/suburb-profiles";
 import type { NearbyProject } from "@/server/public/new-homes-nearby";
 
@@ -159,17 +159,14 @@ export function Explorer({ w, h, items, formKey }: { w: number; h: number; items
 
       {sel && (
         <div ref={detailRef} className="ex-detail">
-          <div className="wrap">
-            <div className="ex-detail-h">
-              <h2>{sel.name}{detail ? ` SA ${detail.postcode}` : ""}</h2>
-              <Link href={`/adelaide-suburbs/${sel.slug}`} className="ex-detail-link">Full guide page →</Link>
-            </div>
-            {detail ? (
-              <div className="sg-body"><SuburbSections name={detail.name} d={detail.data} projects={detail.projects} neighbours={detail.neighbours} /></div>
-            ) : (
-              <p className="ex-mut">Loading {sel.name}…</p>
-            )}
-          </div>
+          {detail ? (
+            <>
+              <SuburbHeader name={detail.name} postcode={detail.postcode} d={detail.data} link={`/adelaide-suburbs/${detail.slug}`} />
+              <div className="wrap"><div className="sg-body"><SuburbSections name={detail.name} d={detail.data} projects={detail.projects} neighbours={detail.neighbours} /></div></div>
+            </>
+          ) : (
+            <div className="wrap"><p className="ex-mut">Loading {sel.name}…</p></div>
+          )}
         </div>
       )}
       {mode === "cards" && <Cards items={items} onClose={() => setMode("map")} save={save} isSaved={isSaved} />}

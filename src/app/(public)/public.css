@@ -3855,3 +3855,6 @@
 .site .zm.sg-map { max-height: none; max-width: none; margin: 0; }
 .site .ex-map .zm { height: 74vh; }
 @media (max-width: 900px) { .site .ex-map .zm { height: 62vh; } }
+.site .sg-h1 { font-size: clamp(1.9rem, 4.5vw, 3rem); margin: 6px 0 4px; color: #fff; font-weight: 400; }
+.site .sg-facts-link { color: #ff8a5c; font-weight: 700; padding: 5px 4px; font-size: 13px; }
+.site .ex-detail { padding-top: 0; }
