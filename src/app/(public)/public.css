@@ -3876,3 +3876,10 @@
 .site .ex-map .zm-back { top: auto; bottom: 14px; }
 .site .zm-hint { position: absolute; inset: 0; z-index: 4; display: grid; place-items: center; background: rgba(11, 26, 51, .45); color: #fff; font-weight: 700; font-size: 15px; pointer-events: none; text-align: center; padding: 20px; }
 .site .zm svg { touch-action: pan-y; }
+/* Two-column guide: boxes in a row share one height, with the action at the bottom (owner, 2026-12-05). */
+@media (min-width: 1000px) {
+  .site .sg-body { align-items: stretch; }
+  .site .sg-body > .sg-sec { display: flex; flex-direction: column; margin-top: 14px; }
+  .site .sg-body > .sg-sec > .sg-hook { margin-top: auto; }
+  .site .sg-body > .sg-sec > .sg-src { margin-bottom: 12px; }
+}
