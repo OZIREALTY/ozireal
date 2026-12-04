@@ -3506,3 +3506,39 @@
   .ct-forms .enq-reassure { font-size: 13px; }
   .bk-sum { padding: 10px 12px; margin: 6px 0 12px; font-size: 14px; }
 }
+
+/* Booking: month calendar, times column, split Next, chevron, compact privacy (owner, 2026-12-05). */
+.bk-pick { display: grid; grid-template-columns: minmax(0, 1fr) 220px; gap: 26px; margin-top: 16px; align-items: start; }
+.bk-cal { min-width: 0; }
+.bk-cal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+.bk-cal-head b { font-size: 15px; }
+.bk-cal-head span { display: flex; gap: 6px; }
+.bk-cal-head button { width: 32px; height: 32px; border-radius: 50%; border: 1px solid #d9dde6; background: #fff; color: #0033cc; font-size: 18px; line-height: 1; cursor: pointer; display: grid; place-items: center; padding: 0; }
+.bk-cal-head button:disabled { color: #c9ced8; cursor: default; }
+.bk-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; text-align: center; }
+.bk-grid i { font-style: normal; font-size: 11px; font-weight: 600; color: #8a90a0; padding: 4px 0; }
+.bk-grid button { aspect-ratio: 1; max-height: 46px; width: 100%; margin: 0 auto; border: 0; border-radius: 50%; background: transparent; color: #b9bec9; font: inherit; font-size: 14px; position: relative; display: grid; place-items: center; padding: 0; }
+.bk-grid button.free { background: #e7eefc; color: #0033cc; font-weight: 700; cursor: pointer; }
+.bk-grid button.free:hover { background: #d3e0fb; }
+.bk-grid button.on { background: #0033cc; color: #fff; }
+.bk-grid button.today::after { content: ""; position: absolute; bottom: 5px; left: 50%; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: currentColor; }
+.bk-tz { font-size: 12px; color: #5B6478; margin: 8px 0 0; }
+.bk-times .bk-label { margin: 6px 0 8px; }
+.bk-times .bk-slots { display: flex; flex-direction: column; gap: 7px; max-height: 330px; overflow-y: auto; padding-right: 2px; }
+.bk-slot, .bk-split > * { min-height: 42px; display: flex; align-items: center; justify-content: center; padding: 0; border-radius: 6px; font: inherit; font-weight: 700; font-size: 14px; box-sizing: border-box; }
+.bk-slot { border: 1px solid #0033cc; background: #fff; color: #0033cc; cursor: pointer; }
+.bk-slot:hover { background: #f0f4ff; }
+.bk-split { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.bk-split span { background: #5B6478; color: #fff; }
+.bk-split button { background: #0033cc; color: #fff; border: 0; cursor: pointer; }
+.bk-next-m { display: none; }
+.bk-select { appearance: none; -webkit-appearance: none; padding-right: 40px !important; background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 4.5 6 8l3.5-3.5' fill='none' stroke='%230b1a33' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 14px center !important; }
+.bk-consent { padding: 0 !important; background: none !important; border: 0 !important; margin-top: 12px; }
+.bk-consent .enq-check { font-size: 13.5px; align-items: center; }
+@media (max-width: 760px) {
+  .bk-pick { grid-template-columns: minmax(0, 1fr); gap: 14px; margin-top: 12px; }
+  .bk-grid button { max-height: none; font-size: 15px; }
+  .bk-times .bk-slots { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; max-height: none; overflow: visible; }
+  .bk-split { grid-column: span 2; }
+  .bk-next-m { display: block; }
+}

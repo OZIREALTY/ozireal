@@ -96,6 +96,16 @@ export function BookingWidget({ formKey, fallback }: { formKey: string; fallback
     }
   }
 
+  function next() {
+    if (!topic) {
+      setError("Choose what you would like to discuss first.");
+      document.getElementById("bk-topic")?.focus();
+      return;
+    }
+    setError(null);
+    setStep(2);
+  }
+
   if (step === 3 && result)
     return (
       <div className="bk-done" role="status">
@@ -152,13 +162,12 @@ export function BookingWidget({ formKey, fallback }: { formKey: string; fallback
           <label htmlFor="bk-website">Leave this empty</label>
           <input id="bk-website" name="website" tabIndex={-1} autoComplete="off" />
         </div>
-        <div className="enq-consent">
+        <div className="enq-consent bk-consent">
           <label className="enq-check">
             <input type="checkbox" checked={privacy} onChange={(e) => setPrivacy(e.target.checked)} required />
             <span className="enq-mark" aria-hidden="true" />
             <span>
-              I have read the{" "}
-              <a href="/privacy" target="_blank" rel="noopener">privacy policy</a> and agree to OziRealty handling my details to arrange this meeting. <b>Required</b>
+              I agree to the <a href="/privacy" target="_blank" rel="noopener">privacy policy</a>.
             </span>
           </label>
         </div>
@@ -180,7 +189,7 @@ export function BookingWidget({ formKey, fallback }: { formKey: string; fallback
         <label htmlFor="bk-topic">
           What would you like to discuss? <span className="enq-req" aria-hidden="true">*</span>
         </label>
-        <select id="bk-topic" value={topic} onChange={(e) => setTopic(e.target.value)}>
+        <select id="bk-topic" className="bk-select" value={topic} onChange={(e) => setTopic(e.target.value)}>
           <option value="">Select an option</option>
           {topics.map((t) => (
             <option key={t}>{t}</option>
@@ -193,57 +202,86 @@ export function BookingWidget({ formKey, fallback }: { formKey: string; fallback
       ) : days.length === 0 ? (
         <p className="bk-muted">No free times in the next month. Please send a message instead, or phone 1800 400 333.</p>
       ) : (
-        <>
-          <p className="bk-label">Choose a day</p>
-          <div className="bk-days" role="listbox" aria-label="Day">
-            {days.map((d) => (
-              <button
-                key={d.date}
-                type="button"
-                role="option"
-                aria-selected={d.date === day}
-                className={`bk-day${d.date === day ? " on" : ""}`}
-                onClick={() => {
-                  setDay(d.date);
-                  setSlot(null);
-                }}
-              >
-                <small>{dayLabel(d.date, { weekday: "short" })}</small>
-                <b>{dayLabel(d.date, { day: "numeric" })}</b>
-                <small>{dayLabel(d.date, { month: "short" })}</small>
-              </button>
-            ))}
-          </div>
+        <div className="bk-pick">
+          <MonthCalendar days={days} selected={day} onPick={(d) => { setDay(d); setSlot(null); }} />
           {current && (
-            <>
-              <p className="bk-label">
-                {dayLabel(current.date, { weekday: "long", day: "numeric", month: "long" })} · Adelaide time
-              </p>
+            <div className="bk-times">
+              <p className="bk-label">{dayLabel(current.date, { weekday: "long", day: "numeric", month: "long" })}</p>
               <div className="bk-slots">
-                {current.slots.map((s) => (
-                  <button key={s} type="button" className={`bk-slot${s === slot ? " on" : ""}`} onClick={() => setSlot(s)}>
-                    {time(s)}
-                  </button>
-                ))}
+                {current.slots.map((s) =>
+                  s === slot ? (
+                    <div key={s} className="bk-split">
+                      <span>{time(s)}</span>
+                      <button type="button" onClick={next}>Next →</button>
+                    </div>
+                  ) : (
+                    <button key={s} type="button" className="bk-slot" onClick={() => setSlot(s)}>
+                      {time(s)}
+                    </button>
+                  ),
+                )}
               </div>
-            </>
+            </div>
           )}
-        </>
+        </div>
       )}
-      <div className="enq-submit">
-        <button
-          className="btn"
-          type="button"
-          disabled={!topic || !slot}
-          onClick={() => {
-            setError(null);
-            setStep(2);
-          }}
-        >
+      <div className="enq-submit bk-next-m">
+        <button className="btn" type="button" disabled={!slot} onClick={next}>
           Next: your details
         </button>
-        <p className="enq-reassure">Only times free in Esi&apos;s diary are shown. You&apos;ll get a Google Meet link by email.</p>
       </div>
+      <p className="enq-reassure">Only times free in Esi&apos;s diary are shown. You&apos;ll get a Google Meet link by email.</p>
+    </div>
+  );
+}
+
+/** Month view, Monday first: free days blue, chosen day solid, today dotted. */
+function MonthCalendar({ days, selected, onPick }: { days: Day[]; selected: string | null; onPick: (d: string) => void }) {
+  const free = new Set(days.map((d) => d.date));
+  const first = days[0].date.slice(0, 7);
+  const last = days[days.length - 1].date.slice(0, 7);
+  const [month, setMonth] = React.useState((selected ?? days[0].date).slice(0, 7));
+  const [y, m] = month.split("-").map(Number);
+  const lead = (new Date(Date.UTC(y, m - 1, 1)).getUTCDay() + 6) % 7;
+  const count = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: TZ }).format(new Date());
+  const shift = (n: number) => {
+    const d = new Date(Date.UTC(y, m - 1 + n, 1));
+    setMonth(`${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`);
+  };
+  const cells: (string | null)[] = [...Array(lead).fill(null), ...Array.from({ length: count }, (_, i) => `${month}-${String(i + 1).padStart(2, "0")}`)];
+  return (
+    <div className="bk-cal">
+      <div className="bk-cal-head">
+        <b>{new Intl.DateTimeFormat("en-AU", { timeZone: "UTC", month: "long", year: "numeric" }).format(new Date(Date.UTC(y, m - 1, 1)))}</b>
+        <span>
+          <button type="button" aria-label="Previous month" disabled={month <= first} onClick={() => shift(-1)}>‹</button>
+          <button type="button" aria-label="Next month" disabled={month >= last} onClick={() => shift(1)}>›</button>
+        </span>
+      </div>
+      <div className="bk-grid" role="grid" aria-label="Choose a day">
+        {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((w) => (
+          <i key={w}>{w}</i>
+        ))}
+        {cells.map((c, i) =>
+          c ? (
+            <button
+              key={c}
+              type="button"
+              disabled={!free.has(c)}
+              aria-pressed={c === selected}
+              aria-label={dayLabel(c, { weekday: "long", day: "numeric", month: "long" })}
+              className={`${free.has(c) ? "free" : ""}${c === selected ? " on" : ""}${c === today ? " today" : ""}`}
+              onClick={() => onPick(c)}
+            >
+              {Number(c.slice(8))}
+            </button>
+          ) : (
+            <span key={`e${i}`} />
+          ),
+        )}
+      </div>
+      <p className="bk-tz">Adelaide time</p>
     </div>
   );
 }
