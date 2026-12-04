@@ -3883,3 +3883,6 @@
   .site .sg-body > .sg-sec > .sg-hook { margin-top: auto; }
   .site .sg-body > .sg-sec > .sg-src { margin-bottom: 12px; }
 }
+.site .sg-mapbox { position: relative; }
+.site .sg-map-back { position: absolute; left: 12px; top: 12px; z-index: 5; background: #0b1a33; color: #fff; border-radius: 999px; padding: 8px 14px; font-size: 13.5px; font-weight: 700; text-decoration: none; box-shadow: 0 4px 14px rgba(0, 0, 0, .25); }
+.site .sg-map-back:hover { background: #1c2f55; color: #fff; }

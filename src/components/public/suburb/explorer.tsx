@@ -71,6 +71,9 @@ export function Explorer({ w, h, items, formKey }: { w: number; h: number; items
       const m = window.location.pathname.match(/^\/adelaide-suburbs\/([a-z0-9-]+)$/);
       setSel(m ? items.find((x) => x.slug === m[1]) ?? null : null);
     };
+    // Arriving from a suburb map (?suburb=slug): open on that suburb.
+    const want = new URLSearchParams(window.location.search).get("suburb");
+    if (want) { const hit = items.find((x) => x.slug === want); if (hit) setSel(hit); }
     window.addEventListener("popstate", onPop);
     return () => window.removeEventListener("popstate", onPop);
   }, [items]);

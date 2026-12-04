@@ -44,6 +44,8 @@ export function SuburbMap({ me, others }: { me: Shape; others: Shape[] }) {
   const near = (x: number, y: number) => Math.abs(x - mx) < W * 0.11 && Math.abs(y - my) < W * 0.035;
 
   return (
+    <div className="sg-mapbox">
+      <Link href={`/adelaide-suburbs?suburb=${me.slug}`} className="sg-map-back">← Adelaide map</Link>
     <ZoomSvg base={[0, 0, W, H]} focus={meBox} className="sg-map" label={`Map of ${me.name} and neighbouring suburbs`}>
       {others.map((o) => (
         <Link key={o.slug} href={`/adelaide-suburbs/${o.slug}`} aria-label={o.name}>
@@ -64,5 +66,6 @@ export function SuburbMap({ me, others }: { me: Shape; others: Shape[] }) {
         {me.name}
       </text>
     </ZoomSvg>
+    </div>
   );
 }
