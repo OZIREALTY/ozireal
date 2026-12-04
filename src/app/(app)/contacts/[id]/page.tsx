@@ -1,6 +1,7 @@
 import { SuggestionStrip } from "@/components/suggestions/strip";
 import { getPendingSuggestions, getContactMerges } from "@/server/queries/suggestions";
 import Link from "next/link";
+import { InviteMeetingButton } from "@/components/meetings/invite-button";
 import { BriefCard } from "@/components/contacts/brief-edit";
 import { MessageSquare, History } from "lucide-react";
 import { waitingFor } from "@/server/queries/waiting";
@@ -111,6 +112,13 @@ export default async function ContactDetail({
                   Send email
                 </Link>
               )}
+              <InviteMeetingButton
+                contactId={c.id}
+                name={`${c.firstName} ${c.lastName}`.trim()}
+                email={c.email}
+                roles={c.roles}
+                blocked={!c.email ? "No email address on file" : c.doNotContact ? "Marked Do not contact" : null}
+              />
               <LogInteractionButton contactId={c.id} />
               <RecordOutcomeButton contactId={c.id} />
               <EditContactButton

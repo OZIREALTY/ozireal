@@ -5,31 +5,13 @@ import { CalendarPlus } from "lucide-react";
 import { useAction, Modal, Input, SubmitButton, CancelButton, FormError } from "@/components/forms/action-form";
 import { SearchSelect } from "@/components/forms/search-select";
 import { createAgentMeeting } from "@/server/actions/meetings";
+import { SERVICES } from "./services";
 
 /**
  * New meeting (owner, 2026-12-05): pick a contact and any date, time and length. The
  * contact is emailed the Google Meet link with a cancel link; it lands in Google
  * Calendar and in the contact's history.
  */
-/** Every service the agency offers (owner, 2026-12-05), plus the website form topics. */
-const SERVICES = [
-  "Free property appraisal",
-  "Selling my home",
-  "Buyer's agent",
-  "Buying",
-  "Property management",
-  "Renting out my property",
-  "Rental appraisal / rental report",
-  "Renting a property",
-  "Property investment",
-  "Overseas investment",
-  "New homes and house & land",
-  "Land opportunities",
-  "Property strategy",
-  "Suburb insight report",
-  "Selling a business",
-  "Something else",
-];
 
 export function NewMeetingButton({ contacts, topics }: { contacts: { value: string; label: string; hint?: string | null }[]; topics: string[] }) {
   const [open, setOpen] = React.useState(false);

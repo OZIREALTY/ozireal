@@ -6,7 +6,7 @@ import { defineAction, ActionError } from "./action";
 import { eq } from "drizzle-orm";
 import { bookings, bookingSettings, contacts, tasks } from "@/db/schema";
 import { BookingError, cancelBookingById, createBooking, recordOutcome } from "@/server/booking/book";
-import { adelaide } from "@/server/booking/slots";
+import { adelaide, freeSlots } from "@/server/booking/slots";
 import { calendarConnected } from "@/server/gcal/google";
 
 /**
@@ -164,5 +164,21 @@ export const addMeetingTask = defineAction({
     });
     revalidatePath("/tasks");
     return { added: true };
+  },
+});
+
+/** The next few free times from Google Calendar, for one-tap picks (owner, 2026-12-05). */
+export const nextFreeTimes = defineAction({
+  input: z.object({}),
+  async handler(_input, ctx) {
+    if (!(await calendarConnected(ctx.tenantId))) return { slots: [] as string[] };
+    const days = await freeSlots(ctx.tenantId).catch(() => []);
+    // Spread across days: up to two per day, six in all.
+    const out: string[] = [];
+    for (const d of days) {
+      out.push(...d.slots.slice(0, 2));
+      if (out.length >= 6) break;
+    }
+    return { slots: out.slice(0, 6) };
   },
 });
