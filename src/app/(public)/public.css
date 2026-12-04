@@ -3648,3 +3648,4 @@
   .site .ctx-lede, .site .ctx-ticks { display: none; }
   .site .ctx-r { margin: 14px; padding: 18px; }
 }
+.site .ctx { padding-top: 0; }
