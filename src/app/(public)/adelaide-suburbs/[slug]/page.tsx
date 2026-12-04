@@ -11,6 +11,8 @@ import { publicFormKey } from "@/server/public/forms";
 import { SuburbMap } from "@/components/public/suburb/suburb-map";
 import { SuburbBar } from "@/components/public/suburb/suburb-bar";
 import { AGENCY } from "@/components/public/agency";
+import { SuburbTabs } from "@/components/public/suburb/suburb-tabs";
+import { SuburbSections, SRC } from "@/components/public/suburb/suburb-detail";
 
 /**
  * Suburb guide (owner, 2026-12-05, approved preview). Built from government open data
@@ -27,13 +29,6 @@ import { AGENCY } from "@/components/public/agency";
 export const revalidate = 3600;
 
 const money = (n: number) => `$${n.toLocaleString("en-AU")}`;
-const SRC = {
-  vg: "Valuer-General of South Australia (data.sa.gov.au, CC BY 4.0)",
-  abs: "Australian Bureau of Statistics, 2021 Census (CC BY 4.0)",
-  edu: "SA Department for Education, school sites 2023 (CC BY 4.0)",
-  metro: "Adelaide Metro timetable data, December 2026 (CC BY 4.0)",
-  map: "Suburb boundaries: Government of South Australia (CC BY 4.0)",
-};
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const p = await suburbProfile((await params).slug);
@@ -48,18 +43,6 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   };
 }
 
-function Hook({ icon, title, sub, href, tone = "or" }: { icon: string; title: string; sub: string; href: string; tone?: "or" | "blue" | "green" }) {
-  return (
-    <Link className={`sg-hook sg-hook--${tone}`} href={href}>
-      <span className="sg-hook-ic" aria-hidden="true">{icon}</span>
-      <span className="sg-hook-t">
-        <b>{title}</b>
-        <small>{sub}</small>
-      </span>
-      <span className="sg-hook-ar" aria-hidden="true">→</span>
-    </Link>
-  );
-}
 
 export default async function Page({ params }: { params: Promise<{ slug: string }> }) {
   const p = await suburbProfile((await params).slug);
@@ -121,140 +104,30 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
         <p className="sg-src sg-src--map">🏛️ {SRC.map}</p>
       </div>
 
-      <nav className="sg-tabs" aria-label="On this page">
-        <div className="wrap">
-          <a href="#sg-overview">Overview</a>
-          {priceOk && <a href="#sg-prices">Prices</a>}
-          {c && <a href="#sg-people">People</a>}
-          {d.schools.length > 0 && <a href="#sg-schools">Schools</a>}
-          {d.transport.length > 0 && <a href="#sg-transport">Transport</a>}
-          {projects.length > 0 && <a href="#sg-newhomes">New homes</a>}
-          {d.neighbours.length > 0 && <a href="#sg-nearby">Nearby</a>}
-        </div>
-      </nav>
+      <SuburbTabs
+        tabs={[
+          { id: "sg-overview", label: "Overview" },
+          ...(priceOk ? [{ id: "sg-prices", label: "Prices" }] : []),
+          ...(c ? [{ id: "sg-people", label: "People" }] : []),
+          ...(d.schools.length ? [{ id: "sg-schools", label: "Schools" }] : []),
+          ...(d.transport.length ? [{ id: "sg-transport", label: "Transport" }] : []),
+          ...(projects.length ? [{ id: "sg-newhomes", label: "New homes" }] : []),
+          ...(d.neighbours.length ? [{ id: "sg-nearby", label: "Nearby" }] : []),
+        ]}
+      />
 
       <main className="sg-body wrap">
-        <section id="sg-overview" className="sg-sec">
-          <h2>{name} at a glance</h2>
-          <p className="sg-intro">{intro}</p>
-          <div className="sg-two">
-            {priceOk && <div><span>Median house sale</span><b>{money(d.price!.median!)}</b></div>}
-            {priceOk && <div><span>Houses sold ({d.price!.quarter.replace(" quarter", " qtr")})</span><b>{d.price!.sales}</b></div>}
-            {c?.medianAge && <div><span>Median age</span><b>{c.medianAge}</b></div>}
-            {c?.renting != null && <div><span>Renting</span><b>{c.renting}%</b></div>}
-          </div>
-        </section>
-
-        {onMarket.length > 0 && (
+        <SuburbSections name={name} d={d} projects={projects} neighbours={shapes} onMarket={onMarket.length > 0 ? (
           <section className="sg-sec">
             <h2>For sale and rent in {name}</h2>
             <div className="grid">{onMarket.map((l) => <ListingCard key={l.id} l={l} />)}</div>
           </section>
-        )}
-
-        <section id="sg-prices" className="sg-sec">
-          <h2>House prices in {name}</h2>
-          {priceOk ? (
-            <>
-              <p className="sg-mut">Median house sale price, {d.price!.quarter}</p>
-              <p className="sg-big">{money(d.price!.median!)}</p>
-              <p className="sg-mut">
-                {d.price!.sales} sales
-                {changeWord && d.price!.prevMedian ? ` · ${changeWord} the same quarter last year (${money(d.price!.prevMedian)}, ${d.price!.prevSales} sales)` : ""}
-              </p>
-            </>
-          ) : (
-            <p className="sg-mut">Too few house sales in {name} last quarter for a reliable median, so none is shown.</p>
-          )}
-          {priceOk && <p className="sg-src">🏛️ {SRC.vg}</p>}
-          <Hook icon="🏠" title={`Own in ${name}?`} sub="See what your home is worth: free appraisal" href={`/free-property-appraisal-sa?suburb=${q}#enquire`} />
-        </section>
-
-        {c && (
-          <section id="sg-people" className="sg-sec">
-            <h2>Who lives in {name}</h2>
-            <div className="sg-two">
-              <div><span>Population</span><b>{c.population.toLocaleString("en-AU")}</b></div>
-              {c.householdSize && <div><span>Average household</span><b>{c.householdSize} people</b></div>}
-              {c.householdIncomeWeekly && <div><span>Median household income</span><b>{money(c.householdIncomeWeekly)}/wk</b></div>}
-              {c.rentWeekly && <div><span>Median rent (2021)</span><b>{money(c.rentWeekly)}/wk</b></div>}
-            </div>
-            {c.ownedOutright != null && c.mortgaged != null && c.renting != null && (
-              <>
-                <p className="sg-mut" style={{ marginTop: 12 }}>How homes are held</p>
-                <div className="sg-ten" aria-hidden="true">
-                  <i style={{ flex: c.ownedOutright, background: "#0b1a33" }} />
-                  <i style={{ flex: c.mortgaged, background: "#5b7bd6" }} />
-                  <i style={{ flex: c.renting, background: "#f2a57e" }} />
-                  <i style={{ flex: Math.max(0, 100 - c.ownedOutright - c.mortgaged - c.renting), background: "#ddd" }} />
-                </div>
-                <p className="sg-leg">
-                  <span><i style={{ background: "#0b1a33" }} />Owned outright {c.ownedOutright}%</span>
-                  <span><i style={{ background: "#5b7bd6" }} />Mortgage {c.mortgaged}%</span>
-                  <span><i style={{ background: "#f2a57e" }} />Renting {c.renting}%</span>
-                </p>
-              </>
-            )}
-            <p className="sg-src">🏛️ {SRC.abs}</p>
-            <Hook tone="green" icon="🔑" title="Thinking of renting yours out?" sub={`Free rental report for ${name}`} href={`/property-rental-report?suburb=${q}#enquire`} />
-          </section>
-        )}
-
-        {d.schools.length > 0 && (
-          <section id="sg-schools" className="sg-sec">
-            <h2>Government schools near {name}</h2>
-            <ul className="sg-li">
-              {d.schools.map((s) => (
-                <li key={s.name}><span>🏫 {s.name}<em>{s.type}</em></span><b>{s.km} km</b></li>
-              ))}
-            </ul>
-            <p className="sg-mut">Straight-line distance from the middle of {name}. Catholic and independent schools aren&apos;t in the government dataset.</p>
-            <p className="sg-src">🏛️ {SRC.edu}</p>
-            <Hook tone="blue" icon="🔍" title="Buying near these schools?" sub="Esi can find and negotiate for you" href={`/buyer-agent-adelaide?suburb=${q}#enquire`} />
-          </section>
-        )}
-
-        {d.transport.length > 0 && (
-          <section id="sg-transport" className="sg-sec">
-            <h2>Getting around {name}</h2>
-            <ul className="sg-li">
-              {train && <li><span>🚆 Train · {train.stop.replace(/ Railway Station$/, " Station")}</span><b>{train.km} km</b></li>}
-              {tram && <li><span>🚋 Tram · {tram.stop}</span><b>{tram.km} km</b></li>}
-              {bus && <li><span>🚌 Bus · {bus.stop}</span><b>{bus.km < 1 ? `${Math.round(bus.km * 1000)} m` : `${bus.km} km`}</b></li>}
-            </ul>
-            {bus && bus.routes.length > 0 && <p className="sg-mut">Bus routes within 800 m: {bus.routes.join(", ")}</p>}
-            <p className="sg-src">🏛️ {SRC.metro}</p>
-          </section>
-        )}
-
-        {projects.length > 0 && (
-          <section id="sg-newhomes" className="sg-sec sg-dark">
-            <h2>New homes near {name}</h2>
-            <ul className="sg-li">
-              {projects.map((pr) => (
-                <li key={`${pr.suburb}${pr.title}`}><span>🏗️ {pr.suburb} · {pr.title}</span><b>{pr.same ? `in ${name}` : `${pr.km} km`}</b></li>
-              ))}
-            </ul>
-            <Hook icon="🏗️" title="See prices, specs and build times" sub="All new homes and house-and-land" href="/new-homes-adelaide" />
-          </section>
-        )}
-
-        {settled.length > 0 && (
+        ) : null} settled={settled.length > 0 ? (
           <section className="sg-sec">
             <h2>Sold and leased in {name}</h2>
             <div className="grid">{settled.map((l) => <ListingCard key={l.id} l={l} />)}</div>
           </section>
-        )}
-
-        {shapes.length > 0 && (
-          <section id="sg-nearby" className="sg-sec">
-            <h2>Suburbs around {name}</h2>
-            <div className="sg-nb">
-              {shapes.sort((a, b) => a.name.localeCompare(b.name)).map((s) => <Link key={s.slug} href={`/adelaide-suburbs/${s.slug}`}>{s.name}</Link>)}
-            </div>
-          </section>
-        )}
-
+        ) : null} />
         <p className="sg-foot">General information from the government sources named under each section, not advice. Prepared by {AGENCY.name}, {AGENCY.licence}.</p>
       </main>
 

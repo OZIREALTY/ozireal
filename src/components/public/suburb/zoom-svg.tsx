@@ -1,0 +1,159 @@
+"use client";
+
+import * as React from "react";
+
+/**
+ * A pan-and-zoom SVG (owner, 2026-12-05): mouse wheel, drag, two-finger pinch on phones,
+ * and + / − / reset buttons. `focus` animates the view to a box (e.g. a tapped suburb).
+ * A drag never counts as a click, so panning doesn't select a suburb by accident.
+ */
+type Box = [number, number, number, number];
+
+export function ZoomSvg({
+  base,
+  focus,
+  className,
+  label,
+  children,
+  maxZoom = 12,
+}: {
+  base: Box;
+  focus?: Box | null;
+  className?: string;
+  label: string;
+  children: React.ReactNode;
+  maxZoom?: number;
+}) {
+  const ref = React.useRef<SVGSVGElement>(null);
+  const [vb, setVb] = React.useState<Box>(base);
+  const vbRef = React.useRef(vb);
+  vbRef.current = vb;
+  const pointers = React.useRef(new Map<number, { x: number; y: number }>());
+  const moved = React.useRef(0);
+  const anim = React.useRef<number | null>(null);
+
+  const clamp = React.useCallback(
+    (b: Box): Box => {
+      const minW = base[2] / maxZoom;
+      let [x, y, w, h] = b;
+      if (w < minW) { const k = minW / w; x -= ((k - 1) * w) / 2; y -= ((k - 1) * h) / 2; w *= k; h *= k; }
+      if (w > base[2] * 1.2) { const k = (base[2] * 1.2) / w; x += ((1 - k) * w) / 2; y += ((1 - k) * h) / 2; w *= k; h *= k; }
+      x = Math.min(Math.max(x, base[0] - w * 0.5), base[0] + base[2] - w * 0.5);
+      y = Math.min(Math.max(y, base[1] - h * 0.5), base[1] + base[3] - h * 0.5);
+      return [x, y, w, h];
+    },
+    [base, maxZoom],
+  );
+
+  const animateTo = React.useCallback(
+    (target: Box) => {
+      if (anim.current) cancelAnimationFrame(anim.current);
+      const from = vbRef.current, t0 = performance.now(), dur = 420;
+      const step = (t: number) => {
+        const p = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - p, 3);
+        setVb(from.map((v, i) => v + (target[i] - v) * e) as Box);
+        if (p < 1) anim.current = requestAnimationFrame(step);
+      };
+      anim.current = requestAnimationFrame(step);
+    },
+    [],
+  );
+
+  React.useEffect(() => {
+    if (!focus) return;
+    const [x, y, w, h] = focus;
+    const pad = Math.max(w, h) * 0.6 + base[2] * 0.01;
+    animateTo(clamp([x - pad, y - pad, w + pad * 2, h + pad * 2]));
+  }, [focus, animateTo, clamp, base]);
+
+  /** Screen pixels → SVG units at the current view (preserveAspectRatio meet). */
+  const unit = () => {
+    const r = ref.current!.getBoundingClientRect();
+    return Math.max(vbRef.current[2] / r.width, vbRef.current[3] / r.height);
+  };
+  const toSvg = (cx: number, cy: number) => {
+    const r = ref.current!.getBoundingClientRect(), u = unit();
+    const [x, y, w, h] = vbRef.current;
+    return [x + w / 2 + (cx - (r.left + r.width / 2)) * u, y + h / 2 + (cy - (r.top + r.height / 2)) * u];
+  };
+  const zoomAt = (k: number, px: number, py: number) => {
+    const [x, y, w, h] = vbRef.current;
+    setVb(clamp([px - (px - x) * k, py - (py - y) * k, w * k, h * k]));
+  };
+
+  React.useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const onWheel = (e: WheelEvent) => {
+      e.preventDefault();
+      const [px, py] = toSvg(e.clientX, e.clientY);
+      zoomAt(e.deltaY > 0 ? 1.18 : 1 / 1.18, px, py);
+    };
+    el.addEventListener("wheel", onWheel, { passive: false });
+    return () => el.removeEventListener("wheel", onWheel);
+  });
+
+  const onDown = (e: React.PointerEvent) => {
+    pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    moved.current = 0;
+    (e.currentTarget as Element).setPointerCapture(e.pointerId);
+  };
+  const onMove = (e: React.PointerEvent) => {
+    const prev = pointers.current.get(e.pointerId);
+    if (!prev) return;
+    const pts = [...pointers.current.values()];
+    if (pts.length === 1) {
+      const u = unit(), dx = (e.clientX - prev.x) * u, dy = (e.clientY - prev.y) * u;
+      moved.current += Math.abs(e.clientX - prev.x) + Math.abs(e.clientY - prev.y);
+      const [x, y, w, h] = vbRef.current;
+      setVb(clamp([x - dx, y - dy, w, h]));
+    } else if (pts.length === 2) {
+      const other = [...pointers.current.entries()].find(([id]) => id !== e.pointerId)![1];
+      const d0 = Math.hypot(prev.x - other.x, prev.y - other.y), d1 = Math.hypot(e.clientX - other.x, e.clientY - other.y);
+      if (d0 > 0 && d1 > 0) {
+        const [px, py] = toSvg((e.clientX + other.x) / 2, (e.clientY + other.y) / 2);
+        zoomAt(d0 / d1, px, py);
+      }
+      moved.current += 20;
+    }
+    pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  };
+  const onUp = (e: React.PointerEvent) => pointers.current.delete(e.pointerId);
+  const centre = () => { const [x, y, w, h] = vbRef.current; return [x + w / 2, y + h / 2]; };
+
+  return (
+    <div className={`zm ${className ?? ""}`}>
+      <svg
+        ref={ref}
+        viewBox={vb.join(" ")}
+        preserveAspectRatio="xMidYMid meet"
+        role="img"
+        aria-label={label}
+        onPointerDown={onDown}
+        onPointerMove={onMove}
+        onPointerUp={onUp}
+        onPointerCancel={onUp}
+        onClickCapture={(e) => { if (moved.current > 6) { e.preventDefault(); e.stopPropagation(); } }}
+        style={{ touchAction: "none" }}
+      >
+        <g style={{ ["--zoom" as string]: String(base[2] / vb[2]) }}>{children}</g>
+      </svg>
+      <div className="zm-ctl">
+        <button type="button" aria-label="Zoom in" onClick={() => { const [cx, cy] = centre(); zoomAt(1 / 1.5, cx, cy); }}>+</button>
+        <button type="button" aria-label="Zoom out" onClick={() => { const [cx, cy] = centre(); zoomAt(1.5, cx, cy); }}>−</button>
+        <button type="button" aria-label="Show the whole map" onClick={() => animateTo(base)}>⤢</button>
+      </div>
+    </div>
+  );
+}
+
+/** The bounding box of an SVG path made of M/L/Z commands with absolute coordinates. */
+export function pathBox(d: string): Box {
+  const n = d.match(/-?\d+(?:\.\d+)?/g)?.map(Number) ?? [];
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (let i = 0; i + 1 < n.length; i += 2) {
+    x0 = Math.min(x0, n[i]); x1 = Math.max(x1, n[i]);
+    y0 = Math.min(y0, n[i + 1]); y1 = Math.max(y1, n[i + 1]);
+  }
+  return [x0, y0, x1 - x0 || 1, y1 - y0 || 1];
+}

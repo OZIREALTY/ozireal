@@ -4,6 +4,12 @@ import * as React from "react";
 import Link from "next/link";
 import type { ExplorerSuburb } from "@/server/public/suburb-profiles";
 import { load, store, Shortlist, type SavedSuburb } from "./suburb-bar";
+import { ZoomSvg, pathBox } from "./zoom-svg";
+import { SuburbSections } from "./suburb-detail";
+import type { SuburbData } from "@/server/public/suburb-profiles";
+import type { NearbyProject } from "@/server/public/new-homes-nearby";
+
+type Detail = { slug: string; name: string; postcode: string; data: SuburbData; neighbours: { slug: string; name: string }[]; projects: NearbyProject[] };
 
 /**
  * Adelaide suburb explorer (owner, 2026-12-05, approved preview): a map coloured by a
@@ -42,6 +48,17 @@ export function Explorer({ w, h, items, formKey }: { w: number; h: number; items
   const [mode, setMode] = React.useState<"map" | "cards" | "quiz">("map");
   const [saved, setSaved] = React.useState<SavedSuburb[]>([]);
   const [sheet, setSheet] = React.useState(false);
+  const [detail, setDetail] = React.useState<Detail | null>(null);
+  const detailRef = React.useRef<HTMLDivElement>(null);
+  const focus = React.useMemo(() => (sel ? pathBox(sel.d) : null), [sel]);
+  React.useEffect(() => {
+    if (!sel) { setDetail(null); return; }
+    let live = true;
+    setDetail(null);
+    fetch(`/api/suburb-guide/${sel.slug}`).then((r) => (r.ok ? r.json() : null)).then((j) => live && setDetail(j)).catch(() => {});
+    return () => { live = false; };
+  }, [sel]);
+  const pick = (s: ExplorerSuburb | null) => setSel(s);
   React.useEffect(() => setSaved(load()), []);
   const isSaved = (s: ExplorerSuburb) => saved.some((x) => x.slug === s.slug);
   const save = (s: ExplorerSuburb, on = !isSaved(s)) => {
@@ -68,19 +85,20 @@ export function Explorer({ w, h, items, formKey }: { w: number; h: number; items
   return (
     <div className="ex">
       <div className="ex-map">
-        <svg viewBox={vb} preserveAspectRatio="xMidYMid meet" role="img" aria-label={`Map of Adelaide suburbs coloured by ${sc.title.toLowerCase()}`}>
+        <ZoomSvg base={vb.split(" ").map(Number) as [number, number, number, number]} focus={focus} label={`Map of Adelaide suburbs coloured by ${sc.title.toLowerCase()}`} maxZoom={16}>
           {items.map((s) => (
             <path
               key={s.slug}
               d={s.d}
               fill={colour(val(s, layer), layer)}
               className={sel?.slug === s.slug ? "on" : undefined}
-              onClick={() => setSel(s)}
+              onClick={() => pick(s)}
             >
               <title>{s.name}</title>
             </path>
           ))}
-        </svg>
+          {sel && <text x={sel.cx} y={sel.cy} className="ex-sel-lbl">{sel.name}</text>}
+        </ZoomSvg>
         <div className="ex-top">
           <div className="ex-search">
             <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search a suburb" aria-label="Search a suburb" />
@@ -88,7 +106,7 @@ export function Explorer({ w, h, items, formKey }: { w: number; h: number; items
               <ul>
                 {hits.map((s) => (
                   <li key={s.slug}>
-                    <button type="button" onClick={() => { setSel(s); setQ(""); }}>{s.name}</button>
+                    <button type="button" onClick={() => { pick(s); setQ(""); }}>{s.name}</button>
                   </li>
                 ))}
               </ul>
@@ -112,7 +130,7 @@ export function Explorer({ w, h, items, formKey }: { w: number; h: number; items
       <div className="ex-panel">
         {sel ? (
           <div className="ex-card">
-            <button type="button" className="ex-x" onClick={() => setSel(null)} aria-label="Close">✕</button>
+            <button type="button" className="ex-x" onClick={() => pick(null)} aria-label="Close">✕</button>
             <h2>{sel.name}</h2>
             <p className="ex-mut">{sel.gpoKm} km to the city</p>
             <div className="ex-kp">
@@ -122,13 +140,13 @@ export function Explorer({ w, h, items, formKey }: { w: number; h: number; items
             </div>
             <div className="ex-btns">
               <button type="button" onClick={() => save(sel)}>{isSaved(sel) ? "♥ Saved" : "♡ Save"}</button>
-              <Link className="ex-go" href={`/adelaide-suburbs/${sel.slug}`}>Open guide →</Link>
+              <button type="button" className="ex-go" onClick={() => detailRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })}>See all data ↓</button>
             </div>
           </div>
         ) : (
           <>
           <p className="ex-hint-p"><b>Tap any suburb</b> on the map to see its price, people and train, or start with a popular one:</p>
-          <div className="ex-pop">{popular.map((s) => <button key={s.slug} type="button" onClick={() => setSel(s)}>{s.name}</button>)}</div>
+          <div className="ex-pop">{popular.map((s) => <button key={s.slug} type="button" onClick={() => pick(s)}>{s.name}</button>)}</div>
           <div className="ex-modes">
             <button type="button" className="ex-dark" onClick={() => setMode("quiz")}>✨ Find my suburb</button>
             <button type="button" onClick={() => setMode("cards")}>🃏 Browse cards</button>
@@ -139,6 +157,21 @@ export function Explorer({ w, h, items, formKey }: { w: number; h: number; items
         <p className="ex-src">🏛️ Valuer-General SA (Sep quarter 2026), ABS 2021 Census, SA Dept for Education, Adelaide Metro, SA Government boundaries. CC BY 4.0.</p>
       </div>
 
+      {sel && (
+        <div ref={detailRef} className="ex-detail">
+          <div className="wrap">
+            <div className="ex-detail-h">
+              <h2>{sel.name}{detail ? ` SA ${detail.postcode}` : ""}</h2>
+              <Link href={`/adelaide-suburbs/${sel.slug}`} className="ex-detail-link">Full guide page →</Link>
+            </div>
+            {detail ? (
+              <div className="sg-body"><SuburbSections name={detail.name} d={detail.data} projects={detail.projects} neighbours={detail.neighbours} /></div>
+            ) : (
+              <p className="ex-mut">Loading {sel.name}…</p>
+            )}
+          </div>
+        </div>
+      )}
       {mode === "cards" && <Cards items={items} onClose={() => setMode("map")} save={save} isSaved={isSaved} />}
       {mode === "quiz" && <Quiz items={items} onClose={() => setMode("map")} onSend={(list) => { const next = [...saved.filter((x) => !list.some((l) => l.slug === x.slug)), ...list.map(toSaved)].slice(-8); setSaved(next); store(next); setMode("map"); setSheet(true); }} />}
       {sheet && <Shortlist list={saved} setList={(l) => { setSaved(l); store(l); }} onClose={() => setSheet(false)} formKey={formKey} current="" toggleCurrent={() => {}} />}
