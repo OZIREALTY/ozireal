@@ -1,6 +1,8 @@
 import Image from "next/image";
 import Link from "next/link";
-import { photo } from "./agency";
+import { photo, AGENCY, PORTRAIT } from "./agency";
+import { NextTimes } from "./booking/next-times";
+import { publicFormKey } from "@/server/public/forms";
 import type { ServicePage } from "./site-pages";
 import { formForSlug } from "./forms/definitions";
 import { Icon } from "./icons";
@@ -130,7 +132,12 @@ export function Points({ items, title }: { items: string[]; title: string }) {
 }
 
 /** Closing band. Every page ends with somewhere to go. */
-export function CtaBand({
+/**
+ * The closing consultation card (owner, 2026-12-05, approved preview): the page heading
+ * and button on the left with Esi's photo, and next free times, call and message on the
+ * right. Replaces the flat blue band on every page that used it.
+ */
+export async function CtaBand({
   heading,
   headingEm,
   label,
@@ -141,21 +148,48 @@ export function CtaBand({
   label: string;
   href: string;
 }) {
+  const formKey = await publicFormKey().catch(() => null);
   return (
-    <section className="sec sec--tight cta-band">
-      <div className="wrap cta-band-inner">
-        <h2 className="display">
-          {heading}
-          {headingEm ? (
-            <>
-              {" "}
-              <em>{headingEm}</em>
-            </>
-          ) : null}
-        </h2>
-        <Link className="btn" href={href}>
-          {label}
-        </Link>
+    <section className="sec ctx">
+      <div className="wrap">
+        <div className="ctx-card">
+          <div className="ctx-l">
+            <p className="ctx-eye">Talk to Esi</p>
+            <h2 className="ctx-title">
+              {heading}
+              {headingEm ? (
+                <>
+                  {" "}
+                  <em>{headingEm}</em>
+                </>
+              ) : null}
+            </h2>
+            <p className="ctx-lede">Selling, buying, renting out or investing: straight answers for your property and your plans, with no obligation.</p>
+            <div className="ctx-who">
+              <Image src={PORTRAIT.src} alt={PORTRAIT.alt} width={58} height={58} />
+              <div>
+                <b>{AGENCY.principal}</b>
+                <small>Founder · Licensed agent {AGENCY.licence}</small>
+              </div>
+            </div>
+            <p className="ctx-ticks">
+              <span>Free, no obligation</span>
+              <span>On Google Meet or by phone</span>
+              <span>Answered by Esi personally</span>
+            </p>
+          </div>
+          <div className="ctx-r">
+            {formKey && <NextTimes formKey={formKey} />}
+            <Link className="ctx-go" href={href}>
+              {label} →
+            </Link>
+            <div className="ctx-or">
+              <a href={AGENCY.mobileHref}>📞 Call Esi</a>
+              <Link href="/contact">✉️ Send a message</Link>
+            </div>
+            <p className="ctx-note">Times are Adelaide time.</p>
+          </div>
+        </div>
       </div>
     </section>
   );

@@ -3614,3 +3614,37 @@
   .site .kb-popular { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 2px; }
   .site .kb-popular button { flex: 0 0 auto; }
 }
+
+/* Closing consultation card (owner, 2026-12-05). */
+.site .ctx { background: transparent; }
+.site .ctx-card { position: relative; overflow: hidden; display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); background: #0b1a33; color: #fff; border-radius: 22px; }
+.site .ctx-card::before { content: ""; position: absolute; right: -140px; top: -140px; width: 440px; height: 440px; border-radius: 50%; background: radial-gradient(circle, rgba(216, 67, 21, .35), transparent 70%); pointer-events: none; }
+.site .ctx-l { position: relative; padding: clamp(28px, 4vw, 44px); }
+.site .ctx-eye { color: #ff8a5c; font-size: 12px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; margin: 0; }
+.site .ctx-title { font-size: clamp(1.8rem, 3.4vw, 2.6rem); line-height: 1.08; margin: 10px 0 12px; color: #fff; }
+.site .ctx-title em { color: #ff8a5c; }
+.site .ctx-lede { color: #c7cfdd; font-size: 16px; line-height: 1.6; margin: 0 0 18px; max-width: 520px; }
+.site .ctx-who { display: flex; gap: 12px; align-items: center; }
+.site .ctx-who img { width: 58px; height: 58px; border-radius: 50%; object-fit: cover; border: 3px solid #ff8a5c; }
+.site .ctx-who b { display: block; }
+.site .ctx-who small { color: #aab4c8; font-size: 13px; }
+.site .ctx-ticks { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 18px 0 0; font-size: 13.5px; color: #dfe5ef; }
+.site .ctx-ticks span::before { content: "✓ "; color: #ff8a5c; font-weight: 800; }
+.site .ctx-r { position: relative; margin: 18px; background: #fff; color: #0b1a33; border-radius: 16px; padding: 24px; display: flex; flex-direction: column; justify-content: center; gap: 12px; }
+.site .ctx-h { margin: 0; font-weight: 700; font-size: 16px; }
+.site .ctx-slots { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.site .ctx-slots a { border: 1px solid #c7d3f5; color: #0033cc; border-radius: 10px; padding: 9px 0; text-align: center; font-weight: 700; font-size: 13.5px; text-decoration: none; transition: background .15s; }
+.site .ctx-slots a:hover { background: #eef2fb; }
+.site .ctx-slots small { display: block; font-weight: 500; color: #5B6478; font-size: 12px; }
+.site .ctx-slots--loading span { height: 52px; border-radius: 10px; background: #f0f2f6; }
+.site .ctx-go { display: block; background: #D84315; color: #fff; border-radius: 12px; padding: 14px; text-align: center; font-weight: 800; font-size: 15px; text-decoration: none; }
+.site .ctx-go:hover { background: #bf3a10; color: #fff; }
+.site .ctx-or { display: flex; gap: 8px; }
+.site .ctx-or a { flex: 1; border: 1px solid #d9dde6; border-radius: 12px; padding: 11px 6px; text-align: center; font-weight: 700; font-size: 14px; color: #0b1a33; text-decoration: none; }
+.site .ctx-note { margin: 0; text-align: center; font-size: 12px; color: #5B6478; }
+@media (max-width: 860px) {
+  .site .ctx-card { grid-template-columns: minmax(0, 1fr); border-radius: 18px; }
+  .site .ctx-l { padding: 26px 22px 6px; }
+  .site .ctx-lede, .site .ctx-ticks { display: none; }
+  .site .ctx-r { margin: 14px; padding: 18px; }
+}

@@ -42,7 +42,13 @@ export function BookingWidget({ formKey, fallback }: { formKey: string; fallback
       if (j.minutes) setMinutes(j.minutes);
       setConnected(j.connected !== false);
       setDays(j.days ?? []);
-      setDay((d) => d ?? j.days?.[0]?.date ?? null);
+      // Arriving from "Next free times" (?slot=ISO): open on that day with the time chosen.
+      const want = new URLSearchParams(window.location.search).get("slot");
+      const hitDay = want ? j.days?.find((d) => d.slots.includes(want)) : undefined;
+      if (hitDay && want) {
+        setDay(hitDay.date);
+        setSlot(want);
+      } else setDay((d) => d ?? j.days?.[0]?.date ?? null);
     } catch {
       setDays([]);
     }
