@@ -559,5 +559,27 @@ export const bookings = pgTable("bookings", {
   cancelledBy: text("cancelled_by"),
   cancelReason: text("cancel_reason"),
   cancelledAt: timestamp("cancelled_at", { withTimezone: true }),
+  outcome: text("outcome").$type<"went_well" | "follow_up" | "not_a_fit" | "no_show">(),
+  outcomeNote: text("outcome_note"),
+  outcomeAt: timestamp("outcome_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/** Open hours and booking rules (0043), edited on the Meetings page. One row per tenant. */
+export type DayHours = { on: boolean; ranges: [string, string][] };
+export const bookingSettings = pgTable("booking_settings", {
+  tenantId: uuid("tenant_id")
+    .primaryKey()
+    .references(() => tenants.id, { onDelete: "restrict" }),
+  /** Keys "0" (Sunday) to "6"; ranges as "HH:MM" Adelaide time. */
+  hours: jsonb("hours").$type<Record<string, DayHours>>().notNull(),
+  minutes: integer("minutes").notNull().default(30),
+  gap: integer("gap").notNull().default(15),
+  noticeHours: integer("notice_hours").notNull().default(3),
+  daysAhead: integer("days_ahead").notNull().default(30),
+  maxPerDay: integer("max_per_day"),
+  topics: text("topics").array().notNull(),
+  daysOff: jsonb("days_off").$type<{ from: string; to: string; label: string }[]>().notNull().default([]),
+  extraSlots: jsonb("extra_slots").$type<{ date: string; from: string; to: string }[]>().notNull().default([]),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });

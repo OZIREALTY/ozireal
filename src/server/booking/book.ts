@@ -4,7 +4,8 @@ import { withTenant } from "@/db";
 import { bookings } from "@/db/schema";
 import { createMeeting, deleteMeeting } from "@/server/gcal/google";
 import { ALERT_TO, SIGNATURE_HTML, sendPlain } from "@/server/outbound/notices";
-import { BOOKING, slotStillFree, whenLabel } from "./slots";
+import { getRules, slotStillFree, whenLabel } from "./slots";
+import { ingestThrough } from "@/server/intake";
 
 /**
  * Website meeting bookings (owner, 2026-12-04). These emails are fixed confirmations of
@@ -52,7 +53,8 @@ function page(inner: string) {
  */
 export async function createBooking(tenantId: string, contactId: string | null, b: BookingInput) {
   if (!(await slotStillFree(tenantId, b.start))) throw new BookingError("That time has just been taken. Please pick another.");
-  const end = new Date(b.start.getTime() + BOOKING.minutes * 60000);
+  const rules = await getRules(tenantId);
+  const end = new Date(b.start.getTime() + rules.minutes * 60000);
   const name = `${b.firstName} ${b.lastName}`.trim();
   const token = randomBytes(24).toString("base64url");
   const cancelUrl = `${SITE}/booking/cancel?t=${token}`;
@@ -88,7 +90,7 @@ export async function createBooking(tenantId: string, contactId: string | null, 
       .returning({ id: bookings.id }),
   );
 
-  const when = whenLabel(b.start);
+  const when = whenLabel(b.start, end);
   const meet = event.meetUrl ?? "";
   const gcal = addToGoogle(b.start, end, "Free consultation with Esi Dor, Ozi Realty", `Google Meet: ${meet}\nCancel: ${cancelUrl}`);
 
@@ -150,29 +152,46 @@ export async function bookingForToken(tenantId: string, token: string) {
   if (!/^[A-Za-z0-9_-]{20,64}$/.test(token)) return null;
   const [b] = await withTenant(tenantId, (tx) =>
     tx
-      .select({ startsAt: bookings.startsAt, topic: bookings.topic, firstName: bookings.firstName, status: bookings.status })
+      .select({ startsAt: bookings.startsAt, endsAt: bookings.endsAt, topic: bookings.topic, firstName: bookings.firstName, status: bookings.status })
       .from(bookings)
       .where(eq(bookings.cancelTokenHash, hash(token)))
       .limit(1),
   );
-  return b ? { when: whenLabel(b.startsAt), topic: b.topic, firstName: b.firstName, cancelled: b.status === "cancelled", past: b.startsAt.getTime() < Date.now() } : null;
+  return b ? { when: whenLabel(b.startsAt, b.endsAt), topic: b.topic, firstName: b.firstName, cancelled: b.status === "cancelled", past: b.startsAt.getTime() < Date.now() } : null;
 }
 
 /** Cancel from either email. Idempotent: a second press is a no-op. */
 export async function cancelBooking(tenantId: string, token: string, reason: string) {
   if (!/^[A-Za-z0-9_-]{20,64}$/.test(token)) throw new BookingError("This link is not valid.");
+  return cancelWhere(tenantId, eq(bookings.cancelTokenHash, hash(token)), "visitor", reason);
+}
+
+/** Cancel from the Meetings page. The agent must give a reason (owner, 2026-12-04). */
+export async function cancelBookingById(tenantId: string, id: string, reason: string) {
+  if (reason.trim().length < 3) throw new BookingError("Say why it is cancelled.");
+  return cancelWhere(tenantId, eq(bookings.id, id), "agent", reason);
+}
+
+async function cancelWhere(tenantId: string, which: ReturnType<typeof eq>, by: "visitor" | "agent", reason: string) {
   const [b] = await withTenant(tenantId, (tx) =>
     tx
       .update(bookings)
-      .set({ status: "cancelled", cancelReason: reason.slice(0, 500) || null, cancelledAt: new Date(), cancelledBy: "link" })
-      .where(and(eq(bookings.cancelTokenHash, hash(token)), eq(bookings.status, "booked")))
+      .set({ status: "cancelled", cancelReason: reason.slice(0, 500) || null, cancelledAt: new Date(), cancelledBy: by })
+      .where(and(which, eq(bookings.status, "booked")))
       .returning(),
   );
   if (!b) return { already: true };
   if (b.googleEventId) await deleteMeeting(tenantId, b.googleEventId).catch((e) => console.error("[booking] calendar delete failed:", e instanceof Error ? e.message : e));
 
-  const when = whenLabel(b.startsAt);
+  const when = whenLabel(b.startsAt, b.endsAt);
   const name = `${b.firstName} ${b.lastName}`.trim();
+  await recordHistory(
+    tenantId,
+    b.contactId,
+    `Meeting cancelled by ${by === "agent" ? "Esi" : name}`,
+    [`The free consultation on ${when} (${b.topic}) was cancelled by ${by === "agent" ? "the agent" : "the client"}.`, reason.trim() ? `Reason: ${reason.trim()}` : "No reason given."].join("\n"),
+    by === "agent" ? "out" : "in",
+  );
   const why = reason.trim() ? `Reason: ${reason.trim()}` : "";
   const rebook = `${SITE}/contact#meeting`;
   await sendPlain(
@@ -190,4 +209,39 @@ export async function cancelBooking(tenantId: string, token: string, reason: str
     page(`<p>The meeting with <b>${esc(name)}</b> on <b>${esc(when)}</b> was cancelled. It has been removed from your Google Calendar.</p>${why ? `<p>${esc(why)}</p>` : ""}`),
   ).catch(() => null);
   return { already: false };
+}
+
+/**
+ * Write a line into the person's history through the manual adapter, the same path as a
+ * typed-up call, so the summarise and rolling-brief rebuild jobs run on it.
+ */
+async function recordHistory(tenantId: string, contactId: string | null, subject: string, body: string, direction: "in" | "out") {
+  if (!contactId) return;
+  await ingestThrough("manual", { contactId, channel: "manual", direction, subject, body }, tenantId).catch((e) =>
+    console.error("[booking] history write failed:", e instanceof Error ? e.message : e),
+  );
+}
+
+export const OUTCOMES = {
+  went_well: "Went well",
+  follow_up: "Follow up",
+  not_a_fit: "Not a fit",
+  no_show: "No-show",
+} as const;
+export type Outcome = keyof typeof OUTCOMES;
+
+/** Record what happened in the meeting; saved to their history so the brief rebuilds. */
+export async function recordOutcome(tenantId: string, id: string, outcome: Outcome, note: string) {
+  const [b] = await withTenant(tenantId, (tx) =>
+    tx.update(bookings).set({ outcome, outcomeNote: note.slice(0, 2000) || null, outcomeAt: new Date() }).where(eq(bookings.id, id)).returning(),
+  );
+  if (!b) throw new BookingError("That meeting no longer exists.");
+  await recordHistory(
+    tenantId,
+    b.contactId,
+    `Meeting outcome: ${OUTCOMES[outcome]}`,
+    [`Free consultation on ${whenLabel(b.startsAt, b.endsAt)} (${b.topic}). Outcome: ${OUTCOMES[outcome]}.`, note.trim() ? `Notes: ${note.trim()}` : ""].filter(Boolean).join("\n"),
+    "out",
+  );
+  return b;
 }

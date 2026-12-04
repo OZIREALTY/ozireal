@@ -84,7 +84,7 @@ function buildGroups(
         { href: "/contacts", label: "Contacts", icon: Users, badge: counts.confirms + counts.merges, badgeTone: "queue" },
         { href: "/properties", label: "Properties", icon: Home },
         { href: "/tasks", label: "Tasks", icon: ListTodo, badge: counts.tasksOpen, badgeTone: "plain" },
-        { href: "/calendar", label: "Calendar", icon: CalendarDays },
+        { href: "/calendar", label: "Meetings", icon: CalendarDays },
         { href: "/matching", label: "Matching", icon: GitCompareArrows },
       ],
     },

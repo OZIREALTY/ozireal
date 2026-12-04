@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { tenants } from "@/db/schema";
-import { freeSlots } from "@/server/booking/slots";
+import { freeSlots, getRules } from "@/server/booking/slots";
 import { calendarConnected } from "@/server/gcal/google";
 
 /**
@@ -18,7 +18,8 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ key
   if (!t) return NextResponse.json({ error: "Unknown form" }, { status: 404 });
   if (!(await calendarConnected(t.id))) return NextResponse.json({ connected: false, days: [] });
   try {
-    return NextResponse.json({ connected: true, days: await freeSlots(t.id) }, { headers: { "cache-control": "no-store" } });
+    const rules = await getRules(t.id);
+    return NextResponse.json({ connected: true, days: await freeSlots(t.id, new Date(), rules), topics: rules.topics, minutes: rules.minutes }, { headers: { "cache-control": "no-store" } });
   } catch (e) {
     console.error("[booking] slots failed:", e instanceof Error ? e.message : e);
     return NextResponse.json({ connected: true, days: [], error: "The calendar did not answer." }, { status: 503 });

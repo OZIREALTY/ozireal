@@ -7,7 +7,7 @@ import * as React from "react";
  * from Esi's Google Calendar, give your details, get a confirmation with a Google Meet
  * link. Falls back to the request form when the calendar is not connected.
  */
-const TOPICS = ["Selling my home", "Renting out my property", "Buying", "Investing", "Property management", "Something else"];
+const DEFAULT_TOPICS = ["Selling my home", "Renting out my property", "Buying", "Investing", "Property management", "Something else"];
 const FORM = "Free meeting booking";
 const TZ = "Australia/Adelaide";
 
@@ -19,6 +19,8 @@ const dayLabel = (date: string, opts: Intl.DateTimeFormatOptions) => new Intl.Da
 
 export function BookingWidget({ formKey, fallback }: { formKey: string; fallback: React.ReactNode }) {
   const [days, setDays] = React.useState<Day[] | null>(null);
+  const [topics, setTopics] = React.useState<string[]>(DEFAULT_TOPICS);
+  const [minutes, setMinutes] = React.useState(30);
   const [connected, setConnected] = React.useState(true);
   const [meta, setMeta] = React.useState<Meta | null>(null);
   const [step, setStep] = React.useState<1 | 2 | 3>(1);
@@ -35,7 +37,9 @@ export function BookingWidget({ formKey, fallback }: { formKey: string; fallback
   const loadSlots = React.useCallback(async () => {
     try {
       const r = await fetch(`/api/booking/${formKey}/slots`, { cache: "no-store" });
-      const j = (await r.json()) as { connected?: boolean; days?: Day[] };
+      const j = (await r.json()) as { connected?: boolean; days?: Day[]; topics?: string[]; minutes?: number };
+      if (j.topics?.length) setTopics(j.topics);
+      if (j.minutes) setMinutes(j.minutes);
       setConnected(j.connected !== false);
       setDays(j.days ?? []);
       setDay((d) => d ?? j.days?.[0]?.date ?? null);
@@ -115,7 +119,7 @@ export function BookingWidget({ formKey, fallback }: { formKey: string; fallback
         <p className="bk-sum">
           <b>{dayLabel(day!, { weekday: "long", day: "numeric", month: "long" })}, {time(slot)}</b> (Adelaide time)
           <br />
-          {topic} · 30 minutes · Google Meet
+          {topic} · {minutes} minutes · Google Meet
           <br />
           <button type="button" className="bk-link" onClick={() => setStep(1)}>Change time</button>
         </p>
@@ -170,7 +174,7 @@ export function BookingWidget({ formKey, fallback }: { formKey: string; fallback
   return (
     <div>
       <h2 className="enq-title">Book your free consultation</h2>
-      <p className="enq-intro">30 minutes on Google Meet with Esi. Pick a time that suits you.</p>
+      <p className="enq-intro">{minutes} minutes on Google Meet with Esi. Pick a time that suits you.</p>
       {error && <p className="enq-error" role="alert">{error}</p>}
       <div className="enq-field">
         <label htmlFor="bk-topic">
@@ -178,7 +182,7 @@ export function BookingWidget({ formKey, fallback }: { formKey: string; fallback
         </label>
         <select id="bk-topic" value={topic} onChange={(e) => setTopic(e.target.value)}>
           <option value="">Select an option</option>
-          {TOPICS.map((t) => (
+          {topics.map((t) => (
             <option key={t}>{t}</option>
           ))}
         </select>
