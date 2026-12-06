@@ -53,7 +53,7 @@ export function SuburbMap({ me, others }: { me: Shape; others: Shape[] }) {
   }, [sel]);
 
   const all = [me, ...others].flatMap((s) => s.shape.flat());
-  if (!all.length) return null;
+  const empty = !all.length;
   const minx = Math.min(...all.map((p) => p[0])), maxx = Math.max(...all.map((p) => p[0]));
   const miny = Math.min(...all.map((p) => p[1])), maxy = Math.max(...all.map((p) => p[1]));
   const W = 1000;
@@ -66,10 +66,13 @@ export function SuburbMap({ me, others }: { me: Shape; others: Shape[] }) {
     const xs = ps.map((p) => p[0]), ys = ps.map((p) => p[1]);
     return [Math.min(...xs), Math.min(...ys), Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)] as [number, number, number, number];
   };
-  const focus = sel ? box([me, sel]) : from ? box([me, from]) : box([me]);
+  // Only a new selection moves the map; re-renders (e.g. facts arriving) must not.
+  const focusKey = `${sel?.slug ?? ""}|${from?.slug ?? ""}`;
+  const focus = React.useMemo(() => (sel ? box([me, sel]) : from ? box([me, from]) : box([me])), [focusKey]); // eslint-disable-line react-hooks/exhaustive-deps
   const [mx, my] = pt(centroid(me));
   const near = (x: number, y: number) => Math.abs(x - mx) < W * 0.11 && Math.abs(y - my) < W * 0.035;
 
+  if (empty) return null;
   return (
     <div className="sg-mapbox">
       <div className="sg-map-pills">
