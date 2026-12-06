@@ -75,6 +75,8 @@ export function Explorer({ w, h, geo, items, formKey }: { w: number; h: number; 
     // Arriving from a suburb map (?suburb=slug): open on that suburb.
     const want = new URLSearchParams(window.location.search).get("suburb");
     if (want) { const hit = items.find((x) => x.slug === want); if (hit) setSel(hit); }
+    // From the homepage's "Find my suburb" (?quiz=1): open the quiz straight away.
+    if (new URLSearchParams(window.location.search).get("quiz")) setMode("quiz");
     window.addEventListener("popstate", onPop);
     return () => window.removeEventListener("popstate", onPop);
   }, [items]);
@@ -222,7 +224,21 @@ const Q = [
   { k: "far", t: "How far from the city?", o: ["Up to 10 km", "Up to 20 km", "Up to 35 km", "Any distance"] },
 ] as const;
 
-function Quiz({ items, onClose, save, isSaved, onMap }: { items: ExplorerSuburb[]; onClose: () => void; save: (s: ExplorerSuburb, on?: boolean) => void; isSaved: (s: ExplorerSuburb) => boolean; onMap: (s: ExplorerSuburb) => void }) {
+export type QuizSuburb = Pick<ExplorerSuburb, "slug" | "name" | "median" | "gpoKm" | "trainKm" | "primaryKm">;
+
+/**
+ * "Find my suburb". In the explorer it opens as an overlay with Save and See on map; on
+ * other pages (owner, 2026-12-06) it sits inline and ends with that page's own next step.
+ */
+export function Quiz<S extends QuizSuburb>({ items, onClose, save, isSaved, onMap, inline, cta }: {
+  items: S[];
+  onClose?: () => void;
+  save?: (s: S, on?: boolean) => void;
+  isSaved?: (s: S) => boolean;
+  onMap?: (s: S) => void;
+  inline?: boolean;
+  cta?: (results: S[]) => { label: string; sub: string; href: string };
+}) {
   const [a, setA] = React.useState<Record<string, string>>({});
   const step = Q.findIndex((x) => !a[x.k]);
   const done = step === -1;
@@ -230,7 +246,7 @@ function Quiz({ items, onClose, save, isSaved, onMap }: { items: ExplorerSuburb[
     if (!done) return [];
     const cap = { "Under $700k": 7e5, "Under $900k": 9e5, "Under $1.2M": 1.2e6, "Under $1.5M": 1.5e6, "No limit": Infinity }[a.budget] ?? Infinity;
     const far = { "Up to 10 km": 10, "Up to 20 km": 20, "Up to 35 km": 35, "Any distance": 99 }[a.far] ?? 99;
-    const score = (s: ExplorerSuburb) => {
+    const score = (s: S) => {
       const t = s.trainKm ?? 9, p = s.primaryKm ?? 9;
       if (a.need === "Near a train") return t;
       if (a.need === "Near a primary school") return p;
@@ -243,14 +259,16 @@ function Quiz({ items, onClose, save, isSaved, onMap }: { items: ExplorerSuburb[
       .sort((x, y) => score(x) - score(y))
       .slice(0, 3);
   }, [done, a, items]);
-  const reason = (s: ExplorerSuburb) =>
+  const reason = (s: S) =>
     ["Inside your budget", `${s.gpoKm} km to the city`, s.trainKm != null ? `train ${s.trainKm} km` : null, s.primaryKm != null ? `primary ${s.primaryKm} km` : null].filter(Boolean).join(" · ");
   return (
-    <div className="ex-over" role="dialog" aria-modal="true" aria-label="Find my suburb">
-      <div className="ex-over-h">
-        <b>✨ Find my suburb</b>
-        <button type="button" onClick={onClose} aria-label="Close">✕</button>
-      </div>
+    <div className={inline ? "ex-quiz-in" : "ex-over"} role={inline ? "region" : "dialog"} aria-modal={inline ? undefined : true} aria-label="Find my suburb">
+      {!inline && (
+        <div className="ex-over-h">
+          <b>✨ Find my suburb</b>
+          <button type="button" onClick={onClose} aria-label="Close">✕</button>
+        </div>
+      )}
       <div className="ex-prog"><i style={{ width: `${((done ? Q.length : step) / Q.length) * 100}%` }} /></div>
       {!done ? (
         <div className="ex-q">
@@ -271,15 +289,20 @@ function Quiz({ items, onClose, save, isSaved, onMap }: { items: ExplorerSuburb[
               <span className="ex-res-rank">{i === 0 ? "Best fit" : `#${i + 1}`}</span>
               <Link href={`/adelaide-suburbs/${s.slug}`}><b>{s.name}</b></Link>
               <small>{money(s.median)} median house · {reason(s)}</small>
-              <div className="ex-res-btns">
-                <button type="button" onClick={() => save(s)}>{isSaved(s) ? "♥ Saved" : "♡ Save"}</button>
-                <button type="button" className="k" onClick={() => onMap(s)}>See on map</button>
-              </div>
+              {save && isSaved && onMap ? (
+                <div className="ex-res-btns">
+                  <button type="button" onClick={() => save(s)}>{isSaved(s) ? "♥ Saved" : "♡ Save"}</button>
+                  <button type="button" className="k" onClick={() => onMap(s)}>See on map</button>
+                </div>
+              ) : (
+                <Link href={`/adelaide-suburbs/${s.slug}`} className="ex-res-guide">Suburb guide →</Link>
+              )}
             </div>
           ))}
-          {results.length > 0 && (
-            <Link href="/contact#meeting" className="ex-send">Talk these {results.length} through with Esi<small>Free chat · pick a time that suits you</small></Link>
-          )}
+          {results.length > 0 && (() => {
+            const c = cta?.(results) ?? { label: `Talk these ${results.length} through with Esi`, sub: "Free chat · pick a time that suits you", href: "/contact#meeting" };
+            return <a href={c.href} className="ex-send">{c.label}<small>{c.sub}</small></a>;
+          })()}
           <button type="button" className="ex-back" onClick={() => setA({})}>Start again</button>
         </div>
       )}

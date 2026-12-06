@@ -5,6 +5,7 @@ import { FormSection } from "@/components/public/forms/form-section";
 import { servicePageBySlug } from "@/components/public/site-pages";
 import { AGENCY, PORTRAIT, photo } from "@/components/public/agency";
 import { Fixed } from "@/components/public/fixed";
+import { BuyerSuburbQuiz } from "@/components/public/suburb/promos";
 
 /**
  * Buyer's agent. Rebuilt 2026-10-31 on the Sell page's structure: the service (what you
@@ -118,6 +119,9 @@ export default function Page() {
           </div>
         </section>
       </Fixed>
+
+      {/* Find my suburb, results into the brief (owner, 2026-12-06). */}
+      <BuyerSuburbQuiz />
 
       <Fixed id="why">
         <section className="sec dark">

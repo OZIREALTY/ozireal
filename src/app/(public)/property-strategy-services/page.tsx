@@ -6,6 +6,7 @@ import { PORTRAIT, REPORTS } from "@/components/public/agency";
 import { GoalPicker } from "@/components/public/goal-picker";
 
 import { Fixed } from "@/components/public/fixed";
+import { StrategySuburbCards } from "@/components/public/suburb/promos";
 /**
  * "Strategy Services", rebuilt 2026-10-31 around one question: what is the visitor
  * deciding? The hero offers four goals; choosing one swaps the panel below to that
@@ -142,6 +143,9 @@ export default function Page() {
           ))}
         </section>
       </Fixed>
+
+      {/* Suburb data cards (owner, 2026-12-06). */}
+      <StrategySuburbCards />
 
       <Fixed id="how">
         <section className="sec">

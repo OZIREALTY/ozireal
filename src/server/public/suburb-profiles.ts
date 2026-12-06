@@ -90,6 +90,12 @@ export type ExplorerSuburb = {
 export const mercY = (lat: number) => (Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI) / 360)) * 180) / Math.PI;
 export type MapGeo = { minx: number; maxy: number; k: number };
 
+/** The few fields the "Find my suburb" quiz needs, for pages other than the explorer. */
+export async function quizSuburbs(): Promise<Pick<ExplorerSuburb, "slug" | "name" | "median" | "gpoKm" | "trainKm" | "primaryKm">[]> {
+  const { items } = await explorerData();
+  return items.filter((s) => s.median).map(({ slug, name, median, gpoKm, trainKm, primaryKm }) => ({ slug, name, median, gpoKm, trainKm, primaryKm }));
+}
+
 export async function explorerData(): Promise<{ w: number; h: number; geo: MapGeo; items: ExplorerSuburb[] }> {
   const rows = await publicQuery((tx) =>
     tx.select({ slug: suburbProfiles.slug, name: suburbProfiles.name, data: suburbProfiles.data }).from(suburbProfiles),

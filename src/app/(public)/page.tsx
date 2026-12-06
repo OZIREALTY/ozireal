@@ -11,6 +11,7 @@ import { Zone } from "@/components/public/blocks";
 import { customPage, pageContent } from "@/server/public/content";
 import { Fixed } from "@/components/public/fixed";
 import { OfferDots } from "@/components/public/offer-dots";
+import { HomeSuburbs } from "@/components/public/suburb/promos";
 import {
   AGENCY,
   HERO,
@@ -437,6 +438,9 @@ export default async function HomePage() {
           </div>
         </section>
       </Fixed>
+
+      {/* Suburb guides teaser (owner, 2026-12-06). */}
+      <HomeSuburbs />
 
       {/* =========================================================== why us */}
       <Fixed id="why-us">

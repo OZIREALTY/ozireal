@@ -3982,3 +3982,37 @@
 .site .ex-res-btns button.k { background: #0b1a33; border-color: #0b1a33; color: #fff; }
 .site a.ex-send { display: block; text-align: center; text-decoration: none; background: #D84315; color: #fff; border-radius: 14px; padding: 14px; font-weight: 800; margin-top: 6px; }
 .site a.ex-send small { display: block; font-weight: 500; opacity: .9; margin-top: 2px; }
+/* Suburb sections on the homepage, buyer's agent and strategy pages (owner, 2026-12-06). */
+.site .sp-sub { color: #556; font-size: 16px; margin: 6px 0 22px; max-width: 640px; }
+.site .sp-grid { display: grid; grid-template-columns: 1.1fr 1fr; gap: 28px; align-items: stretch; }
+.site .sp-map { position: relative; display: block; min-height: 380px; border-radius: 20px; overflow: hidden; border: 1px solid #e2ddd5; box-shadow: 0 8px 28px rgba(11, 26, 51, .12); background: #eef0f2; }
+.site .sp-map img { object-fit: cover; object-position: 30% 45%; transition: transform .4s; }
+.site .sp-map:hover img { transform: scale(1.03); }
+.site .sp-map-pill { position: absolute; left: 14px; bottom: 30px; background: #0b1a33; color: #fff; border-radius: 999px; padding: 10px 16px; font-weight: 800; font-size: 14px; box-shadow: 0 4px 14px rgba(0, 0, 0, .25); }
+.site .sp-map-attr { position: absolute; left: 0; right: 0; bottom: 0; background: rgba(255, 255, 255, .85); font-size: 10.5px; color: #555; padding: 2px 10px; }
+.site .sp-search { margin-bottom: 12px; }
+.site .sp-search input { border: 1px solid #e6e2da; }
+.site .sp-pop { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+.site .sp-pop a { background: #eef2fb; color: #0033cc; border-radius: 999px; padding: 8px 13px; font-weight: 700; font-size: 13.5px; text-decoration: none; }
+.site .sp-pop a:hover { background: #dfe7fb; }
+.site a.ex-way { text-decoration: none; }
+.site .sp-stats { display: flex; gap: 22px; flex-wrap: wrap; margin-top: 16px; font-size: 13px; color: #556; }
+.site .sp-stats b { display: block; font-size: 20px; color: #0b1a33; }
+.site .sp-buy-in { display: grid; grid-template-columns: 1fr 1.1fr; gap: 32px; align-items: start; }
+.site .sp-quiz { background: #fff; border: 1px solid #e6e2da; border-radius: 20px; box-shadow: 0 8px 28px rgba(11, 26, 51, .08); overflow: hidden; }
+.site .ex-quiz-in .ex-q { padding: 18px; }
+.site .ex-res-guide { display: inline-block; font-weight: 800; font-size: 13.5px; color: #0033cc; text-decoration: none; }
+.site .sp-cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+.site .sp-card { display: block; border: 1px solid #e6e2da; border-radius: 18px; padding: 16px; background: #fff; color: #0b1a33; text-decoration: none; transition: box-shadow .2s, transform .2s; }
+.site .sp-card:hover { box-shadow: 0 8px 24px rgba(11, 26, 51, .1); transform: translateY(-2px); }
+.site .sp-card > b { font-size: 17px; }
+.site .sp-card > small { display: block; color: #667; margin: 2px 0 10px; }
+.site .sp-kv { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; padding: 6px 0; border-top: 1px solid #f0ece5; }
+.site .sp-go { display: inline-block; margin-top: 10px; color: #0033cc; font-weight: 800; font-size: 13.5px; }
+.site .sp-src { font-size: 12px; color: #889; margin: 12px 0 0; }
+.site .sp-btns { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 18px; }
+@media (max-width: 900px) {
+  .site .sp-grid, .site .sp-buy-in { grid-template-columns: 1fr; }
+  .site .sp-map { min-height: 300px; }
+  .site .sp-cards { grid-template-columns: 1fr 1fr; }
+}
