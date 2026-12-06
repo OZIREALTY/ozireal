@@ -3948,3 +3948,6 @@
 /* Keep the control icons icon-sized: the map's own svg rules must not stretch them. */
 .site .zm .zm-cam svg { display: block; width: 22px; height: 22px; min-height: 0; max-height: none; cursor: pointer; touch-action: manipulation; }
 .site .zm .zm-cam .main svg { width: 24px; height: 24px; }
+.site .zm .zm-cam svg { width: 22px !important; height: 22px !important; }
+.site .zm .zm-cam .main svg { width: 24px !important; height: 24px !important; }
+.site .zm-cam svg path { stroke: currentColor !important; stroke-width: 2px !important; fill: none !important; opacity: 1 !important; }
