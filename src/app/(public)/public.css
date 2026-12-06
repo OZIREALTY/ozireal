@@ -3945,3 +3945,6 @@
   .site .ex-map .zm svg { height: 100%; }
   .site .sg-mapwrap .zm { height: 70svh; }
 }
+/* Keep the control icons icon-sized: the map's own svg rules must not stretch them. */
+.site .zm .zm-cam svg { display: block; width: 22px; height: 22px; min-height: 0; max-height: none; cursor: pointer; touch-action: manipulation; }
+.site .zm .zm-cam .main svg { width: 24px; height: 24px; }
