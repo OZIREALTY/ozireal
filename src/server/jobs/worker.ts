@@ -143,6 +143,10 @@ const handlers: Record<JobName, Handler> = {
     }
     return out;
   },
+  async RefreshSuburbPrices() {
+    const { refreshValuerGeneral } = await import("@/server/suburbs/vg-refresh");
+    return refreshValuerGeneral();
+  },
   async NotifyEnquiry(job) {
     const { notifyEnquiry } = await import("@/server/outbound/notices");
     return notifyEnquiry(job.data.tenantId, job.data.entityId);
@@ -176,6 +180,12 @@ export function startWorker() {
         "GmailContactsCheck",
         { pattern: "0 0 7 * * 1", tz: "Australia/Adelaide" },
         { name: "GmailContactsCheck", data: { tenantId: "all", entityId: "auto" } },
+      );
+      // Mondays 5 am: pick up a new Valuer-General quarter if one has been published.
+      await getQueue().upsertJobScheduler(
+        "RefreshSuburbPrices",
+        { pattern: "0 0 5 * * 1", tz: "Australia/Adelaide" },
+        { name: "RefreshSuburbPrices", data: { tenantId: "all", entityId: "all" } },
       );
     } catch (e) {
       console.error("[worker] could not schedule the nightly match:", e instanceof Error ? e.message : e);
