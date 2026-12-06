@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import type { ExplorerSuburb } from "@/server/public/suburb-profiles";
+import type { ExplorerSuburb, MapGeo } from "@/server/public/suburb-profiles";
 import { load, store, Shortlist, type SavedSuburb } from "./suburb-bar";
 import { ZoomSvg, pathBox } from "./zoom-svg";
 import { SuburbSections, SuburbHeader } from "./suburb-detail";
@@ -41,7 +41,7 @@ function colour(v: number | null, l: Layer) {
 }
 const toSaved = (s: ExplorerSuburb): SavedSuburb => ({ slug: s.slug, name: s.name, median: s.median, gpoKm: s.gpoKm, school: s.primary });
 
-export function Explorer({ w, h, items, formKey }: { w: number; h: number; items: ExplorerSuburb[]; formKey: string | null }) {
+export function Explorer({ w, h, geo, items, formKey }: { w: number; h: number; geo: MapGeo; items: ExplorerSuburb[]; formKey: string | null }) {
   const [layer, setLayer] = React.useState<Layer>("price");
   const [sel, setSel] = React.useState<ExplorerSuburb | null>(null);
   const [q, setQ] = React.useState("");
@@ -103,7 +103,7 @@ export function Explorer({ w, h, items, formKey }: { w: number; h: number; items
   return (
     <div className="ex">
       <div className="ex-map">
-        <ZoomSvg base={vb.split(" ").map(Number) as [number, number, number, number]} focus={focus} label={`Map of Adelaide suburbs coloured by ${sc.title.toLowerCase()}`} maxZoom={16}>
+        <ZoomSvg base={vb.split(" ").map(Number) as [number, number, number, number]} focus={focus} geo={geo} label={`Map of Adelaide suburbs coloured by ${sc.title.toLowerCase()}`} maxZoom={16}>
           {items.map((s) => (
             <path
               key={s.slug}

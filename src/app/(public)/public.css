@@ -3903,3 +3903,22 @@
 .site .sg-peek-go { background: #D84315; color: #fff; border-radius: 12px; padding: 11px; text-align: center; font-weight: 800; text-decoration: none; }
 .site .sg-peek-go:hover { background: #bf3a10; color: #fff; }
 .site .sg-peek-x { position: absolute; right: 10px; top: 8px; border: 0; background: none; font-size: 17px; cursor: pointer; }
+
+/* Map frame (owner, 2026-12-06): rounded card, street map underneath, floating legend and controls. */
+.site .ex-map { margin: 12px; border-radius: 20px; border: 1px solid #e2ddd5; box-shadow: 0 8px 28px rgba(11, 26, 51, .12); background: #eef0f2; isolation: isolate; }
+.site .sg-mapbox { border-radius: 20px; overflow: hidden; border: 1px solid #e2ddd5; box-shadow: 0 8px 28px rgba(11, 26, 51, .12); background: #eef0f2; isolation: isolate; }
+.site .zm-tiles image { pointer-events: none; filter: saturate(.7); }
+.site .ex-map path { fill-opacity: .82; }
+.site .sg-map-nb { fill-opacity: .55; }
+.site .sg-map-nb.is-sel { fill-opacity: .8; }
+.site .sg-map-me { fill-opacity: .8; }
+.site .zm-attr { position: absolute; left: 0; right: 0; bottom: 0; z-index: 3; background: rgba(255, 255, 255, .85); font-size: 10.5px; line-height: 20px; color: #555; padding: 0 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.site .zm-attr a { color: inherit; }
+.site .zm-ctl { bottom: 32px; border-radius: 14px; box-shadow: 0 3px 12px rgba(0, 0, 0, .2); }
+.site .ex-legend { bottom: 32px; border-radius: 14px; padding: 10px 12px; font-size: 12.5px; box-shadow: 0 4px 16px rgba(0, 0, 0, .14); flex-direction: row; flex-wrap: wrap; gap: 4px 10px; max-width: min(340px, calc(100% - 84px)); }
+.site .ex-legend b { flex-basis: 100%; font-size: 13.5px; color: #0b1a33; }
+.site .ex-map .zm-back { bottom: auto; top: 128px; }
+@media (max-width: 900px) {
+  .site .ex-map { margin: 10px 10px 0; }
+  .site .ex-legend { bottom: 32px; }
+}

@@ -37,7 +37,7 @@ export default async function Page() {
         </div>
       </header>
 
-      <Explorer w={data.w} h={data.h} items={data.items} formKey={formKey} />
+      <Explorer w={data.w} h={data.h} geo={data.geo} items={data.items} formKey={formKey} />
 
       <section className="sec">
         <div className="wrap">

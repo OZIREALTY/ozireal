@@ -4,6 +4,8 @@ import * as React from "react";
 import Link from "next/link";
 import { ZoomSvg } from "./zoom-svg";
 
+const mercY = (lat: number) => (Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI) / 360)) * 180) / Math.PI;
+
 /**
  * A suburb and its neighbours, drawn from the SA Government boundaries, with pan and
  * zoom. Tapping a neighbour previews it in place (owner, 2026-12-06): it lights up, the
@@ -55,11 +57,11 @@ export function SuburbMap({ me, others }: { me: Shape; others: Shape[] }) {
   const all = [me, ...others].flatMap((s) => s.shape.flat());
   const empty = !all.length;
   const minx = Math.min(...all.map((p) => p[0])), maxx = Math.max(...all.map((p) => p[0]));
-  const miny = Math.min(...all.map((p) => p[1])), maxy = Math.max(...all.map((p) => p[1]));
+  const miny = mercY(Math.min(...all.map((p) => p[1]))), maxy = mercY(Math.max(...all.map((p) => p[1])));
   const W = 1000;
   const k = W / (maxx - minx || 1);
   const H = Math.round((maxy - miny) * k) || 600;
-  const pt = ([x, y]: [number, number]): [number, number] => [(x - minx) * k, (maxy - y) * k];
+  const pt = ([x, y]: [number, number]): [number, number] => [(x - minx) * k, (maxy - mercY(y)) * k];
   const path = (s: Shape) => s.shape.map((r) => `M${r.map((p) => pt(p).map((v) => v.toFixed(1)).join(",")).join("L")}Z`).join("");
   const box = (shapes: Shape[]) => {
     const ps = shapes.flatMap((s) => s.shape.flat()).map(pt);
@@ -79,7 +81,7 @@ export function SuburbMap({ me, others }: { me: Shape; others: Shape[] }) {
         <Link href={`/adelaide-suburbs?suburb=${me.slug}`} className="sg-map-back">← Adelaide map</Link>
         {from && <Link href={`/adelaide-suburbs/${from.slug}`} className="sg-map-back sg-map-back--alt">← Back to {from.name}</Link>}
       </div>
-      <ZoomSvg base={[0, 0, W, H]} focus={focus} className="sg-map" label={`Map of ${me.name} and neighbouring suburbs`}>
+      <ZoomSvg base={[0, 0, W, H]} focus={focus} geo={{ minx, maxy, k }} className="sg-map" label={`Map of ${me.name} and neighbouring suburbs`}>
         {others.map((o) => (
           <path
             key={o.slug}

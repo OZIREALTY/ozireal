@@ -86,7 +86,11 @@ export type ExplorerSuburb = {
   primary: string | null;
 };
 
-export async function explorerData(): Promise<{ w: number; h: number; items: ExplorerSuburb[] }> {
+/** Web Mercator latitude, in degrees, so the suburbs line up with street map tiles. */
+export const mercY = (lat: number) => (Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI) / 360)) * 180) / Math.PI;
+export type MapGeo = { minx: number; maxy: number; k: number };
+
+export async function explorerData(): Promise<{ w: number; h: number; geo: MapGeo; items: ExplorerSuburb[] }> {
   const rows = await publicQuery((tx) =>
     tx.select({ slug: suburbProfiles.slug, name: suburbProfiles.name, data: suburbProfiles.data }).from(suburbProfiles),
   );
@@ -95,11 +99,11 @@ export async function explorerData(): Promise<{ w: number; h: number; items: Exp
     .filter(({ d }) => d.shape.length && d.lng > 138.42 && d.lng < 138.85 && d.lat > -35.25 && d.lat < -34.6 && (d.price || (d.census?.population ?? 0) >= 300));
   const pts = metro.flatMap(({ d }) => d.shape.flat());
   const minx = Math.min(...pts.map((p) => p[0])), maxx = Math.max(...pts.map((p) => p[0]));
-  const miny = Math.min(...pts.map((p) => p[1])), maxy = Math.max(...pts.map((p) => p[1]));
+  const miny = mercY(Math.min(...pts.map((p) => p[1]))), maxy = mercY(Math.max(...pts.map((p) => p[1])));
   const W = 1000;
   const k = W / (maxx - minx);
   const H = Math.round((maxy - miny) * k);
-  const pt = (x: number, y: number) => `${Math.round((x - minx) * k)},${Math.round((maxy - y) * k)}`;
+  const pt = (x: number, y: number) => `${Math.round((x - minx) * k)},${Math.round((maxy - mercY(y)) * k)}`;
   const items = metro.map(({ slug, name, d }) => {
     const path = d.shape
       .map((ring) => {
@@ -113,11 +117,11 @@ export async function explorerData(): Promise<{ w: number; h: number; items: Exp
     const ok = d.price && (d.price.sales ?? 0) >= 5;
     return {
       slug, name, d: path,
-      cx: Math.round((d.lng - minx) * k), cy: Math.round((maxy - d.lat) * k),
+      cx: Math.round((d.lng - minx) * k), cy: Math.round((maxy - mercY(d.lat)) * k),
       median: ok ? d.price!.median : null, sales: d.price?.sales ?? null,
       gpoKm: d.gpoKm, population: d.census?.population ?? null, renting: d.census?.renting ?? null,
       trainKm: train?.km ?? null, primaryKm: prim?.km ?? null, primary: prim?.name ?? null,
     };
   });
-  return { w: W, h: H, items };
+  return { w: W, h: H, geo: { minx, maxy, k }, items };
 }
