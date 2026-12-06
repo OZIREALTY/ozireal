@@ -8,7 +8,7 @@ import * as React from "react";
  * A drag never counts as a click, so panning doesn't select a suburb by accident.
  *
  * Page scrolling always wins (owner, 2026-12-05, "the hand on the map" bug): on a phone
- * one finger scrolls the page and two fingers move or zoom the map; on a computer the
+ * one finger scrolls the page and two fingers move (any direction) or zoom the map; on a computer the
  * wheel scrolls the page and Ctrl + wheel zooms. A short hint says so when needed. The
  * pointer is only captured once a real drag starts, so taps reach the suburb underneath.
  */
@@ -128,6 +128,7 @@ export function ZoomSvg({
   const onDown = (e: React.PointerEvent) => {
     pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (pointers.current.size === 1) { moved.current = 0; dragging.current = false; }
+    if (pointers.current.size === 2) setHint(null);
   };
   const onMove = (e: React.PointerEvent) => {
     const prev = pointers.current.get(e.pointerId);
@@ -137,15 +138,9 @@ export function ZoomSvg({
       const step = Math.abs(e.clientX - prev.x) + Math.abs(e.clientY - prev.y);
       moved.current += step;
       if (e.pointerType !== "mouse") {
-        // One finger: up and down belong to the page (the browser scrolls it); sideways
-        // moves the map left or right (owner, 2026-12-06).
-        const hx = e.clientX - prev.x, hy = e.clientY - prev.y;
-        if (Math.abs(hx) > Math.abs(hy)) {
-          const u = unit();
-          const [x, y, w, h] = vbRef.current;
-          setVb(clamp([x - hx * u, y, w, h]));
-          dragging.current = true;
-        } else if (moved.current > 24) showHint("Use two fingers to move the map up or down");
+        // One finger belongs to the page, as on standard phone maps (owner, 2026-12-06):
+        // the page scrolls and the map dims with "use two fingers" until two fingers land.
+        if (moved.current > 10) showHint("Use two fingers to move the map");
         pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
         return;
       }
@@ -194,7 +189,7 @@ export function ZoomSvg({
         onPointerUp={onUp}
         onPointerCancel={onUp}
         onClickCapture={(e) => { if (dragging.current || moved.current > 12) { e.preventDefault(); e.stopPropagation(); } }}
-        style={{ touchAction: "pan-y" }}
+        style={{ touchAction: "pan-x pan-y" }}
       >
         <g style={{ ["--zoom" as string]: String(base[2] / vb[2]), ["--u" as string]: String(px[0] && px[1] ? Math.max(vb[2] / px[0], vb[3] / px[1]) : 1) }}>{children}</g>
       </svg>
