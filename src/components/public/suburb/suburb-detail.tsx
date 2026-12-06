@@ -83,12 +83,12 @@ export function SuburbSections({
               <p className="sg-mut">Median house sale price, {d.price!.quarter}</p>
               <p className="sg-big">{money(d.price!.median!)}</p>
               <p className="sg-mut">
-                {d.price!.sales} sales
-                {changeWord && d.price!.prevMedian ? ` · ${changeWord} the same quarter last year (${money(d.price!.prevMedian)}, ${d.price!.prevSales} sales)` : ""}
+                {d.price!.sales} sales (quarterly medians, weighted by sales)
+                {changeWord && d.price!.prevMedian ? ` · ${changeWord} the 12 months before (${money(d.price!.prevMedian)}, ${d.price!.prevSales} sales)` : ""}
               </p>
             </>
           ) : (
-            <p className="sg-mut">Too few house sales in {name} last quarter for a reliable median, so none is shown.</p>
+            <p className="sg-mut">Too few house sales in {name} over the last 12 months for a reliable median, so none is shown.</p>
           )}
           {priceOk && <p className="sg-src">🏛️ {SRC.vg}</p>}
           <Hook icon="🏠" title={`Own in ${name}?`} sub="See what your home is worth: free appraisal" href={`/free-property-appraisal-sa?suburb=${q}#enquire`} />

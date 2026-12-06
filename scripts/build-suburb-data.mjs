@@ -5,7 +5,8 @@
  *
  * <data-dir> holds the downloaded sources, unchanged:
  *   suburbs/Suburbs_GDA2020.geojson            SA Government suburb boundaries (CC BY 4.0)
- *   vg.xlsx                                     Valuer-General metro median house sales, latest quarter (CC BY 4.0)
+ *   vg_*.xlsx                                   Valuer-General metro median house sales, one file per quarter,
+ *                                               the last 4 quarters (CC BY 4.0)
  *   abs/2021 Census GCP Suburbs and Localities for SA/  ABS 2021 Census DataPack (CC BY 4.0)
  *   abs/Metadata/2021Census_geog_desc_1st_2nd_3rd_release.xlsx
  *   schools.csv                                 SA Dept for Education school sites (CC BY 4.0)
@@ -20,7 +21,8 @@ import readXlsxFile from "read-excel-file/node";
 
 const [D, OUT] = process.argv.slice(2);
 if (!D || !OUT) throw new Error("usage: build-suburb-data.mjs <data-dir> <out.json>");
-const VG_QUARTER = process.env.VG_QUARTER ?? "Sep quarter 2026";
+const VG_QUARTER = process.env.VG_QUARTER ?? "12 months to Sep 2026";
+const VG_FILES = (process.env.VG_FILES ?? "vg_2025q4,vg_2026q1,vg_2026q2,vg_2026q3").split(",");
 const GPO = [-34.9255, 138.5998];
 
 const split = (l) => {
@@ -82,13 +84,26 @@ for (const s of subs) {
 console.log("boundaries", subs.length);
 
 // ── Valuer-General prices ─────────────────────────────────────────────────
-const vgRows = sheetRows(await readXlsxFile(`${D}/vg.xlsx`)).slice(1);
+// Four quarters, so a suburb with a few sales a quarter still gets a figure (owner,
+// 2026-12-06). The source gives a median per quarter, not per year, so the 12-month
+// median is each quarter's median weighted by its number of sales.
+const acc = new Map();
+for (const f of VG_FILES) {
+  for (const r of sheetRows(await readXlsxFile(`${D}/${f}.xlsx`)).slice(1)) {
+    if (!r[1]) continue;
+    const k = title(String(r[1]));
+    const a = acc.get(k) ?? { council: title(String(r[0] ?? "")), s: 0, w: 0, ps: 0, pw: 0 };
+    if (r[4] && r[5]) { a.s += r[4]; a.w += r[4] * r[5]; }
+    if (r[2] && r[3]) { a.ps += r[2]; a.pw += r[2] * r[3]; }
+    acc.set(k, a);
+  }
+}
 const vg = new Map();
-for (const r of vgRows) {
-  if (!r[1]) continue;
-  vg.set(title(String(r[1])), {
-    council: title(String(r[0] ?? "")),
-    prevSales: r[2] ?? null, prevMedian: r[3] ?? null, sales: r[4] ?? null, median: r[5] ?? null,
+for (const [k, a] of acc) {
+  vg.set(k, {
+    council: a.council,
+    sales: a.s || null, median: a.s ? Math.round(a.w / a.s) : null,
+    prevSales: a.ps || null, prevMedian: a.ps ? Math.round(a.pw / a.ps) : null,
   });
 }
 console.log("vg suburbs", vg.size);
