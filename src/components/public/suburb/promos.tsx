@@ -96,8 +96,8 @@ export async function StrategySuburbCards() {
               <Link key={r.slug} href={`/adelaide-suburbs/${r.slug}`} className="sp-card">
                 <b>{r.name}</b>
                 <small>{r.data.gpoKm} km to the city</small>
-                <div className="sp-kv"><span>Median house</span><b>{ok ? money(p!.median!) : "—"}</b></div>
-                <div className="sp-kv"><span>Sales, 12 months</span><b>{ok ? p!.sales : "—"}</b></div>
+                <div className="sp-kv"><span>Median</span><b>{ok ? money(p!.median!) : "—"}</b></div>
+                <div className="sp-kv"><span>Sales (12 mo)</span><b>{ok ? p!.sales : "—"}</b></div>
                 <div className="sp-kv"><span>Renting</span><b>{r.data.census?.renting != null ? `${r.data.census.renting}%` : "—"}</b></div>
                 <span className="sp-go">Suburb guide →</span>
               </Link>

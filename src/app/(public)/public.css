@@ -4016,3 +4016,16 @@
   .site .sp-map { min-height: 300px; }
   .site .sp-cards { grid-template-columns: 1fr 1fr; }
 }
+@media (max-width: 600px) {
+  .site .sp-map { min-height: 240px; }
+  .site .sp-sub { font-size: 15px; margin-bottom: 16px; }
+  .site .sp-buy-in { gap: 8px; }
+  .site .sp-cards { gap: 10px; }
+  .site .sp-card { padding: 13px; }
+  .site .sp-card > b { font-size: 16px; }
+  .site .sp-kv { font-size: 12.5px; }
+  .site .sp-btns .btn { width: 100%; text-align: center; box-sizing: border-box; }
+  .site .sp-stats { gap: 16px; }
+  .site .sp-stats b { font-size: 17px; }
+  .site .ex-quiz-in .ex-q { padding: 14px; }
+}
