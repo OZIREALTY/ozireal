@@ -213,6 +213,12 @@ export function ZoomSvg({
     pointers.current.delete(e.pointerId);
     if (pointers.current.size === 0) dragging.current = false;
   };
+  const [cam, setCam] = React.useState(false);
+  /** Move the view by a share of its width/height (the arrow buttons). */
+  const nudge = (fx: number, fy: number) => {
+    const [x, y, w, h] = vbRef.current;
+    animateTo(clamp([x + w * fx, y + h * fy, w, h]));
+  };
   const centre = () => { const [x, y, w, h] = vbRef.current; return [x + w / 2, y + h / 2]; };
 
   return (
@@ -240,14 +246,28 @@ export function ZoomSvg({
       )}
       {hint && <div className="zm-hint" role="status">{hint}</div>}
       {geo && <div className="zm-attr">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> · Suburbs: Government of South Australia</div>}
-      <div className="zm-ctl">
-        <button type="button" aria-label="Zoom in" onClick={() => { const [cx, cy] = centre(); zoomAt(1 / 1.5, cx, cy); }}>+</button>
-        <button type="button" aria-label="Zoom out" onClick={() => { const [cx, cy] = centre(); zoomAt(1.5, cx, cy); }}>−</button>
-        <button type="button" aria-label="Show the whole map" onClick={() => animateTo(base)}>⤢</button>
+      {/* Map controls (owner, 2026-12-06): one round button that fans out arrows and zoom. */}
+      <div className={`zm-cam${cam ? " open" : ""}`}>
+        <button type="button" className="d up" aria-label="Move map up" onClick={() => nudge(0, -0.3)}><Chev r={0} /></button>
+        <button type="button" className="d zi" aria-label="Zoom in" onClick={() => { const [cx, cy] = centre(); zoomAt(1 / 1.5, cx, cy); }}><Line plus /></button>
+        <button type="button" className="d lf" aria-label="Move map left" onClick={() => nudge(-0.3, 0)}><Chev r={-90} /></button>
+        <button type="button" className="d rt" aria-label="Move map right" onClick={() => nudge(0.3, 0)}><Chev r={90} /></button>
+        <button type="button" className="d dn" aria-label="Move map down" onClick={() => nudge(0, 0.3)}><Chev r={180} /></button>
+        <button type="button" className="d zo" aria-label="Zoom out" onClick={() => { const [cx, cy] = centre(); zoomAt(1.5, cx, cy); }}><Line /></button>
+        <button type="button" className="main" aria-label="Map controls" aria-expanded={cam} onClick={() => setCam(!cam)}>
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M9 5l3-3 3 3M9 19l3 3 3-3M5 9l-3 3 3 3M19 9l3 3-3 3" /></svg>
+        </button>
       </div>
     </div>
   );
 }
+
+const Chev = ({ r }: { r: number }) => (
+  <svg width="22" height="22" viewBox="0 0 24 24" style={{ transform: `rotate(${r}deg)` }}><path d="M6 15l6-6 6 6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
+);
+const Line = ({ plus }: { plus?: boolean }) => (
+  <svg width="20" height="20" viewBox="0 0 24 24"><path d={plus ? "M5 12h14M12 5v14" : "M5 12h14"} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg>
+);
 
 /** The bounding box of an SVG path made of M/L/Z commands with absolute coordinates. */
 export function pathBox(d: string): Box {

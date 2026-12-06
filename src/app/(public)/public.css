@@ -3923,3 +3923,25 @@
   .site .ex-legend { bottom: 32px; }
 }
 .site .zm-tiles image { filter: grayscale(1) brightness(1.12) contrast(.82); opacity: .9; }
+
+/* Map controls: a round button that fans out arrows and zoom (owner, 2026-12-06). */
+.site .zm-cam { position: absolute; right: 12px; bottom: 32px; width: 44px; height: 44px; z-index: 4; }
+.site .zm-cam button { position: absolute; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: #fff; color: #5f6368; box-shadow: 0 2px 10px rgba(0, 0, 0, .22); display: grid; place-items: center; cursor: pointer; transition: transform .2s, opacity .2s; }
+.site .zm-cam button:hover { color: #0b1a33; background: #f6f7f9; }
+.site .zm-cam .main { right: 0; bottom: 0; }
+.site .zm-cam.open .main { color: #0b1a33; }
+.site .zm-cam .d { opacity: 0; transform: scale(.4); pointer-events: none; }
+.site .zm-cam.open .d { opacity: 1; transform: none; pointer-events: auto; }
+.site .zm-cam .up { right: 106px; bottom: 106px; }
+.site .zm-cam .lf { right: 159px; bottom: 53px; }
+.site .zm-cam .rt { right: 53px; bottom: 53px; }
+.site .zm-cam .dn { right: 106px; bottom: 0; }
+.site .zm-cam .zi { right: 53px; bottom: 106px; }
+.site .zm-cam .zo { right: 53px; bottom: 0; }
+/* Phones: the map is nearly the full screen height. */
+@media (max-width: 900px) {
+  .site .ex-map .zm { height: calc(100svh - 150px); }
+  .site .ex-map, .site .ex-map svg { min-height: 0; max-height: none; height: auto; }
+  .site .ex-map .zm svg { height: 100%; }
+  .site .sg-mapwrap .zm { height: 70svh; }
+}
