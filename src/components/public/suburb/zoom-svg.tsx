@@ -137,8 +137,15 @@ export function ZoomSvg({
       const step = Math.abs(e.clientX - prev.x) + Math.abs(e.clientY - prev.y);
       moved.current += step;
       if (e.pointerType !== "mouse") {
-        // One finger is the page's: let it scroll, just say how to move the map.
-        if (moved.current > 12) showHint("Use two fingers to move the map");
+        // One finger: up and down belong to the page (the browser scrolls it); sideways
+        // moves the map left or right (owner, 2026-12-06).
+        const hx = e.clientX - prev.x, hy = e.clientY - prev.y;
+        if (Math.abs(hx) > Math.abs(hy)) {
+          const u = unit();
+          const [x, y, w, h] = vbRef.current;
+          setVb(clamp([x - hx * u, y, w, h]));
+          dragging.current = true;
+        } else if (moved.current > 24) showHint("Use two fingers to move the map up or down");
         pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
         return;
       }
@@ -154,9 +161,16 @@ export function ZoomSvg({
       const other = [...pointers.current.entries()].find(([id]) => id !== e.pointerId)![1];
       const d0 = Math.hypot(prev.x - other.x, prev.y - other.y), d1 = Math.hypot(e.clientX - other.x, e.clientY - other.y);
       if (d0 > 0 && d1 > 0) {
+        // Two fingers: move in any direction (the midpoint) and pinch to zoom, together.
+        const u = unit();
+        const mdx = ((e.clientX + other.x) / 2 - (prev.x + other.x) / 2) * u;
+        const mdy = ((e.clientY + other.y) / 2 - (prev.y + other.y) / 2) * u;
+        const [x, y, w, h] = vbRef.current;
+        vbRef.current = clamp([x - mdx, y - mdy, w, h]);
         const [px, py] = toSvg((e.clientX + other.x) / 2, (e.clientY + other.y) / 2);
         zoomAt(d0 / d1, px, py);
       }
+      dragging.current = true;
       moved.current += 20;
     }
     pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
