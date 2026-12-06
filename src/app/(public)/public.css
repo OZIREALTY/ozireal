@@ -3886,3 +3886,20 @@
 .site .sg-mapbox { position: relative; }
 .site .sg-map-back { position: absolute; left: 12px; top: 12px; z-index: 5; background: #0b1a33; color: #fff; border-radius: 999px; padding: 8px 14px; font-size: 13.5px; font-weight: 700; text-decoration: none; box-shadow: 0 4px 14px rgba(0, 0, 0, .25); }
 .site .sg-map-back:hover { background: #1c2f55; color: #fff; }
+/* Suburb map: preview a neighbour in place, and show where you came from (owner, 2026-12-06). */
+.site .sg-map-pills { position: absolute; left: 12px; top: 12px; z-index: 5; display: flex; flex-wrap: wrap; gap: 6px; }
+.site .sg-map-pills .sg-map-back { position: static; }
+.site .sg-map-back--alt { background: #fff; color: #0b1a33; }
+.site .sg-map-back--alt:hover { background: #f4f6fc; color: #0b1a33; }
+.site .sg-map-nb { cursor: pointer; }
+.site .sg-map-nb:hover { fill: #d3e0fb; }
+.site .sg-map-nb.is-sel { fill: #9bb6ec; }
+.site .sg-map-nb.is-from { stroke: #0b1a33; stroke-dasharray: calc(var(--u, 1) * 6px) calc(var(--u, 1) * 4px); stroke-width: calc(var(--u, 1) * 2.4px); }
+.site .sg-map-lbl.is-sel { font-weight: 800; fill: #0b1a33; }
+.site .sg-peek { position: absolute; left: 12px; right: 64px; bottom: 12px; z-index: 6; max-width: 420px; background: #fff; border-radius: 16px; box-shadow: 0 10px 30px rgba(0, 0, 0, .22); padding: 14px 16px; display: flex; flex-direction: column; gap: 4px; }
+.site .sg-peek b { font-size: 18px; }
+.site .sg-peek-sub { font-size: 12.5px; color: #5B6478; }
+.site .sg-peek-kp { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 13.5px; margin: 4px 0 8px; }
+.site .sg-peek-go { background: #D84315; color: #fff; border-radius: 12px; padding: 11px; text-align: center; font-weight: 800; text-decoration: none; }
+.site .sg-peek-go:hover { background: #bf3a10; color: #fff; }
+.site .sg-peek-x { position: absolute; right: 10px; top: 8px; border: 0; background: none; font-size: 17px; cursor: pointer; }
