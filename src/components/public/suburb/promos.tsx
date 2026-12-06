@@ -44,7 +44,6 @@ export async function HomeSuburbs() {
             </Link>
             <div className="sp-stats">
               <div><b>{list.length}</b>suburb guides</div>
-              <div><b>Every quarter</b>prices updated</div>
               <div><b>Gov</b>data only</div>
             </div>
           </div>
