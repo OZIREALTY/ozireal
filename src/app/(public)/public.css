@@ -3951,3 +3951,34 @@
 .site .zm .zm-cam svg { width: 22px !important; height: 22px !important; }
 .site .zm .zm-cam .main svg { width: 24px !important; height: 24px !important; }
 .site .zm-cam svg path { stroke: currentColor !important; stroke-width: 2px !important; fill: none !important; opacity: 1 !important; }
+
+/* "Not sure where to start?" (owner, 2026-12-06): quiz + shortlist as explained cards. */
+.site .ex-ways { display: flex; flex-direction: column; gap: 10px; margin-top: 6px; }
+.site .ex-ways-h { margin: 0; font-weight: 800; font-size: 17px; color: #0b1a33; }
+.site .ex-way { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; border: 1px solid #e6e2da; border-radius: 16px; padding: 14px; background: #fff; color: #0b1a33; font: inherit; cursor: pointer; }
+.site .ex-way:hover { border-color: #c9c2b6; }
+.site .ex-way--p { background: #0b1a33; border-color: #0b1a33; color: #fff; }
+.site .ex-way--p:hover { background: #1c2f55; }
+.site .ex-way--empty { border-style: dashed; background: #faf8f5; cursor: default; }
+.site .ex-way--empty b { color: #667; }
+.site .ex-way--pop { animation: exPop .6s; }
+@keyframes exPop { 50% { transform: scale(1.04); } }
+.site .ex-way-ic { flex: none; width: 44px; height: 44px; border-radius: 12px; background: #f4f1ec; display: grid; place-items: center; font-size: 22px; }
+.site .ex-way--p .ex-way-ic { background: rgba(255, 255, 255, .12); }
+.site .ex-way--empty .ex-way-ic { background: #fff; color: #889; }
+.site .ex-way-t { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.site .ex-way-t b { font-size: 15.5px; }
+.site .ex-way-t > span { font-size: 13px; opacity: .78; line-height: 1.35; }
+.site .ex-way-t em { font-style: normal; font-size: 11.5px; font-weight: 700; color: #D84315; margin-top: 2px; }
+.site .ex-way--p .ex-way-t em { color: #ffb38f; }
+.site .ex-way-n { font-style: normal; background: #D84315; color: #fff; border-radius: 999px; font-size: 11px; padding: 1px 7px; margin-left: 4px; vertical-align: 2px; }
+.site .ex-way-go { margin-left: auto; font-size: 22px; opacity: .55; }
+.site .ex-res { display: block; border: 1px solid #e6e2da; border-radius: 16px; padding: 12px 14px; margin-bottom: 8px; background: #fff; }
+.site .ex-res > a { color: #0b1a33; text-decoration: none; font-size: 16px; }
+.site .ex-res > small { display: block; color: #556; margin: 4px 0 10px; line-height: 1.4; }
+.site .ex-res-rank { float: right; background: #e9f6ee; color: #1d7a46; font-weight: 800; border-radius: 999px; padding: 3px 9px; font-size: 12px; }
+.site .ex-res-btns { display: flex; gap: 6px; }
+.site .ex-res-btns button { flex: 1; border: 1px solid #dcd6cc; background: #fff; border-radius: 10px; padding: 9px; font: inherit; font-size: 13.5px; font-weight: 700; cursor: pointer; color: #0b1a33; }
+.site .ex-res-btns button.k { background: #0b1a33; border-color: #0b1a33; color: #fff; }
+.site a.ex-send { display: block; text-align: center; text-decoration: none; background: #D84315; color: #fff; border-radius: 14px; padding: 14px; font-weight: 800; margin-top: 6px; }
+.site a.ex-send small { display: block; font-weight: 500; opacity: .9; margin-top: 2px; }

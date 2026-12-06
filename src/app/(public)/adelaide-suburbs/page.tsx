@@ -6,7 +6,7 @@ import { publicFormKey } from "@/server/public/forms";
 import { Explorer } from "@/components/public/suburb/explorer";
 
 /**
- * Adelaide suburb explorer (owner, 2026-12-05): the map, swipe cards and "Find my
+ * Adelaide suburb explorer (owner, 2026-12-05): the map, a shortlist and "Find my
  * suburb" quiz, then an A–Z of every suburb guide we invite Google to index, so each one
  * is a link away. All figures come from the government sources on the guides.
  */

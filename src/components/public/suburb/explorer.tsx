@@ -13,7 +13,7 @@ type Detail = { slug: string; name: string; postcode: string; data: SuburbData; 
 
 /**
  * Adelaide suburb explorer (owner, 2026-12-05, approved preview): a map coloured by a
- * chosen measure, tap for a summary, swipe cards, and a "Find my suburb" quiz. Every
+ * chosen measure, tap for a summary, a shortlist, and a "Find my suburb" quiz. Every
  * figure is the government data already on the suburb guides; nothing is estimated.
  */
 type Layer = "price" | "train" | "school" | "renting";
@@ -45,7 +45,8 @@ export function Explorer({ w, h, geo, items, formKey }: { w: number; h: number; 
   const [layer, setLayer] = React.useState<Layer>("price");
   const [sel, setSel] = React.useState<ExplorerSuburb | null>(null);
   const [q, setQ] = React.useState("");
-  const [mode, setMode] = React.useState<"map" | "cards" | "quiz">("map");
+  const [mode, setMode] = React.useState<"map" | "quiz">("map");
+  const [bump, setBump] = React.useState(0);
   const [saved, setSaved] = React.useState<SavedSuburb[]>([]);
   const [sheet, setSheet] = React.useState(false);
   const [detail, setDetail] = React.useState<Detail | null>(null);
@@ -83,6 +84,7 @@ export function Explorer({ w, h, geo, items, formKey }: { w: number; h: number; 
     const next = on ? [...saved.filter((x) => x.slug !== s.slug), toSaved(s)].slice(-8) : saved.filter((x) => x.slug !== s.slug);
     setSaved(next);
     store(next);
+    if (on) setBump((n) => n + 1);
   };
   const hits = q.trim().length > 1 ? items.filter((s) => s.name.toLowerCase().startsWith(q.trim().toLowerCase())).slice(0, 6) : [];
   const sc = SCALES[layer];
@@ -165,10 +167,30 @@ export function Explorer({ w, h, geo, items, formKey }: { w: number; h: number; 
           <>
           <p className="ex-hint-p"><b>Tap any suburb</b> on the map to see its price, people and train, or start with a popular one:</p>
           <div className="ex-pop">{popular.map((s) => <button key={s.slug} type="button" onClick={() => pick(s)}>{s.name}</button>)}</div>
-          <div className="ex-modes">
-            <button type="button" className="ex-dark" onClick={() => setMode("quiz")}>✨ Find my suburb</button>
-            <button type="button" onClick={() => setMode("cards")}>🃏 Browse cards</button>
-            {saved.length > 0 && <button type="button" onClick={() => setSheet(true)}>♥ Shortlist ({saved.length})</button>}
+          {/* Two ways in (owner, 2026-12-06): each says what it does and what you get. */}
+          <div className="ex-ways">
+            <p className="ex-ways-h">Not sure where to start?</p>
+            <button type="button" className="ex-way ex-way--p" onClick={() => setMode("quiz")}>
+              <span className="ex-way-ic">✨</span>
+              <span className="ex-way-t"><b>Find my suburb</b><span>Answer {Q.length} quick questions, get your top 3 matches</span><em>⏱ 30 seconds</em></span>
+              <span className="ex-way-go">›</span>
+            </button>
+            {saved.length === 0 ? (
+              <div className="ex-way ex-way--empty">
+                <span className="ex-way-ic">♡</span>
+                <span className="ex-way-t"><b>Your shortlist is empty</b><span>Tap ♡ Save on any suburb. Save 2 or more to compare them here.</span></span>
+              </div>
+            ) : (
+              <button key={bump} type="button" className={`ex-way${bump ? " ex-way--pop" : ""}`} onClick={() => setSheet(true)}>
+                <span className="ex-way-ic">♥</span>
+                <span className="ex-way-t">
+                  <b>My shortlist <i className="ex-way-n">{saved.length}</i></b>
+                  <span>{saved.length === 1 ? "Save one more suburb to compare" : "Compare your saved suburbs side by side"}</span>
+                  <em>⚖ Price · distance to city · schools</em>
+                </span>
+                <span className="ex-way-go">›</span>
+              </button>
+            )}
           </div>
           </>
         )}
@@ -187,70 +209,8 @@ export function Explorer({ w, h, geo, items, formKey }: { w: number; h: number; 
           )}
         </div>
       )}
-      {mode === "cards" && <Cards items={items} onClose={() => setMode("map")} save={save} isSaved={isSaved} />}
-      {mode === "quiz" && <Quiz items={items} onClose={() => setMode("map")} onSend={(list) => { const next = [...saved.filter((x) => !list.some((l) => l.slug === x.slug)), ...list.map(toSaved)].slice(-8); setSaved(next); store(next); setMode("map"); setSheet(true); }} />}
+      {mode === "quiz" && <Quiz items={items} onClose={() => setMode("map")} save={save} isSaved={isSaved} onMap={(s) => { setMode("map"); pick(s); window.scrollTo({ top: 0, behavior: "smooth" }); }} />}
       {sheet && <Shortlist list={saved} setList={(l) => { setSaved(l); store(l); }} onClose={() => setSheet(false)} formKey={formKey} current="" toggleCurrent={() => {}} />}
-    </div>
-  );
-}
-
-function Cards({ items, onClose, save, isSaved }: { items: ExplorerSuburb[]; onClose: () => void; save: (s: ExplorerSuburb, on?: boolean) => void; isSaved: (s: ExplorerSuburb) => boolean }) {
-  const [maxPrice, setMaxPrice] = React.useState(0);
-  const [train, setTrain] = React.useState(false);
-  const deck = React.useMemo(
-    () => items.filter((s) => s.median && (!maxPrice || s.median <= maxPrice) && (!train || (s.trainKm ?? 99) <= 1.5)).sort((a, b) => a.gpoKm - b.gpoKm),
-    [items, maxPrice, train],
-  );
-  const [i, setI] = React.useState(0);
-  React.useEffect(() => setI(0), [maxPrice, train]);
-  const [dx, setDx] = React.useState(0);
-  const start = React.useRef<number | null>(null);
-  const cur = deck[i];
-  const next = (keep: boolean) => {
-    if (cur && keep) save(cur, true);
-    setDx(0);
-    setI((n) => n + 1);
-  };
-  return (
-    <div className="ex-over" role="dialog" aria-modal="true" aria-label="Browse suburbs">
-      <div className="ex-over-h">
-        <b>Browse suburbs</b>
-        <button type="button" onClick={onClose} aria-label="Close">✕</button>
-      </div>
-      <div className="ex-filters">
-        <select value={maxPrice} onChange={(e) => setMaxPrice(+e.target.value)} aria-label="Budget">
-          <option value={0}>Any price</option><option value={700000}>Under $700k</option><option value={900000}>Under $900k</option><option value={1200000}>Under $1.2M</option><option value={1500000}>Under $1.5M</option>
-        </select>
-        <label><input type="checkbox" checked={train} onChange={(e) => setTrain(e.target.checked)} /> Near a train</label>
-        <span className="ex-mut">{Math.max(0, deck.length - i)} left</span>
-      </div>
-      <div className="ex-deck">
-        {cur ? (
-          <div
-            className="ex-sw"
-            style={{ transform: `translateX(${dx}px) rotate(${dx / 25}deg)` }}
-            onPointerDown={(e) => { start.current = e.clientX; (e.target as HTMLElement).setPointerCapture?.(e.pointerId); }}
-            onPointerMove={(e) => start.current != null && setDx(e.clientX - start.current)}
-            onPointerUp={() => { start.current = null; if (dx > 90) next(true); else if (dx < -90) next(false); else setDx(0); }}
-          >
-            <div className="ex-swh"><small>{cur.gpoKm} km to the city</small><b>{cur.name}</b></div>
-            <div className="ex-swb">
-              <div><span>Median house</span><b>{money(cur.median)}</b></div>
-              <div><span>People</span><b>{cur.population?.toLocaleString("en-AU") ?? "—"}</b></div>
-              <div><span>Nearest primary</span><b>{cur.primaryKm != null ? `${cur.primaryKm} km` : "—"}</b></div>
-              <div><span>Train</span><b>{cur.trainKm != null ? `${cur.trainKm} km` : "—"}</b></div>
-            </div>
-            <Link href={`/adelaide-suburbs/${cur.slug}`} className="ex-sw-link">Open the {cur.name} guide →</Link>
-            <div className="ex-swa">
-              <button type="button" onClick={() => next(false)}>✕ Skip</button>
-              <button type="button" className="sv" onClick={() => next(true)}>{isSaved(cur) ? "♥ Saved" : "♥ Save"}</button>
-            </div>
-          </div>
-        ) : (
-          <p className="ex-mut" style={{ textAlign: "center", marginTop: 40 }}>That&apos;s all of them. Change the filters or open your shortlist.</p>
-        )}
-      </div>
-      <p className="ex-hint">Swipe right to save, left to skip</p>
     </div>
   );
 }
@@ -262,7 +222,7 @@ const Q = [
   { k: "far", t: "How far from the city?", o: ["Up to 10 km", "Up to 20 km", "Up to 35 km", "Any distance"] },
 ] as const;
 
-function Quiz({ items, onClose, onSend }: { items: ExplorerSuburb[]; onClose: () => void; onSend: (list: ExplorerSuburb[]) => void }) {
+function Quiz({ items, onClose, save, isSaved, onMap }: { items: ExplorerSuburb[]; onClose: () => void; save: (s: ExplorerSuburb, on?: boolean) => void; isSaved: (s: ExplorerSuburb) => boolean; onMap: (s: ExplorerSuburb) => void }) {
   const [a, setA] = React.useState<Record<string, string>>({});
   const step = Q.findIndex((x) => !a[x.k]);
   const done = step === -1;
@@ -281,10 +241,10 @@ function Quiz({ items, onClose, onSend }: { items: ExplorerSuburb[]; onClose: ()
       .filter((s) => s.median && s.median <= cap && s.gpoKm <= far)
       .filter((s) => (a.need === "Near a train" ? (s.trainKm ?? 99) <= 2 : a.need === "Near a primary school" ? (s.primaryKm ?? 99) <= 1.5 : true))
       .sort((x, y) => score(x) - score(y))
-      .slice(0, 6);
+      .slice(0, 3);
   }, [done, a, items]);
   const reason = (s: ExplorerSuburb) =>
-    [money(s.median), `${s.gpoKm} km to the city`, s.trainKm != null ? `train ${s.trainKm} km` : null, s.primaryKm != null ? `primary ${s.primaryKm} km` : null].filter(Boolean).join(" · ");
+    ["Inside your budget", `${s.gpoKm} km to the city`, s.trainKm != null ? `train ${s.trainKm} km` : null, s.primaryKm != null ? `primary ${s.primaryKm} km` : null].filter(Boolean).join(" · ");
   return (
     <div className="ex-over" role="dialog" aria-modal="true" aria-label="Find my suburb">
       <div className="ex-over-h">
@@ -304,15 +264,22 @@ function Quiz({ items, onClose, onSend }: { items: ExplorerSuburb[]; onClose: ()
       ) : (
         <div className="ex-q">
           <p className="ex-step">Your matches</p>
-          <h3>{results.length ? `${results.length} suburbs that fit` : "No suburb fits all of that"}</h3>
+          <h3>{results.length ? `Your top ${results.length}` : "No suburb fits all of that"}</h3>
           <p className="ex-mut">{a.goal} · {a.budget} · {a.need} · {a.far}. House medians from the Valuer-General.</p>
           {results.map((s, i) => (
-            <Link key={s.slug} href={`/adelaide-suburbs/${s.slug}`} className="ex-res">
-              <b>{i + 1}. {s.name}</b>
-              <small>{reason(s)}</small>
-            </Link>
+            <div key={s.slug} className="ex-res">
+              <span className="ex-res-rank">{i === 0 ? "Best fit" : `#${i + 1}`}</span>
+              <Link href={`/adelaide-suburbs/${s.slug}`}><b>{s.name}</b></Link>
+              <small>{money(s.median)} median house · {reason(s)}</small>
+              <div className="ex-res-btns">
+                <button type="button" onClick={() => save(s)}>{isSaved(s) ? "♥ Saved" : "♡ Save"}</button>
+                <button type="button" className="k" onClick={() => onMap(s)}>See on map</button>
+              </div>
+            </div>
           ))}
-          {results.length > 0 && <button type="button" className="ex-send" onClick={() => onSend(results)}>♥ Save all and send to Esi</button>}
+          {results.length > 0 && (
+            <Link href="/contact#meeting" className="ex-send">Talk these {results.length} through with Esi<small>Free chat · pick a time that suits you</small></Link>
+          )}
           <button type="button" className="ex-back" onClick={() => setA({})}>Start again</button>
         </div>
       )}
