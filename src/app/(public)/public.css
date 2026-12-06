@@ -3922,3 +3922,4 @@
   .site .ex-map { margin: 10px 10px 0; }
   .site .ex-legend { bottom: 32px; }
 }
+.site .zm-tiles image { filter: grayscale(1) brightness(1.12) contrast(.82); opacity: .9; }

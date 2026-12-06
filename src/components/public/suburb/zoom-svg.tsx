@@ -17,8 +17,8 @@ type Box = [number, number, number, number];
 export type Geo = { minx: number; maxy: number; k: number };
 
 /**
- * A light street map under the suburbs (owner, 2026-12-06): CARTO "light" tiles from
- * OpenStreetMap, placed in the map's own units so they pan and zoom with it. The
+ * A light street map under the suburbs (owner, 2026-12-06): OpenStreetMap's own tiles,
+ * greyed out in CSS (CARTO's free tiles now need a paid key), placed in the map's own units so they pan and zoom with it. The
  * tile zoom follows the view; only the tiles in sight load.
  */
 function Tiles({ geo, vb, px }: { geo: Geo; vb: Box; px: [number, number] }) {
@@ -27,21 +27,20 @@ function Tiles({ geo, vb, px }: { geo: Geo; vb: Box; px: [number, number] }) {
   const vw = u * px[0], vh = u * px[1];
   const x0 = vb[0] + vb[2] / 2 - vw / 2, y0 = vb[1] + vb[3] / 2 - vh / 2;
   const degPerPx = u / geo.k;
-  const z = Math.max(6, Math.min(18, Math.round(Math.log2(360 / (256 * degPerPx)))));
+  const z = Math.max(6, Math.min(18, Math.ceil(-0.3 + Math.log2(360 / (256 * degPerPx)))));
   const deg = 360 / 2 ** z, size = deg * geo.k;
   const lon0 = x0 / geo.k + geo.minx, lon1 = (x0 + vw) / geo.k + geo.minx;
   const my0 = geo.maxy - y0 / geo.k, my1 = geo.maxy - (y0 + vh) / geo.k;
   const tx0 = Math.floor((lon0 + 180) / deg), tx1 = Math.floor((lon1 + 180) / deg);
   const ty0 = Math.floor((180 - my0) / deg), ty1 = Math.floor((180 - my1) / deg);
   if ((tx1 - tx0 + 1) * (ty1 - ty0 + 1) > 80) return null;
-  const r = typeof window !== "undefined" && window.devicePixelRatio > 1 ? "@2x" : "";
   const out: React.ReactNode[] = [];
   for (let tx = tx0; tx <= tx1; tx++)
     for (let ty = ty0; ty <= ty1; ty++)
       out.push(
         <image
           key={`${z}/${tx}/${ty}`}
-          href={`https://${"abcd"[(tx + ty) % 4]}.basemaps.cartocdn.com/light_all/${z}/${tx}/${ty}${r}.png`}
+          href={`https://tile.openstreetmap.org/${z}/${tx}/${ty}.png`}
           x={(tx * deg - 180 - geo.minx) * geo.k}
           y={(geo.maxy - (180 - ty * deg)) * geo.k}
           width={size * 1.004}
@@ -240,7 +239,7 @@ export function ZoomSvg({
         </button>
       )}
       {hint && <div className="zm-hint" role="status">{hint}</div>}
-      {geo && <div className="zm-attr">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> © <a href="https://carto.com/attributions" target="_blank" rel="noopener">CARTO</a> · Suburbs: Government of South Australia</div>}
+      {geo && <div className="zm-attr">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> · Suburbs: Government of South Australia</div>}
       <div className="zm-ctl">
         <button type="button" aria-label="Zoom in" onClick={() => { const [cx, cy] = centre(); zoomAt(1 / 1.5, cx, cy); }}>+</button>
         <button type="button" aria-label="Zoom out" onClick={() => { const [cx, cy] = centre(); zoomAt(1.5, cx, cy); }}>−</button>
