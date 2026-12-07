@@ -4048,3 +4048,11 @@
   .site .sg-hook-go { width: 100%; text-align: center; box-sizing: border-box; }
 }
 @media (prefers-reduced-motion: reduce) { .site .sg-hook-shine, .site .sg-hook-go { animation: none; } }
+
+/* Hooks, readability pass (owner, 2026-12-07): lighter weights, sentence-case kicker, emoji in a light badge. */
+.site a.sg-hook, .site a.sg-hook:hover { color: #e8edf5; }
+.site .sg-hook-k { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 500; letter-spacing: 0; text-transform: none; }
+.site .sg-hook-ic { font-style: normal; display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: #fff4ee; font-size: 16px; flex: none; }
+.site .sg-hook-q { font-weight: 600; line-height: 1.3; }
+.site .sg-hook-q em { font-weight: 800; }
+.site .sg-hook-go { font-weight: 700; }
