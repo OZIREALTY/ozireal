@@ -4029,3 +4029,22 @@
   .site .sp-stats b { font-size: 17px; }
   .site .ex-quiz-in .ex-q { padding: 14px; }
 }
+
+/* Service hooks, design C (owner, 2026-12-07): dark spotlight with the suburb's own figure. */
+.site a.sg-hook { position: relative; display: block; margin-top: 16px; padding: 18px; border-radius: 18px; background: #0b1a33; color: #fff; text-decoration: none; overflow: hidden; border: 1px solid rgba(255, 255, 255, .08); box-shadow: 0 10px 26px rgba(11, 26, 51, .22); transition: transform .2s, box-shadow .2s; }
+.site a.sg-hook:hover { transform: translateY(-2px); box-shadow: 0 14px 32px rgba(11, 26, 51, .3); color: #fff; }
+.site .sg-hook-shine { position: absolute; inset: 0; background: linear-gradient(110deg, transparent 35%, rgba(255, 255, 255, .10) 50%, transparent 65%); background-size: 250% 100%; animation: sgShine 3.2s infinite; pointer-events: none; }
+@keyframes sgShine { from { background-position: 130% 0; } to { background-position: -130% 0; } }
+.site .sg-hook-k { position: relative; display: block; font-size: 12px; font-weight: 800; letter-spacing: .06em; color: #ffb38f; text-transform: uppercase; }
+.site .sg-hook-q { position: relative; display: block; font-size: 21px; font-weight: 800; line-height: 1.22; margin: 6px 0 12px; }
+.site .sg-hook-q em { font-style: normal; color: #ffb38f; }
+.site .sg-hook-row { position: relative; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.site .sg-hook-go { background: #D84315; color: #fff; border-radius: 999px; padding: 11px 18px; font-weight: 800; font-size: 14.5px; animation: sgPulse 2.2s infinite; }
+@keyframes sgPulse { 0% { box-shadow: 0 0 0 0 rgba(216, 67, 21, .6); } 70% { box-shadow: 0 0 0 12px rgba(216, 67, 21, 0); } 100% { box-shadow: 0 0 0 0 rgba(216, 67, 21, 0); } }
+.site .sg-hook-row small { opacity: .75; font-size: 12.5px; }
+.site .sg-dark a.sg-hook { background: #13284d; border-color: rgba(255, 255, 255, .16); }
+@media (max-width: 600px) {
+  .site .sg-hook-q { font-size: 19px; }
+  .site .sg-hook-go { width: 100%; text-align: center; box-sizing: border-box; }
+}
+@media (prefers-reduced-motion: reduce) { .site .sg-hook-shine, .site .sg-hook-go { animation: none; } }

@@ -16,15 +16,21 @@ export const SRC = {
   map: "Suburb boundaries: Government of South Australia (CC BY 4.0)",
 };
 
-function Hook({ icon, title, sub, href, tone = "or" }: { icon: string; title: string; sub: string; href: string; tone?: "or" | "blue" | "green" }) {
+/**
+ * A service hook in a guide section (owner, 2026-12-06, design C): a dark spotlight card
+ * that opens with this suburb's own figure, asks the question with the suburb's name,
+ * and ends on one clear button.
+ */
+function Hook({ kicker, ask, em, after = "", go, note, href }: { kicker: string; ask: string; em: string; after?: string; go: string; note: string; href: string }) {
   return (
-    <Link className={`sg-hook sg-hook--${tone}`} href={href}>
-      <span className="sg-hook-ic" aria-hidden="true">{icon}</span>
-      <span className="sg-hook-t">
-        <b>{title}</b>
-        <small>{sub}</small>
+    <Link className="sg-hook" href={href}>
+      <span className="sg-hook-shine" aria-hidden="true" />
+      <span className="sg-hook-k">{kicker}</span>
+      <span className="sg-hook-q">{ask}<em>{em}</em>{after}</span>
+      <span className="sg-hook-row">
+        <span className="sg-hook-go">{go}</span>
+        <small>{note}</small>
       </span>
-      <span className="sg-hook-ar" aria-hidden="true">→</span>
     </Link>
   );
 }
@@ -52,6 +58,7 @@ export function SuburbSections({
   const train = d.transport.find((t) => t.mode === "Train");
   const tram = d.transport.find((t) => t.mode === "Tram");
   const bus = d.transport.find((t) => t.mode === "Bus");
+  const nearSchools = d.schools.filter((s) => s.km <= 1.5).length;
 
   // A unique opening paragraph, written from this suburb's own figures.
   const intro = [
@@ -91,7 +98,7 @@ export function SuburbSections({
             <p className="sg-mut">Too few house sales in {name} over the last 12 months for a reliable median, so none is shown.</p>
           )}
           {priceOk && <p className="sg-src">🏛️ {SRC.vg}</p>}
-          <Hook icon="🏠" title={`Own in ${name}?`} sub="See what your home is worth: free appraisal" href={`/free-property-appraisal-sa?suburb=${q}#enquire`} />
+          <Hook kicker={priceOk ? `🏠 Median house ${money(d.price!.median!)} · last 12 months` : `🏠 Few sales here lately`} ask="What is your " em={`${name} home`} after=" worth?" go="Get my free appraisal →" note="Free · no obligation" href={`/free-property-appraisal-sa?suburb=${q}#enquire`} />
         </section>
 
         {c && (
@@ -120,7 +127,7 @@ export function SuburbSections({
               </>
             )}
             <p className="sg-src">🏛️ {SRC.abs}</p>
-            <Hook tone="green" icon="🔑" title="Thinking of renting yours out?" sub={`Free rental report for ${name}`} href={`/property-rental-report?suburb=${q}#enquire`} />
+            <Hook kicker={c.renting != null ? `🔑 ${c.renting}% of homes here are rented` : "🔑 Renting in this suburb"} ask="Renting out a home in " em={name} after="?" go="Get a free rental report →" note="Free · by email" href={`/property-rental-report?suburb=${q}#enquire`} />
           </section>
         )}
 
@@ -134,7 +141,7 @@ export function SuburbSections({
             </ul>
             <p className="sg-mut">Straight-line distance from the middle of {name}. Catholic and independent schools aren&apos;t in the government dataset.</p>
             <p className="sg-src">🏛️ {SRC.edu}</p>
-            <Hook tone="blue" icon="🔍" title="Buying near these schools?" sub="Esi can find and negotiate for you" href={`/buyer-agent-adelaide?suburb=${q}#enquire`} />
+            <Hook kicker={nearSchools > 0 ? `🎓 ${nearSchools} government ${nearSchools === 1 ? "school" : "schools"} within 1.5 km` : `🎓 Nearest school ${d.schools[0].km} km`} ask="Want a home near " em={`${name}'s schools`} after="?" go="Let Esi find it →" note="Free brief · 2 minutes" href={`/buyer-agent-adelaide?suburb=${q}#enquire`} />
           </section>
         )}
 
@@ -159,7 +166,7 @@ export function SuburbSections({
                 <li key={`${pr.suburb}${pr.title}`}><span>🏗️ {pr.suburb} · {pr.title}</span><b>{pr.same ? `in ${name}` : `${pr.km} km`}</b></li>
               ))}
             </ul>
-            <Hook icon="🏗️" title="See prices, specs and build times" sub="All new homes and house-and-land" href="/new-homes-adelaide" />
+            <Hook kicker={`🏗️ ${projects.length} new ${projects.length === 1 ? "project" : "projects"} near here`} ask="Building new near " em={name} after="?" go="See prices and build times →" note="House-and-land and new homes" href="/new-homes-adelaide" />
           </section>
         )}
 
