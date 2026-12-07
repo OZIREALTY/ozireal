@@ -233,6 +233,9 @@ async function insertProposal(
 
 /* ---------------------------------------------------------------- rebuild */
 
+/** The subject the brief card writes its edits under (brief-edit.tsx). */
+const BRIEF_EDIT = "Correction to the brief (from the agent)";
+
 const briefOutput = z.object({
   rollingBrief: z.string().trim().min(1).max(2000),
   intentType: z.enum(INTENT_TYPES).nullable(),
@@ -354,13 +357,33 @@ export async function rebuildContactIntent(tenantId: string, contactId: string) 
             channel: i.channel,
             direction: i.direction,
             subject: i.subject,
-            // The summary where extraction has run; the body (bounded) where not.
-            body: i.aiSummary ?? (i.body ?? "").slice(0, 1500),
+            // The summary where extraction has run; the body (bounded) where not. The
+            // agent's own brief edits go in word for word, never paraphrased.
+            body: i.subject === BRIEF_EDIT ? (i.body ?? "").slice(0, 3000) : i.aiSummary ?? (i.body ?? "").slice(0, 1500),
           })),
         }),
       },
     ],
   });
+
+  /**
+   * The agent's edit wins as written (owner, 2026-12-07: "it goes back to what it was").
+   * While the agent's brief edit is the newest entry, its fields are used verbatim; once
+   * something newer happens, the AI moves the brief on from the agent's version.
+   */
+  const newest = ctx.log[0];
+  if (newest?.subject === BRIEF_EDIT && newest.body) {
+    for (const line of newest.body.split("\n")) {
+      const m = line.match(/^(Corrected brief|Intent|Budget|Timeline|Blockers): ([\s\S]*)$/);
+      if (!m) continue;
+      const v = m[2].trim();
+      if (m[1] === "Corrected brief" && v) data.rollingBrief = v.slice(0, 2000);
+      if (m[1] === "Intent") { const t = v.toLowerCase(); data.intentType = (INTENT_TYPES as readonly string[]).includes(t) ? (t as typeof data.intentType) : v === "unknown" ? null : data.intentType; }
+      if (m[1] === "Budget") data.budgetBand = v === "unknown" ? null : v.slice(0, 120);
+      if (m[1] === "Timeline") data.timeline = v === "unknown" ? null : v.slice(0, 120);
+      if (m[1] === "Blockers") data.blockers = v === "none" ? [] : v.split(/;\s*/).filter(Boolean).slice(0, 8).map((b) => b.slice(0, 200));
+    }
+  }
 
   await withTenant(tenantId, (tx) =>
     tx
