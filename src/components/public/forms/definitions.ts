@@ -66,6 +66,8 @@ export interface FormDefinition {
   title: string;
   intro?: string;
   submitLabel: string;
+  /** Optional author quote shown beside the submit button (owner, 2026-12-07: the free book). */
+  quote?: { text: string; by: string };
   fields: FormField[];
   /**
    * The role(s) a submission puts on the contact. Read by the intake SERVER-side, keyed
@@ -349,6 +351,10 @@ const DEFINED: FormDefinition[] = [
     title: "Free book: 10 truths about finding the right home",
     intro: "A guide to avoid common home buying traps.",
     submitLabel: "Receive the book!",
+    quote: {
+      text: "Most buyers don't overpay on price. They overpay on the things nobody told them to check.",
+      by: "10 truths about finding the right home",
+    },
     fields: [
       ...IDENTITY(),
       { id: "looking", label: "Tell us what you're looking for?", kind: "select", required: true,

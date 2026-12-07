@@ -360,6 +360,12 @@ export function EnquiryForm({
             definition.submitLabel
           )}
         </button>
+        {definition.quote && (
+          <figure className="enq-quote">
+            <blockquote>“{definition.quote.text}”</blockquote>
+            <figcaption><b>Esi Dor</b> · author, <i>{definition.quote.by}</i></figcaption>
+          </figure>
+        )}
         <p className="enq-reassure">
           No obligation. We usually reply the same business day, and you can always phone{" "}
           <a href={phoneHref}>{phone}</a>.
