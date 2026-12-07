@@ -366,10 +366,12 @@ export function EnquiryForm({
             <figcaption><b>Esi Dor</b> · author, <i>{definition.quote.by}</i></figcaption>
           </figure>
         )}
+        {!definition.quote && (
         <p className="enq-reassure">
           No obligation. We usually reply the same business day, and you can always phone{" "}
           <a href={phoneHref}>{phone}</a>.
         </p>
+        )}
       </div>
     </form>
   );
