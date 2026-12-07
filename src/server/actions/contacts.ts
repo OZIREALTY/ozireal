@@ -556,6 +556,12 @@ export const removeInteraction = defineAction({
       )
       update interactions set tombstoned_at = ${now.toISOString()}::timestamptz
        where tombstoned_at is null and (id in (select id from back) or id in (select id from fwd))`);
+    // AI summaries written since then may repeat the mistake (they were written with
+    // it in the brief), so drop them: the rebuild then reads those entries' own text.
+    await ctx.tx.execute(sql`
+      update interactions set ai_summary = null
+       where contact_id = ${orig.contactId} and tombstoned_at is null
+         and created_at >= (select created_at from interactions where id = ${orig.id})`);
     ctx.afterCommit(() => enqueue("RebuildContactIntent", { tenantId: ctx.tenantId, entityId: orig.contactId }));
     await ctx.audit({
       kind: "edit",
