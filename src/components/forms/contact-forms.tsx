@@ -17,6 +17,7 @@ import {
   recordFollowupOutcome,
   logInteraction,
   correctInteraction,
+  removeInteraction,
   commitConfirmItem,
   discardConfirmItem,
   resolveMergeReview,
@@ -433,8 +434,50 @@ function toLocalInput(d: Date) {
 
 /**
  * Edit = a correction (§4). The log never changes a row; saving writes a new version
- * and the old one is kept and shown under "Edited".
+ * and the old one is hidden from the log and the AI (owner, 2026-12-07).
  */
+/** Remove a log entry that was a mistake (owner, 2026-12-07). */
+export function RemoveInteractionButton({ id, label }: { id: string; label: string }) {
+  const [open, setOpen] = React.useState(false);
+  const a = useAction(removeInteraction, { onSuccess: () => setOpen(false) });
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => {
+          a.reset();
+          setOpen(true);
+        }}
+        className="inline-flex items-center gap-1 text-[11.5px] font-medium text-2 hover:text-[#b02f2f] underline-offset-2 hover:underline"
+      >
+        <Trash2 size={11} />
+        Delete
+      </button>
+      <Modal open={open} onClose={() => setOpen(false)} title="Delete this entry?">
+        <form
+          className="space-y-3"
+          onSubmit={(e) => {
+            e.preventDefault();
+            a.run({ interactionId: id });
+          }}
+        >
+          <p className="text-[13px] leading-relaxed">
+            <b>{label}</b> disappears from the log and the brief is rebuilt without it.
+          </p>
+          <p className="text-3 text-[11.5px]">Use this for mistakes: a typo, the wrong contact, something that never happened.</p>
+          <FormError message={a.error} />
+          <div className="flex gap-2 pt-1">
+            <SubmitButton pending={a.pending} variant="danger">
+              Delete entry
+            </SubmitButton>
+            <CancelButton onClick={() => setOpen(false)} />
+          </div>
+        </form>
+      </Modal>
+    </>
+  );
+}
+
 export function EditInteractionButton({
   entry,
 }: {

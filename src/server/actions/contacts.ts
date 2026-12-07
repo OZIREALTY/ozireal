@@ -526,6 +526,51 @@ export const correctInteraction = defineAction({
 });
 
 /**
+ * Remove a log entry that was a mistake (owner, 2026-12-07: typos and wrong contacts
+ * must not stay in the brief or on screen). Rows are never deleted (§4): this sets
+ * tombstoned_at on the entry and every earlier version of it, the one change the
+ * append-only trigger allows, so it leaves the log and everything the AI reads. The
+ * brief is rebuilt without it. The audit log records who removed what.
+ */
+export const removeInteraction = defineAction({
+  input: z.object({ interactionId: z.string().uuid() }),
+  async handler(input, ctx) {
+    const [orig] = await ctx.tx
+      .select({ id: interactions.id, contactId: interactions.contactId, subject: interactions.subject, body: interactions.body, tombstonedAt: interactions.tombstonedAt })
+      .from(interactions)
+      .where(eq(interactions.id, input.interactionId))
+      .limit(1);
+    if (!orig || orig.tombstonedAt) throw new ActionError("That entry is already gone.");
+    await assertWritable(ctx.tx, orig.contactId);
+    const now = new Date();
+    // The entry, every version it replaced, and any newer version of it.
+    await ctx.tx.execute(sql`
+      with recursive back(id, corrects_id) as (
+        select id, corrects_id from interactions where id = ${orig.id}
+        union all
+        select i.id, i.corrects_id from interactions i join back b on i.id = b.corrects_id
+      ), fwd(id) as (
+        select id from interactions where corrects_id = ${orig.id}
+        union all
+        select i.id from interactions i join fwd f on i.corrects_id = f.id
+      )
+      update interactions set tombstoned_at = ${now.toISOString()}::timestamptz
+       where tombstoned_at is null and (id in (select id from back) or id in (select id from fwd))`);
+    ctx.afterCommit(() => enqueue("RebuildContactIntent", { tenantId: ctx.tenantId, entityId: orig.contactId }));
+    await ctx.audit({
+      kind: "edit",
+      action: "Removed a log entry",
+      target: orig.subject || (orig.body ?? "").slice(0, 60),
+      entityType: "interaction",
+      entityId: orig.id,
+    });
+    revalidatePath(`/contacts/${orig.contactId}`);
+    revalidatePath("/dashboard");
+    return { id: orig.id };
+  },
+});
+
+/**
  * A privacy request (§4, §10).
  *
  * Tombstones rather than deletes. The interaction log is the evidence behind every send
