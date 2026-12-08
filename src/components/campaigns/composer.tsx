@@ -180,7 +180,8 @@ export function Composer({
 
   async function makeSample() {
     const who = reachable[0];
-    if (!who) return setError("Choose at least one person who can be emailed first.");
+    if (!who) return setError(chosen.length ? "None of the people chosen can be emailed (no email consent). Go back to step 1 and pick someone who can." : "Choose at least one person in step 1 first.");
+    if (kind === "general" && note.trim().length < 10) return setError("Write a line or two in the box above about what the email should say, then press Show me a sample.");
     setBusy("preview");
     setError(null);
     try {
@@ -554,7 +555,7 @@ export function Composer({
                   <button
                     type="button"
                     onClick={makeSample}
-                    disabled={busy !== null || !canNext}
+                    disabled={busy !== null}
                     className="mt-3 inline-flex items-center gap-2 rounded-xl border-[1.5px] font-bold px-4 min-h-11 hover:surface-2 disabled:opacity-50"
                   >
                     {busy === "preview" ? <Loader2 size={16} className="animate-spin" /> : <Sparkles size={16} className="text-[var(--accent)]" />}
