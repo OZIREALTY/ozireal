@@ -25,7 +25,7 @@ const brief = {
   /** Several properties in one email (owner, 2026-11-24); the first is the lead one. */
   listingIds: z.array(z.string().uuid()).max(MAX_HOMES, `Up to ${MAX_HOMES} properties in one email`).default([]),
   tone: z.enum(TONES).default("warm"),
-  note: z.string().trim().max(1500).default(""),
+  note: z.string().trim().max(6000, "The message is too long: keep it under 6,000 characters").default(""),
 };
 
 async function about(tx: Parameters<Parameters<typeof defineAction>[0]["handler"]>[1]["tx"], listingId?: string) {

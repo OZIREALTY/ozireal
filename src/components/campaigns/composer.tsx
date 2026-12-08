@@ -545,6 +545,7 @@ export function Composer({
                     value={note}
                     onChange={(e) => setNote(e.target.value)}
                     rows={5}
+                    maxLength={6000}
                     placeholder={
                       home
                         ? "e.g. Open home this Saturday 11 to 11:30. Only 3 left in the release."
@@ -562,6 +563,7 @@ export function Composer({
                     {sample ? "Write the sample again" : "Show me a sample"}
                   </button>
                   {reachable[0] && <p className="text-[13px] text-2 mt-1.5">The sample is written for {reachable[0].name}.</p>}
+                  {error && <p role="alert" className="mt-2 rounded-xl bg-[#fde8e8] dark:bg-[#3a1c1c] text-[#a12a2a] dark:text-[#f3a3a3] px-3 py-2.5 text-[14px]">{error}</p>}
                 </div>
               )}
 
@@ -591,7 +593,7 @@ export function Composer({
                 </div>
               )}
 
-              {error && <p className="mt-4 rounded-xl bg-[#fde8e8] dark:bg-[#3a1c1c] text-[#a12a2a] dark:text-[#f3a3a3] px-3 py-2.5 text-[14px]">{error}</p>}
+              {error && step !== 2 && <p className="mt-4 rounded-xl bg-[#fde8e8] dark:bg-[#3a1c1c] text-[#a12a2a] dark:text-[#f3a3a3] px-3 py-2.5 text-[14px]">{error}</p>}
 
               <div className="flex flex-wrap justify-between gap-2 mt-6">
                 <div className="flex gap-2">

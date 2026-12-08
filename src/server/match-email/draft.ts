@@ -153,7 +153,7 @@ export function composeBrief(segment: unknown): ComposeBrief | null {
   const s = segment as { tone?: unknown; note?: unknown; listingIds?: unknown };
   const tone = TONES.includes(s.tone as ComposeBrief["tone"]) ? (s.tone as ComposeBrief["tone"]) : "warm";
   const listingIds = Array.isArray(s.listingIds) ? s.listingIds.filter((x): x is string => typeof x === "string").slice(0, MAX_HOMES) : [];
-  return { tone, note: typeof s.note === "string" ? s.note.slice(0, 1500) : "", listingIds };
+  return { tone, note: typeof s.note === "string" ? s.note.slice(0, 6000) : "", listingIds };
 }
 
 type Tx = Parameters<Parameters<typeof withTenant>[1]>[0];
