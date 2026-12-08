@@ -18,6 +18,8 @@ import { clientProfiles, propertyProfile } from "./profile";
  */
 
 export const MAX_PICKS = 30;
+/** Below this the pick rests on a tag or nothing at all: not worth an email (owner, 2026-12-08). */
+export const MIN_FIT = 0.5;
 
 const out = z.object({
   picks: z
@@ -80,19 +82,18 @@ export async function findAudience(tenantId: string, runId: string) {
   }
 
   const list = profiles.map((p, i) => `#${i + 1}\n${p.text}`).join("\n\n");
-  const prompt = loadPrompt("find-audience.v1");
+  const prompt = loadPrompt("find-audience.v2");
   try {
     const { data, generationId } = await runTask(out, {
       task: "find-audience",
       model: "sonnet",
       output: "structured",
-      system: [{ text: fillPrompt(prompt.text, { max: String(MAX_PICKS) }), cache: true }],
-      messages: [
-        {
-          role: "user",
-          content: `THE PROPERTY\n${property.text}\n\nTHE CLIENTS (${profiles.length})\n\n${list}\n\nReturn the JSON now.`,
-        },
+      // The client list is the same for every property in a sweep: cached with the rules.
+      system: [
+        { text: fillPrompt(prompt.text, { max: String(MAX_PICKS) }) },
+        { text: `THE CLIENTS (${profiles.length})\n\n${list}`, cache: true },
       ],
+      messages: [{ role: "user", content: `THE PROPERTY\n${property.text}\n\nReturn the JSON now.` }],
       maxTokens: 8000,
       tenantId,
       entity: { type: "property", id: run.propertyId },
@@ -100,7 +101,7 @@ export async function findAudience(tenantId: string, runId: string) {
     });
 
     const picks = data.picks
-      .filter((p) => p.n >= 1 && p.n <= profiles.length)
+      .filter((p) => p.n >= 1 && p.n <= profiles.length && p.fit >= MIN_FIT)
       .map((p) => ({ ...p, contactId: profiles[p.n - 1].contactId }));
     const seen = new Set<string>();
 
@@ -126,6 +127,8 @@ export async function findAudience(tenantId: string, runId: string) {
             set: { listingId: property.listingId, score: p.fit, reason, stage: "ranked", aiGenerationId: generationId, generatedAt: new Date() },
           });
       }
+      // Weak and empty-profile matches on this property go: the board counts only real ones.
+      await tx.delete(matches).where(and(eq(matches.propertyId, run.propertyId), sql`${matches.score} < ${MIN_FIT}`));
       await tx
         .update(audienceRuns)
         .set({ status: "done", considered: profiles.length, picked: seen.size, aiGenerationId: generationId, completedAt: new Date() })

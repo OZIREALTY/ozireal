@@ -40,7 +40,11 @@ export type JobName =
   /** Google Contacts against the CRM (2026-11-27): entityId "auto", or a run id when pressed. */
   | "GmailContactsCheck"
   /** entityId = "all": weekly check for a new Valuer-General quarter (2026-12-06). */
-  | "RefreshSuburbPrices";
+  | "RefreshSuburbPrices"
+  /** entityId = a property id: start an AI audience read for it (new, published, or the fortnightly sweep). */
+  | "AudienceForProperty"
+  /** entityId = "all": every live listing's property gets a fresh AI audience read (fortnightly, 2026-12-08). */
+  | "AudienceSweep";
 
 export type JobPayload = {
   tenantId: string;
