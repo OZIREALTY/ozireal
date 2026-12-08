@@ -1,5 +1,6 @@
 "use client";
 
+import { BackBar } from "./back-bar";
 import { FeatureAssist } from "@/components/assistant/feature-assist";
 import { MobileTabBar, SEARCH_EVENT } from "@/components/mobile/tab-bar";
 import * as React from "react";
@@ -604,6 +605,7 @@ export function ConsoleShell({
         <TopBar onOpenMenu={() => setMenuOpen(true)} data={data} signOut={signOut} />
         {/* Bottom padding clears the tab bar and Ask AI (phone) and Ask AI (computer), so the last row is never hidden. */}
         <main className="flex-1 px-4 pt-4 pb-44 sm:px-6 sm:pt-6 lg:pb-28 w-full max-w-[1500px] min-w-0">
+          <React.Suspense fallback={null}><BackBar /></React.Suspense>
           <FeatureAssist />
           {children}
         </main>
