@@ -1,5 +1,6 @@
 "use server";
 
+import { bodyText } from "@/lib/rich-email";
 import { z } from "zod";
 import { revalidatePath } from "next/cache";
 import { and, desc, eq, inArray, sql } from "drizzle-orm";
@@ -195,7 +196,7 @@ export const aiRewriteDraft = defineAction({
             "",
             "THE CURRENT EMAIL",
             `Subject: ${item.subject ?? ""}`,
-            item.body,
+            bodyText(item.body),
             item.card ? `Current card: ${JSON.stringify(item.card)}` : "Current card: none yet",
             "",
             `REWRITE IT, following this instruction from Esi exactly, and every rule above: ${input.instruction}`,

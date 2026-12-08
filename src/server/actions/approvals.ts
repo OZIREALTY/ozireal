@@ -1,5 +1,6 @@
 "use server";
 
+import { RICH, isRich, sanitizeRich } from "@/lib/rich-email";
 import { z } from "zod";
 import { revalidatePath } from "next/cache";
 import { and, eq } from "drizzle-orm";
@@ -26,7 +27,7 @@ export const editDraft = defineAction({
   input: z.object({
     id: z.string().uuid(),
     subject: z.string().trim().max(200).optional(),
-    body: z.string().trim().min(1, "A message needs a body").max(4000),
+    body: z.string().trim().min(1, "A message needs a body").max(40000),
   }),
   async handler(input, ctx) {
     const [item] = await ctx.tx
@@ -43,7 +44,8 @@ export const editDraft = defineAction({
       .update(approvalItems)
       .set({
         draftSubject: input.subject ?? item.draftSubject,
-        draftBody: input.body,
+        // Formatted bodies are cleaned to the allow-list before they are stored (2026-12-08).
+        draftBody: isRich(input.body) ? RICH + sanitizeRich(input.body) : input.body.slice(0, 4000),
         // Keep the AI's original the FIRST time a human edits, so the audit shows
         // what changed. Overwriting it on a second edit would erase that.
         originalBody: item.originalBody ?? item.draftBody,

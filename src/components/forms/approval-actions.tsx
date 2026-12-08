@@ -1,5 +1,6 @@
 "use client";
 
+import { RichEmailEditor } from "./rich-email-editor";
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import { Check, Pencil, X, ShieldAlert } from "lucide-react";
@@ -133,14 +134,11 @@ export function ApprovalActions({
           {subject !== null && (
             <Input label="Subject" name="subject" defaultValue={subject} errors={edit.fieldErrors.subject} />
           )}
-          <Textarea
-            label="Message"
-            name="body"
-            rows={10}
-            defaultValue={body}
-            required
-            errors={edit.fieldErrors.body}
-          />
+          {subject !== null ? (
+            <RichEmailEditor name="body" value={body} />
+          ) : (
+            <Textarea label="Message" name="body" rows={10} defaultValue={body} required errors={edit.fieldErrors.body} />
+          )}
           <p className="text-3 text-[11.5px] leading-relaxed">
             The AI&apos;s original wording is kept the first time you edit, so the audit
             trail shows what you changed.

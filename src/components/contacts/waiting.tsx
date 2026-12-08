@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { bodyText } from "@/lib/rich-email";
 import { DontSendButton } from "./dont-send";
 import { ApprovalActions } from "@/components/forms/approval-actions";
 import { EmailFrame } from "@/components/campaigns/review";
@@ -48,9 +49,9 @@ export function WaitingForContact({ items, name }: { items: Item[]; name: string
                     <EmailFrame itemId={i.id} title={`Email to ${name}`} />
                   </div>
                 ) : (
-                  <p className="bg-[var(--surface)] rounded-xl px-3 py-2.5 mb-2 whitespace-pre-wrap text-[14px]">{i.body}</p>
+                  <p className="bg-[var(--surface)] rounded-xl px-3 py-2.5 mb-2 whitespace-pre-wrap text-[14px]">{bodyText(i.body)}</p>
                 )}
-                {i.status === "pending" && <ApprovalActions id={i.id} subject={i.subject} body={i.body.replaceAll("**", "")} />}
+                {i.status === "pending" && <ApprovalActions id={i.id} subject={i.subject} body={i.body} />}
               </>
             )}
           </div>

@@ -1,5 +1,6 @@
 "use client";
 
+import { RichEmailEditor } from "@/components/forms/rich-email-editor";
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
@@ -265,7 +266,7 @@ export function Review({ campaignName, rows }: { campaignName: string; rows: Rev
                   type="button"
                   onClick={() => {
                     setSubj(r.subject ?? "");
-                    setBody((r.body ?? "").replaceAll("**", ""));
+                    setBody(r.body ?? "");
                     setEditing(true);
                   }}
                   className="rounded-xl border-[1.5px] font-bold px-4 min-h-11 hover:bg-[var(--surface)]"
@@ -285,8 +286,7 @@ export function Review({ campaignName, rows }: { campaignName: string; rows: Rev
               <div className="mt-3 space-y-2">
                 <label htmlFor="rv-subj" className="block font-bold text-[13.5px]">Subject</label>
                 <input id="rv-subj" value={subj} onChange={(e) => setSubj(e.target.value)} className="w-full surface-2 border-[1.5px] rounded-xl px-3 min-h-11" />
-                <label htmlFor="rv-body" className="block font-bold text-[13.5px]">Message</label>
-                <textarea id="rv-body" rows={10} value={body} onChange={(e) => setBody(e.target.value)} className="w-full surface-2 border-[1.5px] rounded-xl px-3 py-2.5 leading-relaxed" />
+                <RichEmailEditor value={body} onChange={setBody} />
                 <div className="flex gap-2">
                   <button type="button" disabled={!!busy} onClick={save} className="rounded-xl bg-[var(--accent)] text-white font-bold px-4 min-h-11 disabled:opacity-40">
                     {busy === "save" ? "Saving…" : "Save changes"}

@@ -1,5 +1,7 @@
 "use client";
 
+import { RichEmailEditor } from "@/components/forms/rich-email-editor";
+import { bodyText, isRich } from "@/lib/rich-email";
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -809,13 +811,7 @@ function DraftCard({
                 aria-label="Subject"
                 className="w-full surface-3 border rounded-md px-2.5 py-1.5 text-[16px] sm:text-[13.5px]"
               />
-              <textarea
-                value={body}
-                onChange={(e) => setBody(e.target.value)}
-                rows={9}
-                aria-label="Email"
-                className="w-full surface-3 border rounded-md px-2.5 py-2 text-[16px] sm:text-[13.5px] leading-relaxed"
-              />
+              <RichEmailEditor value={body} onChange={setBody} label="Email" />
               {err && <p className="text-[12.5px] text-[#b02f2f]">{err}</p>}
               <div className="flex gap-2">
                 <button type="button" onClick={save} disabled={busy} className="rounded-md bg-[var(--accent)] text-white text-[13px] px-3 min-h-8">
@@ -833,7 +829,7 @@ function DraftCard({
                   <strong>Why them:</strong> {d.why.replace(/\s*\[Opening:.*\]$/, "")}
                 </p>
               )}
-              <div className="text-[13.5px] leading-relaxed whitespace-pre-wrap"><Marked text={d.body} /></div>
+              <div className="text-[13.5px] leading-relaxed whitespace-pre-wrap">{isRich(d.body) ? bodyText(d.body) : <Marked text={d.body} />}</div>
               <EmailPreview itemId={d.itemId} hasCard={d.hasCard} />
               {d.status === "pending" && !result && (
                 <div className="flex flex-wrap gap-2">

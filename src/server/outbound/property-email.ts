@@ -1,4 +1,5 @@
 import { eq, sql } from "drizzle-orm";
+import { bodyText, isRich, sanitizeRich } from "@/lib/rich-email";
 import { withTenant } from "@/db";
 import { listings, properties, suburbs } from "@/db/schema";
 import { newHomesCard } from "./new-homes-card";
@@ -166,7 +167,9 @@ export function propertyEmailHtml(o: {
   const p = o.property;
   const all = [...(p ? [{ property: p, card: o.card ?? null }] : []), ...(o.more ?? [])];
   const prices = all.map((x) => x.property.priceDisplay).filter((x): x is string => !!x);
-  const paras = o.body
+  const paras = isRich(o.body)
+    ? `<div style="margin:0 0 14px">${sanitizeRich(o.body).replace(/<p>/g, '<p style="margin:0 0 14px">').replace(/<p style="/g, '<p style="margin:0 0 14px;')}</div>`
+    : o.body
     .trim()
     .split(/\n{2,}/)
     .map((x) => `<p style="margin:0 0 14px">${emphasise(x, prices[0] ?? null).replace(/\n/g, "<br>")}</p>`)
@@ -260,7 +263,7 @@ export function propertyEmailText(o: { body: string; property: EmailProperty | n
     ];
   };
   return [
-    o.body.trim().replace(/\*\*/g, ""),
+    bodyText(o.body),
     "",
     ...(all.length
       ? [...all.flatMap(one), "Private viewing: just reply YES and I'll set it up.", ""]
