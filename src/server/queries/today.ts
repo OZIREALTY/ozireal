@@ -105,15 +105,18 @@ export async function getToday() {
       count: b.count,
     }));
 
+    // A task names a contact in its title but was not linked to one ("Follow up with
+    // Navjot Kaur"): link it to the contact whose full name appears in it (owner, 2026-12-08).
+    const cid = sql<string | null>`coalesce(${tasks.contactId}, (select c.id from contacts c where length(c.first_name) > 1 and coalesce(c.last_name, '') <> '' and position(lower(c.first_name || ' ' || c.last_name) in lower(${tasks.title})) > 0 order by length(c.first_name || c.last_name) desc limit 1))`;
     const due = await tx
       .select({
         id: tasks.id,
         title: tasks.title,
         priority: tasks.priority,
         dueAt: tasks.dueAt,
-        contactId: tasks.contactId,
-        name: sql<string | null>`(select c.first_name || ' ' || c.last_name from contacts c where c.id = ${tasks.contactId})`,
-        phone: sql<string | null>`(select c.phone_raw from contacts c where c.id = ${tasks.contactId})`,
+        contactId: cid,
+        name: sql<string | null>`(select c.first_name || ' ' || c.last_name from contacts c where c.id = ${cid})`,
+        phone: sql<string | null>`(select c.phone_raw from contacts c where c.id = ${cid})`,
       })
       .from(tasks)
       .where(and(eq(tasks.status, "open"), lte(tasks.dueAt, end)))

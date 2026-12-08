@@ -242,7 +242,7 @@ export function MobileToday({ data, firstName }: { data: Data; firstName: string
               {i.kind === "enquiry" && (
                 <>
                   <Tag tone="bad">New enquiry · {ago(i.at)}</Tag>
-                  <Link href={`/contacts/${i.contactId}`} className="block text-[19px] lg:text-[15.5px] font-bold mt-2 lg:mt-1.5 leading-snug">
+                  <Link href={`/contacts/${i.contactId}`} className="block text-[19px] lg:text-[15.5px] font-bold mt-2 lg:mt-1.5 leading-snug hover:underline underline-offset-2">
                     {i.name}
                   </Link>
                   <p className="text-[16px] lg:text-[13.5px] lg:text-2">{i.subject}</p>
@@ -265,7 +265,7 @@ export function MobileToday({ data, firstName }: { data: Data; firstName: string
                     {i.state === "outcome" ? "Meeting · needs an outcome" : i.state === "new" ? `Meeting · new booking` : `Meeting · ${dayWord(i.startsAt)} ${time(i.startsAt)}`}
                   </Tag>
                   {i.contactId ? (
-                    <Link href={`/contacts/${i.contactId}`} className="block text-[19px] lg:text-[15.5px] font-bold mt-2 lg:mt-1.5 leading-snug">
+                    <Link href={`/contacts/${i.contactId}`} className="block text-[19px] lg:text-[15.5px] font-bold mt-2 lg:mt-1.5 leading-snug hover:underline underline-offset-2">
                       {i.name}
                     </Link>
                   ) : (
@@ -316,7 +316,11 @@ export function MobileToday({ data, firstName }: { data: Data; firstName: string
                   {i.priority === 1 && <span className="ml-1.5"><Tag tone="bad">🔴 High</Tag></span>}
                   {i.priority === 2 && <span className="ml-1.5"><Tag tone="warn">🟡 Normal</Tag></span>}
                   {i.priority === 3 && <span className="ml-1.5 inline-flex items-center rounded-full px-2.5 py-1 lg:py-0.5 text-[13px] lg:text-[12px] font-bold bg-[#C9D0DD] text-[#25314A]">⚪ Low</span>}
-                  <p className="text-[19px] lg:text-[15.5px] font-bold mt-2 lg:mt-1.5 leading-snug">{i.title}</p>
+                  {i.contactId ? (
+                    <Link href={`/contacts/${i.contactId}`} className="block text-[19px] lg:text-[15.5px] font-bold mt-2 lg:mt-1.5 leading-snug hover:underline underline-offset-2">{i.title}</Link>
+                  ) : (
+                    <p className="text-[19px] lg:text-[15.5px] font-bold mt-2 lg:mt-1.5 leading-snug">{i.title}</p>
+                  )}
                   {i.name && (
                     <p className="text-[16px] lg:text-[13.5px] lg:text-2">
                       <Link href={`/contacts/${i.contactId}`} className="underline underline-offset-2">
