@@ -439,7 +439,7 @@ export function SoldMarquee({ items }: { items: Project[] }) {
   return (
     <div className="sm" aria-label="Recently sold">
       <p className="sm-lb">
-        ✓ Recently sold <em>{sold.length}</em>
+        ✓ Recently sold
       </p>
       <div className="sm-vp">
         <div className="sm-tr">
