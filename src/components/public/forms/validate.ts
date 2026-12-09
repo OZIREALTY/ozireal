@@ -57,7 +57,7 @@ export function validateField(f: FormField, value: string | string[] | undefined
     }
 
     case "textarea":
-      if (text.length < 2) return `${f.label} is too short.`;
+      if (text.length < 2 && !/\d/.test(text)) return `${f.label} is too short.`;
       return text.length > MAX.textarea
         ? `Keep ${f.label} under ${MAX.textarea} characters.`
         : null;
@@ -70,7 +70,7 @@ export function validateField(f: FormField, value: string | string[] | undefined
       if (f.id === "postcode") {
         return /^\d{4}$/.test(text) ? null : "Enter a 4-digit postcode.";
       }
-      if (text.length < 2) return `${f.label} is too short.`;
+      if (text.length < 2 && !/\d/.test(text)) return `${f.label} is too short.`;
       return text.length > MAX.text ? `Keep ${f.label} under ${MAX.text} characters.` : null;
     }
   }
