@@ -4065,3 +4065,22 @@
 .site .enq-quote figcaption b { color: #0b1a33; }
 .site .enq-submit:has(.enq-quote) .enq-reassure { flex-basis: 100%; }
 @media (max-width: 600px) { .site .enq-quote blockquote { font-size: 17px; } }
+
+/* Recently sold marquee, New Homes (2026-12-09). */
+.sm{display:flex;align-items:center;background:#1f2a44;color:#fff}
+.sm-lb{flex:none;margin:0;padding:0 14px;font-size:12px;font-weight:600;white-space:nowrap}
+.sm-lb em{font-style:normal;background:#c9a24a;color:#1f2a44;border-radius:9px;padding:1px 7px;margin-left:4px}
+.sm-vp{overflow:hidden;flex:1;-webkit-mask:linear-gradient(90deg,transparent,#000 30px,#000 calc(100% - 30px),transparent);mask:linear-gradient(90deg,transparent,#000 30px,#000 calc(100% - 30px),transparent)}
+.sm-tr{display:flex;gap:10px;width:max-content;padding:8px 0;animation:sm-s 40s linear infinite}
+.sm:hover .sm-tr,.sm:focus-within .sm-tr,.sm-vp:active .sm-tr{animation-play-state:paused}
+@keyframes sm-s{to{transform:translateX(calc(-50% - 5px))}}
+@media (prefers-reduced-motion:reduce){.sm-tr{animation:none}.sm-vp{overflow-x:auto}}
+.sm-chip{display:flex;gap:8px;align-items:center;background:#ffffff14;border-radius:10px;padding:4px 10px 4px 4px;color:#fff;text-decoration:none}
+.sm-chip:hover{background:#ffffff26}
+.sm-th{position:relative;width:44px;height:32px;border-radius:7px;overflow:hidden;flex:none;display:block}
+.sm-th svg,.sm-th img{width:100%;height:100%;object-fit:cover;display:block}
+.sm-th b{position:absolute;left:0;right:0;bottom:0;background:#b3261ee6;font-size:7px;text-align:center;letter-spacing:.08em;text-transform:uppercase;line-height:1.5}
+.sm-tx strong{display:block;font-size:12px;font-weight:600;white-space:nowrap}
+.sm-tx small{font-size:10px;opacity:.7;white-space:nowrap}
+.proj--sold{scroll-margin-top:90px}
+@media (max-width:640px){.sm-lb{padding:0 8px;font-size:11px}.sm-tx small{display:none}}

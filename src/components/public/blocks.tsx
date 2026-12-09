@@ -420,6 +420,37 @@ export function groupProjects(blocks: Block[]): PageItem[] {
   return out;
 }
 
+/** Recently sold strip at the top of New Homes (owner's request, 2026-12-09). CSS-only marquee. */
+export function SoldMarquee({ items }: { items: Project[] }) {
+  const sold = items.filter((p) => p.text.sold);
+  if (!sold.length) return null;
+  const chip = (p: Project, i: number, dup: boolean) => (
+    <a className="sm-chip" href={`#sold-${p.image.id}`} key={`${dup ? "d" : ""}${p.image.id}`} aria-hidden={dup || undefined} tabIndex={dup ? -1 : undefined}>
+      <span className="sm-th">
+        {p.photoUrl ? <Image src={p.photoUrl} alt="" width={88} height={64} /> : <HouseArt kind={p.text.kind} index={i} label="" />}
+        <b>Sold</b>
+      </span>
+      <span className="sm-tx">
+        <strong>{p.text.heading}</strong>
+        {p.text.area && <small>{p.text.area}</small>}
+      </span>
+    </a>
+  );
+  return (
+    <div className="sm" aria-label="Recently sold">
+      <p className="sm-lb">
+        ✓ Recently sold <em>{sold.length}</em>
+      </p>
+      <div className="sm-vp">
+        <div className="sm-tr">
+          {sold.map((p, i) => chip(p, i, false))}
+          {sold.map((p, i) => chip(p, i, true))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export function ProjectGrid({ items }: { items: Project[] }) {
   // A card without its own CTA borrows the run's first one, so every card has a button.
   const fallback = items.find((p) => p.cta)?.cta;
@@ -429,6 +460,7 @@ export function ProjectGrid({ items }: { items: Project[] }) {
             <article
               className={text.sold ? "proj proj--sold" : "proj"}
               key={image.id}
+              id={text.sold ? `sold-${image.id}` : undefined}
               data-proj=""
               data-order={i}
               data-name={text.heading ?? ""}
