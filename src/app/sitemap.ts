@@ -1,4 +1,5 @@
 import type { MetadataRoute } from "next";
+import { hasAdvertisedSale } from "@/server/public/listings";
 import { suburbsWithListings, publicListingSlugs } from "@/server/public/listings";
 import { TOPICS, postHref } from "@/components/public/posts";
 import { publishedPosts } from "@/server/public/posts";
@@ -46,6 +47,7 @@ const PAGES = [
 ];
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  const showSold = await hasAdvertisedSale();
   const base = process.env.NEXT_PUBLIC_SITE_URL ?? "https://www.ozirealty.com.au";
   let suburbs: { slug: string }[] = [];
   try {
@@ -58,7 +60,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const props = await publicListingSlugs().catch(() => []);
   const guides = await indexableSuburbs().catch(() => []);
   return [
-    ...PAGES.map((p) => ({ url: base + p })),
+    ...PAGES.filter((p) => p !== "/sold" || showSold).map((p) => ({ url: base + p })),
     ...custom.map((p) => ({ url: base + p })),
     ...posts.map((p) => ({ url: base + postHref(p), ...(p.date ? { lastModified: p.date } : {}) })),
     ...TOPICS.map((t) => ({ url: `${base}/blog/topic/${t.key}` })),

@@ -299,6 +299,22 @@ export async function publicListingSlugs(): Promise<
 
 /* --------------------------------------------------------------- archive */
 
+/**
+ * The Sold page is parked until a listing advertised on the site has SOLD (owner,
+ * 2026-12-09); a lease alone does not bring it back. New-home projects never count: they
+ * show their SOLD stamp on the New Homes page instead.
+ */
+export async function hasAdvertisedSale(): Promise<boolean> {
+  const rows = await publicQuery((tx) =>
+    tx
+      .select({ id: listings.id })
+      .from(listings)
+      .where(and(ADVERTISED, eq(listings.status, "sold")))
+      .limit(1),
+  ).catch(() => []);
+  return rows.length > 0;
+}
+
 export async function soldAndLeased(limit = 60): Promise<PublicListing[]> {
   return publicQuery((tx) =>
     base(tx)

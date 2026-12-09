@@ -3,6 +3,7 @@ import Image from "next/image";
 import { SiteNav } from "./site-nav";
 import { Facebook, Instagram, Linkedin } from "lucide-react";
 import { AGENCY, EMAILS, SOCIALS } from "./agency";
+import { hasAdvertisedSale } from "@/server/public/listings";
 
 const SOCIAL_ICON = { Instagram, Facebook, LinkedIn: Linkedin } as const;
 
@@ -61,7 +62,8 @@ export function SiteHeader() {
   );
 }
 
-export function SiteFooter() {
+export async function SiteFooter() {
+  const showSold = await hasAdvertisedSale();
   return (
     <footer className="foot">
       <div className="wrap">
@@ -123,7 +125,7 @@ export function SiteFooter() {
               <li><Link href="/contact/book-a-meeting">Free Meeting</Link></li>
               <li><Link href="/blog">Blog</Link></li>
               <li><Link href="/adelaide-property-faq">FAQ</Link></li>
-              <li><Link href="/sold">Recently sold</Link></li>
+              {showSold && <li><Link href="/sold">Recently sold</Link></li>}
               <li><Link href="/adelaide-suburbs">Suburbs</Link></li>
             </ul>
           </div>

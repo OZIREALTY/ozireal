@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import { PageHero, CtaBand } from "@/components/public/page-shell";
 import { ListingCard } from "@/components/public/listing-card";
 import { toCard } from "@/components/public/listing-cards";
-import { soldAndLeased } from "@/server/public/listings";
+import { redirect } from "next/navigation";
+import { hasAdvertisedSale, soldAndLeased } from "@/server/public/listings";
 
 import { Fixed } from "@/components/public/fixed";
 /**
@@ -26,6 +27,8 @@ export const metadata: Metadata = {
 };
 
 export default async function Page() {
+  // Parked until the first advertised sale (temporary redirect, so it comes back by itself).
+  if (!(await hasAdvertisedSale())) redirect("/all-listings");
   const done = (await soldAndLeased(60)).map(toCard);
 
   return (
