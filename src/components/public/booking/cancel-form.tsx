@@ -28,7 +28,7 @@ export function CancelForm({ token, when, topic }: { token: string; when: string
       <div role="status">
         <h1>Meeting cancelled</h1>
         <p>{when} is cancelled, and you&apos;ll both get an email to confirm it.</p>
-        <p><a className="btn" href="/contact#meeting">Book another time</a></p>
+        <p><a className="btn" href="/contact/book-a-meeting">Book another time</a></p>
       </div>
     );
 
@@ -41,7 +41,7 @@ export function CancelForm({ token, when, topic }: { token: string; when: string
       {error && <p role="alert" style={{ color: "#b3261e" }}>{error}</p>}
       <p style={{ display: "flex", gap: 12, flexWrap: "wrap", marginTop: 16 }}>
         <button type="button" className="btn" disabled={busy} onClick={cancel} style={{ background: "#b3261e" }}>{busy ? "Cancelling…" : "Yes, cancel it"}</button>
-        <a href="/contact#meeting">Pick another time instead</a>
+        <a href="/contact/book-a-meeting">Pick another time instead</a>
       </p>
     </div>
   );

@@ -37,6 +37,7 @@ const PAGES = [
   "/sell-my-business-australia",
   "/about-adelaide-land-agent",
   "/contact",
+  "/contact/book-a-meeting",
   "/blog",
   "/adelaide-property-faq",
   "/privacy",

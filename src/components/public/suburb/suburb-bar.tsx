@@ -64,7 +64,7 @@ export function SuburbBar({ me, formKey }: { me: SavedSuburb; formKey: string | 
         <button type="button" onClick={list.length && saved ? () => setOpen(true) : toggle} aria-pressed={saved}>
           {saved ? `♥ Saved ${list.length}` : "♡ Save"}
         </button>
-        <Link href="/contact#meeting">💬 Ask Esi</Link>
+        <Link href="/contact/book-a-meeting">💬 Ask Esi</Link>
         {mode === "value" ? (
           <Link className="sg-bar-main" href={`/free-property-appraisal-sa?suburb=${encodeURIComponent(me.name)}#enquire`}>
             Value my home

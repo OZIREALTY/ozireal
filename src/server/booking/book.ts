@@ -205,7 +205,7 @@ async function cancelWhere(tenantId: string, which: ReturnType<typeof eq>, by: "
   const why = reason.trim() ? `Reason: ${reason.trim()}` : "";
   // The agent's reason stays internal (owner, 2026-12-05): the contact's email never shows it.
   const whyForContact = by === "agent" ? "" : why;
-  const rebook = `${SITE}/contact#meeting`;
+  const rebook = `${SITE}/contact/book-a-meeting`;
   await sendPlain(
     b.email,
     `Cancelled: your consultation, ${when}`,

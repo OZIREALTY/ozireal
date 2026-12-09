@@ -20,7 +20,7 @@ export default async function CancelPage({ searchParams }: { searchParams: Promi
           <>
             <h1>Already cancelled</h1>
             <p>The meeting on {b.when} is cancelled.</p>
-            <p><a className="btn" href="/contact#meeting">Book another time</a></p>
+            <p><a className="btn" href="/contact/book-a-meeting">Book another time</a></p>
           </>
         ) : b.past ? (
           <>

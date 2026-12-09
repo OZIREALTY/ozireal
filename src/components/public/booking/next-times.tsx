@@ -34,7 +34,7 @@ export function NextTimes({ formKey }: { formKey: string }) {
       <p className="ctx-h">Next free times</p>
       <div className="ctx-slots">
         {slots.map((s) => (
-          <a key={s} href={`/contact?slot=${encodeURIComponent(s)}#meeting`}>
+          <a key={s} href={`/contact/book-a-meeting?slot=${encodeURIComponent(s)}`}>
             {day(s)}
             <small>{time(s)}</small>
           </a>

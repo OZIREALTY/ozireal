@@ -85,7 +85,7 @@ const OFFERS = [
       "Identify ways to maximise your return",
     ],
     cta: "Book a free consultation",
-    href: "/contact#meeting",
+    href: "/contact/book-a-meeting",
     image: "photo-1570129477492-45c003edd2be",
     alt: "Sandstone villa with a return verandah",
     feat: false,
@@ -514,7 +514,7 @@ export default async function HomePage() {
             </div>
 
             <div className="wy-act">
-              <Link className="btn" href="/contact#meeting">
+              <Link className="btn" href="/contact/book-a-meeting">
                 Book a free consultation &rarr;
               </Link>
               <a className="wy-call" href={AGENCY.mobileHref}>
@@ -701,7 +701,7 @@ export default async function HomePage() {
                 market.
               </p>
             </div>
-            <PrincipalCard cta={{ label: "Book a free consultation", href: "/contact#meeting" }}>
+            <PrincipalCard cta={{ label: "Book a free consultation", href: "/contact/book-a-meeting" }}>
               <p>
                 Whether you are planning to sell, invest, or need professional property
                 management, this one-on-one session gives you practical insight into your

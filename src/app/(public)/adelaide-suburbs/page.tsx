@@ -60,7 +60,7 @@ export default async function Page() {
         </div>
       </section>
 
-      <CtaBand heading="Not sure which suburb?" headingEm="Ask Esi." label="Book a free consultation" href="/contact#meeting" />
+      <CtaBand heading="Not sure which suburb?" headingEm="Ask Esi." label="Book a free consultation" href="/contact/book-a-meeting" />
     </>
   );
 }

@@ -67,7 +67,7 @@ export default function Page() {
       />
 
       <Fixed id="closing-cta">
-        <CtaBand heading="Still have a" headingEm="question?" label="Book a free consultation" href="/contact#meeting" />
+        <CtaBand heading="Still have a" headingEm="question?" label="Book a free consultation" href="/contact/book-a-meeting" />
       </Fixed>
     </>
   );

@@ -300,7 +300,7 @@ export function Quiz<S extends QuizSuburb>({ items, onClose, save, isSaved, onMa
             </div>
           ))}
           {results.length > 0 && (() => {
-            const c = cta?.(results) ?? { label: `Talk these ${results.length} through with Esi`, sub: "Free chat · pick a time that suits you", href: "/contact#meeting" };
+            const c = cta?.(results) ?? { label: `Talk these ${results.length} through with Esi`, sub: "Free chat · pick a time that suits you", href: "/contact/book-a-meeting" };
             return <a href={c.href} className="ex-send">{c.label}<small>{c.sub}</small></a>;
           })()}
           <button type="button" className="ex-back" onClick={() => setA({})}>Start again</button>

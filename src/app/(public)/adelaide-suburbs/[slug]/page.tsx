@@ -121,7 +121,7 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
         <p className="sg-foot">General information from the government sources named under each section, not advice. Prepared by {AGENCY.name}, {AGENCY.licence}.</p>
       </main>
 
-      <CtaBand heading={`Thinking about ${name}?`} headingEm="Talk it through." label="Book a free consultation" href="/contact#meeting" />
+      <CtaBand heading={`Thinking about ${name}?`} headingEm="Talk it through." label="Book a free consultation" href="/contact/book-a-meeting" />
 
       <SuburbBar me={{ slug: p.slug, name, median: priceOk ? d.price!.median : null, gpoKm: d.gpoKm, school: d.schools[0]?.name ?? null }} formKey={formKey} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />

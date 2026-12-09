@@ -170,7 +170,7 @@ function Reviews({ b }: { b: Extract<Block, { type: "cards" }> }) {
           ))}
         </div>
         <div className="rv-cta">
-          <SmartLink className="btn" href="/contact#meeting">
+          <SmartLink className="btn" href="/contact/book-a-meeting">
             Book a free consultation &rarr;
           </SmartLink>
         </div>
