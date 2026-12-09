@@ -50,13 +50,8 @@ export default async function SeoPage({ searchParams }: { searchParams: Promise<
         subtitle="How ozirealty.com.au does in Google, who actually visits, and the blog posts that grow it."
         /* No "Run a crawl" button. The crawler is Phase 5 and does not exist, and a
            button that starts nothing is worse than none — it makes an empty findings
-           list look like a clean site rather than a tool that never ran. */
-        actions={
-          <span className="text-3 text-[12px] inline-flex items-center gap-1.5">
-            <Ban size={12} />
-            Crawling is not built yet — these findings were loaded by hand
-          </span>
-        }
+           list look like a clean site rather than a tool that never ran. The "not built"
+           note was removed at the owner's request (2026-12-09). */
       />
       <SeoTabs />
 
