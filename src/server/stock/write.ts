@@ -155,10 +155,7 @@ export async function insertProperty(input: z.infer<typeof propertyInput>, ctx: 
       .returning({ id: properties.id });
 
     // A new property is matched against every possible lead straight away.
-    ctx.afterCommit(async () => {
-      await enqueue("MatchProperty", { tenantId: ctx.tenantId, entityId: created.id });
-      await enqueue("AudienceForProperty", { tenantId: ctx.tenantId, entityId: created.id });
-    });
+    ctx.afterCommit(() => enqueue("MatchProperty", { tenantId: ctx.tenantId, entityId: created.id }));
 
     await ctx.audit({
       kind: "edit",

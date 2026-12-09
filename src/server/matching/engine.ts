@@ -41,21 +41,6 @@ import { hasPgvector } from "@/server/ai/embed";
  */
 
 const STAGE2_LIMIT = 20;
-/** Matches below this are not kept (owner, 2026-12-08): the board counts real ones only. */
-const MIN_KEEP = 0.5;
-/**
- * A preference row with something real in it. Imported placeholders ("Looking in: HOME")
- * left many rows empty, and an empty row passes every filter, so it matched everything.
- */
-const hasCriteria = sql`(
-  ${contactPreferences.priceMax} is not null or ${contactPreferences.priceMin} is not null
-  or ${contactPreferences.rentPwMax} is not null or ${contactPreferences.bedsMin} is not null
-  or coalesce(cardinality(${contactPreferences.propertyTypes}), 0) > 0
-  or coalesce(cardinality(${contactPreferences.postcodes}), 0) > 0
-  or exists (select 1 from contact_preference_suburbs s where s.preference_id = ${contactPreferences.id})
-  or (${contactPreferences.softRequirements} is not null
-      and ${contactPreferences.softRequirements} !~* '^[[:space:]]*looking in:[[:space:]]*(home|south australia|adelaide|sa)?[[:space:]]*[.]?[[:space:]]*$')
-)`;
 const STAGE1_LIMIT = 200;
 
 /** Parameterised id list for a raw `in (...)`. */
@@ -257,7 +242,6 @@ export async function matchContactsForProperty(
           isNull(contacts.tombstonedAt),
           isNull(contacts.mergedIntoId),
           eq(contacts.doNotContact, false),
-          hasCriteria,
           money,
           sql`(${contactPreferences.bedsMin} is null or ${p.beds ?? null}::int is null or ${contactPreferences.bedsMin} <= ${p.beds ?? null}::int)`,
           // Type: the shared enum. An EMPTY array means "no preference", as null does.
@@ -496,7 +480,7 @@ export async function matchPropertiesForContact(
       .from(contacts)
       .innerJoin(contactPreferences, eq(contactPreferences.contactId, contacts.id))
       .leftJoin(contactIntent, eq(contactIntent.contactId, contacts.id))
-      .where(and(eq(contacts.id, contactId), hasCriteria))
+      .where(eq(contacts.id, contactId))
       .limit(1);
     // doNotContact is excluded in both directions, so one person is matchable
     // from both sides or neither.
@@ -686,7 +670,6 @@ async function writeMatches(
     generationId: string;
   }[],
 ) {
-  rows = rows.filter((r) => r.score >= MIN_KEEP);
   if (rows.length === 0) return;
   await withTenant(tenantId, async (tx) => {
     for (const r of rows) {
@@ -704,13 +687,12 @@ async function writeMatches(
         })
         .onConflictDoUpdate({
           target: [matches.propertyId, matches.contactId],
-          // The stronger read wins: an AI audience pick is not overwritten by a weaker one.
           set: {
             listingId: r.listingId,
-            score: sql`greatest(${matches.score}, excluded.score)`,
-            reason: sql`case when excluded.score >= ${matches.score} then excluded.reason else ${matches.reason} end`,
+            score: r.score,
+            reason: r.reason,
             stage: "ranked",
-            aiGenerationId: sql`case when excluded.score >= ${matches.score} then excluded.ai_generation_id else ${matches.aiGenerationId} end`,
+            aiGenerationId: r.generationId,
             generatedAt: new Date(),
           },
         });

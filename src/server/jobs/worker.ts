@@ -101,8 +101,6 @@ const handlers: Record<JobName, Handler> = {
       tx.select({ propertyId: listings.propertyId }).from(listings).where(eq(listings.id, job.data.entityId)).limit(1),
     );
     if (l) await enqueue("MatchProperty", { tenantId: job.data.tenantId, entityId: l.propertyId });
-    // Fresh copy on a listing: the AI reads every client against it (owner, 2026-12-08).
-    if (l) await enqueue("AudienceForProperty", { tenantId: job.data.tenantId, entityId: l.propertyId });
     return result;
   },
   async EmbedContactPreferences(job) {
@@ -145,14 +143,6 @@ const handlers: Record<JobName, Handler> = {
     }
     return out;
   },
-  async AudienceForProperty(job) {
-    const { startAudienceRun } = await import("@/server/audience/auto");
-    return startAudienceRun(job.data.tenantId, job.data.entityId);
-  },
-  async AudienceSweep() {
-    const { audienceSweep } = await import("@/server/audience/auto");
-    return audienceSweep();
-  },
   async RefreshSuburbPrices() {
     const { refreshValuerGeneral } = await import("@/server/suburbs/vg-refresh");
     return refreshValuerGeneral();
@@ -190,12 +180,6 @@ export function startWorker() {
         "GmailContactsCheck",
         { pattern: "0 0 7 * * 1", tz: "Australia/Adelaide" },
         { name: "GmailContactsCheck", data: { tenantId: "all", entityId: "auto" } },
-      );
-      // Every 14 days: the AI re-reads every client against every live listing (owner, 2026-12-08).
-      await getQueue().upsertJobScheduler(
-        "AudienceSweep",
-        { every: 14 * 24 * 3600_000 },
-        { name: "AudienceSweep", data: { tenantId: "all", entityId: "all" } },
       );
       // Mondays 5 am: pick up a new Valuer-General quarter if one has been published.
       await getQueue().upsertJobScheduler(
