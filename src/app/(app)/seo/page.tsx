@@ -13,6 +13,8 @@ import {
 import { getSearchOverview, getSeoIssues } from "@/server/queries";
 import { SearchDashboard } from "@/components/seo/search-dashboard";
 import { SeoTabs } from "@/components/seo/seo-tabs";
+import { TrafficOverview } from "@/components/seo/traffic-overview";
+import { getGa4Overview } from "@/server/seo/ga4";
 import { SeoIssueButtons } from "@/components/forms/ops-forms";
 
 const sev = {
@@ -33,8 +35,10 @@ const sev = {
   },
 };
 
-export default async function SeoPage() {
-  const [seoIssues, search] = await Promise.all([getSeoIssues(), getSearchOverview()]);
+export default async function SeoPage({ searchParams }: { searchParams: Promise<{ range?: string }> }) {
+  const r = Number((await searchParams).range);
+  const days = [7, 28, 90].includes(r) ? r : 28;
+  const [seoIssues, search, traffic] = await Promise.all([getSeoIssues(), getSearchOverview(), getGa4Overview(days)]);
   const critical = seoIssues.filter((i) => i.severity === "critical").length;
   const affected = seoIssues.reduce((s, i) => s + (i.affected ?? 0), 0);
 
@@ -43,7 +47,7 @@ export default async function SeoPage() {
       <InsightsTabs />
       <PageHeader
         title="SEO"
-        subtitle="How ozirealty.com.au does in Google, and the blog posts that grow it."
+        subtitle="How ozirealty.com.au does in Google, who actually visits, and the blog posts that grow it."
         /* No "Run a crawl" button. The crawler is Phase 5 and does not exist, and a
            button that starts nothing is worse than none — it makes an empty findings
            list look like a clean site rather than a tool that never ran. */
@@ -55,6 +59,8 @@ export default async function SeoPage() {
         }
       />
       <SeoTabs />
+
+      <TrafficOverview data={traffic} days={days} />
 
       <SearchDashboard data={search} />
 
