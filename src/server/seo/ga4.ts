@@ -41,7 +41,7 @@ function google() {
   return c;
 }
 
-type Report = { rows?: { dimensionValues: { value: string }[]; metricValues: { value: string }[] }[] };
+type Report = { rows?: { dimensionValues?: { value: string }[]; metricValues?: { value: string }[] }[] };
 
 async function report(body: Record<string, unknown>) {
   const r = await google().request<Report>({
@@ -49,7 +49,8 @@ async function report(body: Record<string, unknown>) {
     method: "POST",
     data: body,
   });
-  return (r.data.rows ?? []).map((x) => ({ d: x.dimensionValues.map((v) => v.value), m: x.metricValues.map((v) => Number(v.value)) }));
+  // A report with no dimensions (the totals) comes back without dimensionValues.
+  return (r.data.rows ?? []).map((x) => ({ d: (x.dimensionValues ?? []).map((v) => v.value), m: (x.metricValues ?? []).map((v) => Number(v.value)) }));
 }
 
 const home = { filter: { fieldName: "country", stringFilter: { value: HOME_COUNTRY } } };
