@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { Ga4Overview } from "@/server/seo/ga4";
+import { Hint, METRIC_HINTS, TrafficChart } from "./traffic-chart";
 
 /**
  * Real visitors (GA4) beside Google search (Search Console) on the SEO page (owner,
@@ -35,27 +36,6 @@ function Change({ now, before, points }: { now: number; before: number; points?:
   return <span className={`text-[12px] font-bold ${up ? "text-[#1d7a46]" : "text-[#b02f2f]"}`}>{up ? "▲" : "▼"} {text.replace("-", "")}</span>;
 }
 
-function Chart({ daily }: { daily: Ga4Overview["daily"] }) {
-  if (daily.length < 2) return <p className="text-3 text-[13px]">Not enough days yet.</p>;
-  const W = 300, H = 70;
-  const mu = Math.max(1, ...daily.map((d) => d.users));
-  const mi = Math.max(1, ...daily.map((d) => d.impressions));
-  const line = (v: (d: Ga4Overview["daily"][number]) => number, max: number) =>
-    daily.map((d, i) => `${((i / (daily.length - 1)) * W).toFixed(1)},${(H - 4 - (v(d) / max) * (H - 10)).toFixed(1)}`).join(" ");
-  return (
-    <>
-      <svg viewBox={`0 0 ${W} ${H}`} width="100%" height="90" preserveAspectRatio="none" aria-label="Visitors and Google impressions by day">
-        <polyline fill="none" stroke="#D84315" strokeWidth="1.8" strokeDasharray="4 3" points={line((d) => d.impressions, mi)} vectorEffect="non-scaling-stroke" />
-        <polyline fill="none" stroke="#0033cc" strokeWidth="2.5" points={line((d) => d.users, mu)} vectorEffect="non-scaling-stroke" />
-      </svg>
-      <div className="flex gap-4 text-[11.5px] text-2 mt-1">
-        <span><b className="text-[#0033cc]">━</b> Real visitors (peak {mu})</span>
-        <span><b className="text-[#D84315]">┅</b> Google impressions (peak {n(mi)})</span>
-      </div>
-    </>
-  );
-}
-
 export function TrafficOverview({ data, days }: { data: Ga4Overview | null; days: number }) {
   const box = "rounded-xl border surface-1 bg-white dark:bg-transparent p-3.5";
   return (
@@ -79,24 +59,24 @@ export function TrafficOverview({ data, days }: { data: Ga4Overview | null; days
         <>
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 mb-3">
             <div className={box}>
-              <div className="text-3 text-[11px] uppercase tracking-[0.05em] font-bold">Real visitors</div>
+              <div className="text-3 text-[11px] uppercase tracking-[0.05em] font-bold">Real visitors<Hint text={METRIC_HINTS.users} /></div>
               <div className="text-[24px] font-bold tabular">{n(data.real.users)}</div>
               <Change now={data.real.users} before={data.real.prevUsers} />
               <div className="text-3 text-[11.5px]">Australia, bots removed</div>
             </div>
             <div className={box}>
-              <div className="text-3 text-[11px] uppercase tracking-[0.05em] font-bold">Engaged</div>
+              <div className="text-3 text-[11px] uppercase tracking-[0.05em] font-bold">Engaged<Hint text="Share of visits where people stayed 10+ seconds, opened a second page, or clicked something." /></div>
               <div className="text-[24px] font-bold tabular">{pct(data.real.engaged)}</div>
               <Change now={data.real.engaged} before={data.real.prevEngaged} points />
               <div className="text-3 text-[11.5px]">stayed 10s+ or clicked</div>
             </div>
             <div className={box}>
-              <div className="text-3 text-[11px] uppercase tracking-[0.05em] font-bold">Google clicks</div>
+              <div className="text-3 text-[11px] uppercase tracking-[0.05em] font-bold">Google clicks<Hint text={METRIC_HINTS.clicks} /></div>
               <div className="text-[24px] font-bold tabular">{n(data.google.clicks)}</div>
               <div className="text-3 text-[11.5px]">impressions {n(data.google.impressions)}</div>
             </div>
             <div className={box}>
-              <div className="text-3 text-[11px] uppercase tracking-[0.05em] font-bold">Avg Google position</div>
+              <div className="text-3 text-[11px] uppercase tracking-[0.05em] font-bold">Avg Google position<Hint text="Your average place in Google results: 1-10 is page one. Lower is better." /></div>
               <div className="text-[24px] font-bold tabular">{data.google.position ? data.google.position.toFixed(0) : "—"}</div>
               <div className="text-3 text-[11.5px]">{data.google.position ? `page ${Math.ceil(data.google.position / 10)} · goal: top 10` : "no data yet"}</div>
             </div>
@@ -112,11 +92,11 @@ export function TrafficOverview({ data, days }: { data: Ga4Overview | null; days
             </p>
           )}
 
+          <div className={`${box} mb-3`}>
+            <TrafficChart daily={data.daily} />
+          </div>
+
           <div className="grid lg:grid-cols-[1.2fr_1fr] gap-3 mb-3">
-            <div className={box}>
-              <p className="font-bold text-[14px] mb-2">Visitors and Google, day by day</p>
-              <Chart daily={data.daily} />
-            </div>
             <div className={box}>
               <p className="font-bold text-[14px] mb-2">Where Australians come from</p>
               {data.channels.map((c) => {

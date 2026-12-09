@@ -60,7 +60,8 @@ export type Ga4Overview = {
   days: number;
   real: { users: number; prevUsers: number; engaged: number; prevEngaged: number };
   bots: { users: number; countries: string[] };
-  daily: { day: string; users: number; impressions: number }[];
+  /** Two years of days. Google figures are null for days it has not reported yet. */
+  daily: { day: string; users: number; engaged: number; impressions: number | null; clicks: number | null }[];
   channels: { name: string; users: number; engaged: number }[];
   pages: { path: string; users: number; engaged: number; position: number | null; impressions: number; clicks: number }[];
   google: { clicks: number; impressions: number; position: number | null };
@@ -76,7 +77,8 @@ async function fetchGa(days: number) {
     report({ dateRanges: [range(days)], metrics, dimensionFilter: home }),
     report({ dateRanges: [range(days, days)], metrics, dimensionFilter: home }),
     report({ dateRanges: [range(days)], dimensions: [{ name: "country" }], metrics, limit: 50 }),
-    report({ dateRanges: [range(days)], dimensions: [{ name: "date" }], metrics: [{ name: "activeUsers" }], dimensionFilter: home, orderBys: [{ dimension: { dimensionName: "date" } }], limit: 400 }),
+    // Two years of days, so the chart can pick any period and compare with the one before.
+    report({ dateRanges: [{ startDate: "730daysAgo", endDate: "today" }], dimensions: [{ name: "date" }], metrics, dimensionFilter: home, orderBys: [{ dimension: { dimensionName: "date" } }], limit: 800 }),
     report({ dateRanges: [range(days)], dimensions: [{ name: "sessionDefaultChannelGroup" }], metrics, dimensionFilter: home, orderBys: [{ metric: { metricName: "activeUsers" }, desc: true }], limit: 8 }),
     report({ dateRanges: [range(days)], dimensions: [{ name: "pagePath" }], metrics, dimensionFilter: home, orderBys: [{ metric: { metricName: "activeUsers" }, desc: true }], limit: 10 }),
   ]);
@@ -92,9 +94,9 @@ async function load(days: number, raw: Raw): Promise<Ga4Overview> {
 
   // Google Search Console for the same window, from the daily sync.
   const gsc = await query(async (tx) => {
-    const byDay = await tx.execute<{ day: string; impressions: number }>(sql`
-      select day::text as day, sum(impressions)::int as impressions from seo_search_daily
-      where day > current_date - ${days}::int group by 1 order by 1`);
+    const byDay = await tx.execute<{ day: string; impressions: number; clicks: number }>(sql`
+      select day::text as day, sum(impressions)::int as impressions, sum(clicks)::int as clicks from seo_search_daily
+      where day > current_date - 730 group by 1 order by 1`);
     const [tot] = await tx.execute<{ clicks: number; impressions: number; pos: number | null }>(sql`
       select coalesce(sum(clicks),0)::int as clicks, coalesce(sum(impressions),0)::int as impressions,
              sum(position*impressions)/nullif(sum(impressions),0) as pos
@@ -107,7 +109,9 @@ async function load(days: number, raw: Raw): Promise<Ga4Overview> {
     return { byDay: [...byDay], tot, byPage: [...byPage] };
   });
   const gPage = new Map(gsc.byPage.map((p) => [p.path.replace(/\/$/, "") || "/", p]));
-  const gDay = new Map(gsc.byDay.map((d) => [d.day, d.impressions]));
+  const gDay = new Map(gsc.byDay.map((d) => [d.day, d]));
+  // Google reports 2-3 days late: days after its last one are "not reported yet", not zero.
+  const gLast = gsc.byDay.length ? gsc.byDay[gsc.byDay.length - 1].day : "";
 
   const out: Ga4Overview = {
     days,
@@ -115,7 +119,9 @@ async function load(days: number, raw: Raw): Promise<Ga4Overview> {
     bots,
     daily: daily.map((r) => {
       const day = `${r.d[0].slice(0, 4)}-${r.d[0].slice(4, 6)}-${r.d[0].slice(6, 8)}`;
-      return { day, users: r.m[0], impressions: gDay.get(day) ?? 0 };
+      const g = gDay.get(day);
+      const late = day > gLast;
+      return { day, users: r.m[0], engaged: Math.round(r.m[0] * (r.m[1] ?? 0)), impressions: late ? null : (g?.impressions ?? 0), clicks: late ? null : (g?.clicks ?? 0) };
     }),
     channels: channels.map((r) => ({ name: r.d[0], users: r.m[0], engaged: r.m[1] })),
     pages: pages.map((r) => {
