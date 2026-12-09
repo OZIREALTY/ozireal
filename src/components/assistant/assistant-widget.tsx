@@ -696,7 +696,8 @@ export function AssistantWidget() {
                 }
               }}
               onKeyDown={(e) => {
-                if (e.key === "Enter" && !e.shiftKey) {
+                // Enter is a new line (owner, 2026-12-09). Ctrl/Cmd+Enter or the button sends.
+                if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
                   e.preventDefault();
                   send(draft);
                 }

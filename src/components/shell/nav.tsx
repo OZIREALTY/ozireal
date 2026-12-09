@@ -594,6 +594,21 @@ export function ConsoleShell({
   const [menuOpen, setMenuOpen] = React.useState(false);
   const pathname = usePathname();
 
+  // Enter never sends or submits (owner, 2026-12-09): in a one-line box inside a form it
+  // does nothing, so a form only goes when its button is pressed. Text areas keep Enter as
+  // a new line, and search boxes still use Enter to pick a result (their own handlers).
+  React.useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Enter" || e.ctrlKey || e.metaKey) return;
+      const t = e.target as HTMLElement | null;
+      if (!(t instanceof HTMLInputElement) || !t.form) return;
+      if (["checkbox", "radio", "submit", "button", "file"].includes(t.type)) return;
+      e.preventDefault();
+    };
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
+  }, []);
+
   // Navigating from inside the drawer should leave it closed on the new page.
   React.useEffect(() => setMenuOpen(false), [pathname]);
 
