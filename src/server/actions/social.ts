@@ -1,0 +1,181 @@
+"use server";
+
+import { z } from "zod";
+import { revalidatePath } from "next/cache";
+import { and, eq } from "drizzle-orm";
+import { randomUUID } from "crypto";
+import { defineAction, ActionError } from "./action";
+import { listings, properties, socialPosts, suburbs } from "@/db/schema";
+import { runTask } from "@/server/ai/run-task";
+import { loadPrompt } from "@/server/ai/prompts";
+
+/**
+ * Social Media hub (owner, 2026-12-10). One idea in Esi's words becomes one version per
+ * network, each written to fit that network. Everything lands as a draft: rule 1 (§3) —
+ * a human approves before anything posts, and there is no posting path in this file.
+ * Approving only marks a version ready; publishing waits for a connected network.
+ */
+
+const NETWORKS = ["instagram", "facebook", "linkedin", "google_business"] as const;
+const STYLES = ["auto", "big_number", "poll", "celebration", "notebook", "suburb"] as const;
+const TONES = ["friendly", "professional", "fun", "urgent"] as const;
+
+const outSchema = z.object({
+  style: z.string().max(40),
+  posts: z
+    .array(
+      z.object({
+        network: z.enum(NETWORKS),
+        headline: z.string().max(120),
+        body: z.string().min(1).max(3000),
+        imageIdea: z.string().max(400),
+      }),
+    )
+    .min(1)
+    .max(4),
+});
+
+export const createSocialIdea = defineAction({
+  input: z.object({
+    idea: z.string().trim().min(5, "Write the idea in a sentence or two.").max(2000),
+    networks: z.array(z.enum(NETWORKS)).min(1, "Pick at least one network."),
+    style: z.enum(STYLES).default("auto"),
+    tone: z.enum(TONES).default("friendly"),
+    listingId: z.string().uuid().optional(),
+  }),
+  async handler(input, ctx) {
+    let property: Record<string, unknown> | null = null;
+    if (input.listingId) {
+      const [p] = await ctx.tx
+        .select({
+          suburb: suburbs.name,
+          projectName: listings.projectName,
+          priceDisplay: listings.priceDisplay,
+          listingType: listings.listingType,
+          status: listings.status,
+          headline: listings.publicHeadline,
+          copy: listings.publicCopy,
+          beds: properties.beds,
+          baths: properties.baths,
+          parking: properties.parking,
+          floorM2: properties.floorAreaSqm,
+          landM2: properties.landAreaSqm,
+          type: properties.propertyType,
+          slug: listings.slug,
+          section: listings.websiteSection,
+        })
+        .from(listings)
+        .innerJoin(properties, eq(properties.id, listings.propertyId))
+        .leftJoin(suburbs, eq(suburbs.id, properties.suburbId))
+        .where(eq(listings.id, input.listingId))
+        .limit(1);
+      if (!p) throw new ActionError("That property is no longer in your stock.");
+      // No street address goes to the writer: posts name the suburb only.
+      property = { ...p, copy: p.copy?.slice(0, 1500) ?? null };
+    }
+
+    const prompt = loadPrompt("social-post.v1");
+    const { data } = await runTask(outSchema, {
+      task: "social-post-draft",
+      model: "sonnet",
+      output: "structured",
+      system: [{ text: prompt.text, cache: true }],
+      messages: [
+        {
+          role: "user",
+          content: JSON.stringify({
+            idea: input.idea,
+            networks: input.networks,
+            tone: input.tone,
+            style: input.style,
+            property,
+            today: new Date().toISOString().slice(0, 10),
+          }),
+        },
+      ],
+      maxTokens: 6000,
+      effort: "low",
+      tenantId: ctx.tenantId,
+      ...(input.listingId ? { entity: { type: "listing", id: input.listingId } } : {}),
+      promptVersion: prompt.version,
+    });
+
+    const groupId = randomUUID();
+    const wanted = new Set(input.networks);
+    const rows = data.posts.filter((p) => wanted.has(p.network));
+    if (!rows.length) throw new ActionError("The AI did not return any posts. Try again.");
+    await ctx.tx.insert(socialPosts).values(
+      rows.map((p) => ({
+        tenantId: ctx.tenantId,
+        network: p.network,
+        status: "draft" as const,
+        body: p.body,
+        headline: p.headline,
+        imageIdea: p.imageIdea,
+        listingId: input.listingId ?? null,
+        groupId,
+        idea: input.idea,
+        style: data.style,
+        tone: input.tone,
+      })),
+    );
+    await ctx.audit({
+      kind: "edit",
+      action: "Drafted social posts",
+      target: input.idea.slice(0, 80),
+      entityType: "social_post",
+      entityId: groupId,
+    });
+    revalidatePath("/content");
+    return { groupId, count: rows.length };
+  },
+});
+
+export const editSocialVersion = defineAction({
+  input: z.object({
+    id: z.string().uuid(),
+    headline: z.string().trim().max(120),
+    body: z.string().trim().min(1, "The post needs some text.").max(3000),
+  }),
+  async handler(input, ctx) {
+    const [r] = await ctx.tx
+      .update(socialPosts)
+      .set({ headline: input.headline, body: input.body })
+      .where(and(eq(socialPosts.id, input.id), eq(socialPosts.status, "draft")))
+      .returning({ id: socialPosts.id });
+    if (!r) throw new ActionError("That post has already moved on and can't be edited.");
+    revalidatePath("/content");
+    return { ok: true };
+  },
+});
+
+/** Approve (ready to post when a network is connected), or skip, a whole idea. */
+export const decideSocialGroup = defineAction({
+  input: z.object({
+    groupId: z.string().uuid(),
+    decision: z.enum(["approve", "skip", "unapprove"]),
+    scheduledFor: z.string().datetime().optional(),
+  }),
+  async handler(input, ctx) {
+    const where = and(eq(socialPosts.groupId, input.groupId), eq(socialPosts.status, "draft"));
+    if (input.decision === "skip") {
+      await ctx.tx.update(socialPosts).set({ status: "archived" }).where(where);
+    } else if (input.decision === "approve") {
+      await ctx.tx
+        .update(socialPosts)
+        .set({ approvedAt: new Date(), scheduledFor: input.scheduledFor ? new Date(input.scheduledFor) : null })
+        .where(where);
+    } else {
+      await ctx.tx.update(socialPosts).set({ approvedAt: null, scheduledFor: null }).where(where);
+    }
+    await ctx.audit({
+      kind: "edit",
+      action: input.decision === "approve" ? "Approved social posts" : input.decision === "skip" ? "Skipped social posts" : "Took back approval of social posts",
+      target: input.groupId,
+      entityType: "social_post",
+      entityId: input.groupId,
+    });
+    revalidatePath("/content");
+    return { ok: true };
+  },
+});

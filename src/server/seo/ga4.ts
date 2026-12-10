@@ -160,3 +160,39 @@ export async function getGa4Overview(days: number): Promise<Ga4Overview | null> 
     return null;
   }
 }
+
+/**
+ * Visitors who came from social networks (Social Media page, 2026-12-10), Australia only,
+ * grouped by network. Read from GA4's session source; cached an hour.
+ */
+export type SocialVisits = { network: "facebook" | "instagram" | "linkedin" | "google_business" | "other"; users: number; prevUsers: number }[];
+export async function getSocialVisits(days = 30): Promise<SocialVisits | null> {
+  const pick = (s: string): SocialVisits[number]["network"] | null =>
+    /facebook|fb\.|^m\.facebook|^l\.facebook/i.test(s) ? "facebook"
+    : /instagram|^ig$/i.test(s) ? "instagram"
+    : /linkedin|lnkd/i.test(s) ? "linkedin"
+    : /business\.google|gbp|google_business|maps\.google/i.test(s) ? "google_business"
+    : null;
+  try {
+    const run = () =>
+      Promise.all([
+        report({ dateRanges: [range(days)], dimensions: [{ name: "sessionSource" }], metrics: [{ name: "activeUsers" }], dimensionFilter: home, limit: 200 }),
+        report({ dateRanges: [range(days, days)], dimensions: [{ name: "sessionSource" }], metrics: [{ name: "activeUsers" }], dimensionFilter: home, limit: 200 }),
+      ]);
+    const [cur, prev] = await unstable_cache(run, ["ga4-social", String(days)], { revalidate: 3600 })();
+    const out = new Map<string, { users: number; prevUsers: number }>();
+    for (const [rows, k] of [[cur, "users"], [prev, "prevUsers"]] as const) {
+      for (const r of rows) {
+        const n = pick(r.d[0] ?? "");
+        if (!n) continue;
+        const o = out.get(n) ?? { users: 0, prevUsers: 0 };
+        o[k] += r.m[0] ?? 0;
+        out.set(n, o);
+      }
+    }
+    return (["facebook", "instagram", "linkedin", "google_business"] as const).map((network) => ({ network, ...(out.get(network) ?? { users: 0, prevUsers: 0 }) }));
+  } catch (e) {
+    console.error("[ga4-social]", e instanceof Error ? e.message : e);
+    return null;
+  }
+}

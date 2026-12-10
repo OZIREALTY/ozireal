@@ -204,6 +204,7 @@ export const socialNetwork = pgEnum("social_network", [
   "instagram",
   "facebook",
   "linkedin",
+  "google_business",
 ]);
 
 export const socialPosts = pgTable(
@@ -220,6 +221,16 @@ export const socialPosts = pgTable(
       onDelete: "set null",
     }),
     engagement: integer("engagement").notNull().default(0),
+    /** One idea → one version per network, sharing a group (0045). */
+    groupId: uuid("group_id"),
+    idea: text("idea"),
+    headline: text("headline"),
+    style: text("style"),
+    tone: text("tone"),
+    /** What the picture should show; images come later (template + AI image). */
+    imageIdea: text("image_idea"),
+    scheduledFor: timestamp("scheduled_for", { withTimezone: true }),
+    approvedAt: timestamp("approved_at", { withTimezone: true }),
     publishedAt: timestamp("published_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },

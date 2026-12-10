@@ -241,7 +241,26 @@ async function ConnectionsTab({ tenantId }: { tenantId: string }) {
           {st.searchConsoleLast ? <Ok>✓ Connected</Ok> : <Warn>No data yet</Warn>}
           {st.searchConsoleLast && <span className="text-2 text-[13px]">data to {day(st.searchConsoleLast)}</span>}
         </Row>
+        <Row label="Google Analytics (GA4)" action={<Link href="/seo" className={linkBtn}>Open SEO</Link>}>
+          <Ok>✓ Connected</Ok>
+          <span className="text-2 text-[13px]">read-only, property 488352543</span>
+        </Row>
         <Row label="Pixabay (free photos)">{process.env.PIXABAY_API_KEY ? <Ok>✓ Connected</Ok> : <Warn>Not set up</Warn>}</Row>
+      </Panel>
+      {/* Social networks (owner, 2026-12-10): each shows here once connected; posting
+          from the Social Media page needs the network connected AND a human approval. */}
+      <Panel title="📣 Social networks" desc="Where approved posts from the Social Media page go. Each needs you to sign in once.">
+        {[
+          ["Facebook Page", "Needs a Meta app (covers Instagram too)"],
+          ["Instagram", "Business account linked to the Facebook Page"],
+          ["LinkedIn", "Your profile now; company page after LinkedIn approves"],
+          ["Google Business Profile", "Needs Google to approve API access"],
+        ].map(([label, note]) => (
+          <Row key={label} label={label} action={<Link href="/content" className={linkBtn}>Social Media</Link>}>
+            <Warn>Not connected yet</Warn>
+            <span className="text-2 text-[13px]">{note}</span>
+          </Row>
+        ))}
       </Panel>
       <Panel title="🔑 Keys and passwords" desc="Stored encrypted. Only the last 4 characters are ever shown, so you can tell which key is which.">
         <CredentialsCard statuses={statuses} encryptionReady={secretsConfigured()} />
