@@ -7,7 +7,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
  * In-app Back (owner, 2026-12-08). A trail of the pages opened in this tab, kept in
  * sessionStorage, so "← Buyers" returns to the list with its filter and scroll position
  * instead of relying on the browser's arrows. Opening a main section from the menu
- * starts a fresh trail. Phone: swipe in from the left edge does the same as Back.
+ * starts a fresh trail. On phones the system back gesture does the same.
  */
 type Step = { url: string; label: string; y: number };
 const KEY = "crm-trail";
@@ -84,31 +84,14 @@ export function BackBar() {
   }, [url]);
 
   const prev = trail.length > 1 ? trail[trail.length - 2] : null;
+  // Back walks the browser's own history (2026-12-10). Pushing the previous URL instead
+  // stacked new entries, so the phone's back gesture then went "forward" again; and a
+  // custom edge swipe fired on top of iOS/Android's own back swipe, going back twice.
   const back = React.useCallback(() => {
-    if (prev) router.push(prev.url, { scroll: false });
+    if (!prev) return;
+    if (window.history.length > 1) router.back();
+    else router.push(prev.url, { scroll: false });
   }, [prev, router]);
-
-  // Phone: swipe in from the left edge.
-  React.useEffect(() => {
-    let x = -1, y = 0;
-    const start = (e: TouchEvent) => {
-      const p = e.touches[0];
-      x = p.clientX < 24 ? p.clientX : -1;
-      y = p.clientY;
-    };
-    const end = (e: TouchEvent) => {
-      if (x < 0) return;
-      const p = e.changedTouches[0];
-      if (p.clientX - x > 70 && Math.abs(p.clientY - y) < 60) back();
-      x = -1;
-    };
-    window.addEventListener("touchstart", start, { passive: true });
-    window.addEventListener("touchend", end, { passive: true });
-    return () => {
-      window.removeEventListener("touchstart", start);
-      window.removeEventListener("touchend", end);
-    };
-  }, [back]);
 
   if (!prev) return null;
   const crumbs = trail.slice(-4);
