@@ -5,6 +5,9 @@ import { Dot, NETS } from "@/components/social/nets";
 import { socialHub } from "@/server/queries/social";
 import { listingOptions } from "@/server/queries/pickers";
 import { getSocialVisits } from "@/server/seo/ga4";
+import { auth } from "@/auth";
+import { metaPage } from "@/server/social/meta";
+import { linkedinProfile } from "@/server/social/linkedin";
 
 /**
  * Social Media (owner-approved preview, 2026-12-10). Ideas from Google searches and new
@@ -41,6 +44,14 @@ function Kpi({ label, value, note, hot }: { label: string; value: string | numbe
 
 export default async function SocialPage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
   const [{ tab = "create" }, hub, listingOpts, visits] = await Promise.all([searchParams, socialHub(), listingOptions(), getSocialVisits(30)]);
+  const tenantId = (await auth())?.user?.tenantId ?? "";
+  const [mp, lp] = tenantId ? await Promise.all([metaPage(tenantId), linkedinProfile(tenantId)]) : [null, null];
+  const linked: Record<string, string | null> = {
+    facebook: mp?.pageName ?? null,
+    instagram: mp?.igUsername ? "@" + mp.igUsername : mp?.igId ? "connected" : null,
+    linkedin: lp && new Date(lp.expiresAt).getTime() > Date.now() ? lp.name : null,
+    google_business: null,
+  };
   const socialUsers = visits?.reduce((s, v) => s + v.users, 0) ?? null;
   const prevUsers = visits?.reduce((s, v) => s + v.prevUsers, 0) ?? null;
   const trend = socialUsers != null && prevUsers ? Math.round(((socialUsers - prevUsers) / prevUsers) * 100) : null;
@@ -57,7 +68,7 @@ export default async function SocialPage({ searchParams }: { searchParams: Promi
           <Link key={n.k} href="/settings?tab=connections" className="inline-flex items-center gap-2 rounded-xl border bg-white dark:surface-2 px-3 py-2 text-[13px]">
             <Dot net={n.k} />
             {n.label}
-            <span className="text-[11.5px] font-bold text-[#b45309]">● not connected yet</span>
+            {linked[n.k] ? <span className="text-[11.5px] font-bold text-[#15803d]">● {linked[n.k]}</span> : <span className="text-[11.5px] font-bold text-[#b45309]">● not connected yet</span>}
           </Link>
         ))}
       </div>

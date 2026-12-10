@@ -54,6 +54,16 @@ const LABELS: Record<string, { label: string; hint: string; where: string }> = {
     hint: "Paired with the App ID above.",
     where: "developers.facebook.com → OziRealty CRM → App settings → Basic → Show",
   },
+  LINKEDIN_CLIENT_ID: {
+    label: "LinkedIn Client ID",
+    hint: "LinkedIn posting from the Social Media page.",
+    where: "linkedin.com/developers → OziRealty CRM → Auth",
+  },
+  LINKEDIN_CLIENT_SECRET: {
+    label: "LinkedIn Client Secret",
+    hint: "Paired with the Client ID above (Primary Client Secret).",
+    where: "linkedin.com/developers → OziRealty CRM → Auth",
+  },
   GMAIL_APP_PASSWORD: {
     label: "Gmail app password",
     hint: "Sends property emails from admin@ozirealty.com.au through Google instead of Amazon SES.",

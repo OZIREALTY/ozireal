@@ -44,6 +44,11 @@ export const SECRET_NAMES = [
   /** Written by Connect: the Page's long-lived token, and which Page / Instagram account (JSON). */
   "META_PAGE_TOKEN",
   "META_PAGE",
+  /** LinkedIn app (2026-12-10): entered by the owner. Token + profile written by Connect (token lasts ~60 days). */
+  "LINKEDIN_CLIENT_ID",
+  "LINKEDIN_CLIENT_SECRET",
+  "LINKEDIN_TOKEN",
+  "LINKEDIN_PROFILE",
 ] as const;
 export type SecretName = (typeof SECRET_NAMES)[number];
 
