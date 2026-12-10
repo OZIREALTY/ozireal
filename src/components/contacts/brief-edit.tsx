@@ -55,7 +55,7 @@ export function BriefCard({ contactId, data }: { contactId: string; data: BriefD
     onSuccess: () => {
       setShown(draft);
       setEditing(false);
-      for (const ms of [8000, 20000, 40000]) setTimeout(() => router.refresh(), ms);
+      for (const ms of [8000, 20000, 40000, 60000, 90000, 120000]) setTimeout(() => router.refresh(), ms);
     },
   });
 
