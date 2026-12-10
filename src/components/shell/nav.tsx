@@ -1,6 +1,6 @@
 "use client";
 
-import { BackBar } from "./back-bar";
+import { BackBar, PhoneBack } from "./back-bar";
 import { FeatureAssist } from "@/components/assistant/feature-assist";
 import { MobileTabBar, SEARCH_EVENT } from "@/components/mobile/tab-bar";
 import * as React from "react";
@@ -528,6 +528,7 @@ function TopBar({
   return (
     <>
       <header className="h-14 border-b surface-2 flex items-center gap-2 sm:gap-4 px-3 sm:px-5 sticky top-0 z-30 print:hidden">
+        <React.Suspense fallback={null}><PhoneBack /></React.Suspense>
         <button
           onClick={onOpenMenu}
           className="lg:hidden text-2 hover:text-[var(--text)] p-2 -ml-1 rounded-md hover:surface-3 shrink-0"

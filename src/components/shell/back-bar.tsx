@@ -96,7 +96,7 @@ export function BackBar() {
   if (!prev) return null;
   const crumbs = trail.slice(-4);
   return (
-    <nav aria-label="Back" className="mb-3 flex items-center gap-3 min-w-0">
+    <nav aria-label="Back" className="mb-3 hidden lg:flex items-center gap-3 min-w-0">
       <button
         type="button"
         onClick={back}
@@ -122,5 +122,49 @@ export function BackBar() {
         ))}
       </ol>
     </nav>
+  );
+}
+
+/**
+ * Phone back arrow in the top bar (owner's choice, 2026-12-10). Shown on every page
+ * except the first one opened in this tab, main sections included; goes to the page you
+ * were on before. Depth counts in-app moves: forward moves add one, browser back takes one.
+ */
+const DEPTH = "crm-depth";
+export function PhoneBack() {
+  const pathname = usePathname();
+  const search = useSearchParams().toString();
+  const router = useRouter();
+  const [depth, setDepth] = React.useState(0);
+  const popped = React.useRef(false);
+  const first = React.useRef(true);
+
+  React.useEffect(() => {
+    const on = () => (popped.current = true);
+    window.addEventListener("popstate", on);
+    return () => window.removeEventListener("popstate", on);
+  }, []);
+
+  React.useEffect(() => {
+    let d = Number(sessionStorage.getItem(DEPTH) ?? "0") || 0;
+    if (first.current) first.current = false; // load or refresh: keep the count
+    else d = popped.current ? Math.max(0, d - 1) : d + 1;
+    popped.current = false;
+    sessionStorage.setItem(DEPTH, String(d));
+    setDepth(d);
+  }, [pathname, search]);
+
+  if (depth < 1) return null;
+  return (
+    <button
+      type="button"
+      onClick={() => router.back()}
+      aria-label="Back"
+      className="lg:hidden shrink-0 -ml-1 p-2 rounded-md text-[#0033cc] hover:surface-3"
+    >
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M15 5l-7 7 7 7" />
+      </svg>
+    </button>
   );
 }
