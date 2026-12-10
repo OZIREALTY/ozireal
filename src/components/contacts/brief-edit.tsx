@@ -10,7 +10,7 @@ import { logInteraction } from "@/server/actions/contacts";
 /**
  * The rolling brief, editable in place (owner, 2026-12-03: "edit inside of it, not
  * separated"). The brief stays derived (§4): Save writes the agent's version into the
- * contact's history as a correction note (hidden from the log since 2026-12-07), the rebuild job reads it (rolling-brief.v2
+ * contact's history as a correction note (hidden from the log since 2026-12-07), the rebuild job reads it (rolling-brief.v3
  * makes it win over older material), and the edited text shows straight away meanwhile.
  */
 export type BriefData = {
