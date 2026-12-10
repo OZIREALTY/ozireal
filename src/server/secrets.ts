@@ -38,6 +38,12 @@ export const SECRET_NAMES = [
   "GOOGLE_CONTACTS_REFRESH_TOKEN",
   /** Google Calendar (2026-12-04): free/busy and creating meeting bookings with Meet links. */
   "GOOGLE_CALENDAR_REFRESH_TOKEN",
+  /** Meta app for Facebook + Instagram posting (2026-12-10): entered by the owner. */
+  "META_APP_ID",
+  "META_APP_SECRET",
+  /** Written by Connect: the Page's long-lived token, and which Page / Instagram account (JSON). */
+  "META_PAGE_TOKEN",
+  "META_PAGE",
 ] as const;
 export type SecretName = (typeof SECRET_NAMES)[number];
 

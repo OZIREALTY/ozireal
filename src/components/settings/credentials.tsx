@@ -44,6 +44,16 @@ const LABELS: Record<string, { label: string; hint: string; where: string }> = {
     hint: "Paired with the key above.",
     where: "hub.messagemedia.com → API credentials",
   },
+  META_APP_ID: {
+    label: "Meta App ID",
+    hint: "Facebook and Instagram posting from the Social Media page.",
+    where: "developers.facebook.com → OziRealty CRM → App settings → Basic",
+  },
+  META_APP_SECRET: {
+    label: "Meta App Secret",
+    hint: "Paired with the App ID above.",
+    where: "developers.facebook.com → OziRealty CRM → App settings → Basic → Show",
+  },
   GMAIL_APP_PASSWORD: {
     label: "Gmail app password",
     hint: "Sends property emails from admin@ozirealty.com.au through Google instead of Amazon SES.",
