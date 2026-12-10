@@ -22,6 +22,14 @@ export async function composeData() {
         suburb: suburbs.name,
         priceDisplay: listings.priceDisplay,
         beds: properties.beds,
+        baths: properties.baths,
+        parking: properties.parking,
+        floorM2: properties.floorAreaSqm,
+        landM2: properties.landAreaSqm,
+        propertyType: properties.propertyType,
+        listingType: listings.listingType,
+        // A one-line brief for the picker (owner, 2026-12-10): headline, else the start of the copy.
+        brief: sql<string | null>`left(coalesce(nullif(${listings.publicHeadline}, ''), ${listings.publicCopy}), 160)`,
         status: listings.status,
         section: listings.websiteSection,
       })

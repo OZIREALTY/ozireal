@@ -377,7 +377,7 @@ export function Composer({
                       {shownHomes.map((h) => {
                         const n = listingIds.indexOf(h.listingId);
                         return (
-                        <div key={h.listingId} className={`flex items-center gap-3 px-3 py-2 ${n >= 0 ? "bg-[var(--accent)]/[0.07]" : ""}`}>
+                        <div key={h.listingId} className={`flex items-start gap-3 px-3 py-2.5 ${n >= 0 ? "bg-[var(--accent)]/[0.07]" : ""}`}>
                           <label className="shrink-0 grid place-items-center w-8 h-8 cursor-pointer" title={n >= 0 ? `Chosen ${n + 1}. Untick to remove` : "Tick to include"}>
                             <input
                               type="checkbox"
@@ -390,9 +390,29 @@ export function Composer({
                           </label>
                           <div className="min-w-0 flex-1">
                           <b className="block truncate text-[14px]" title={h.label}>{n >= 0 && <span className="inline-grid place-items-center w-[18px] h-[18px] mr-1.5 rounded-full bg-[var(--accent)] text-white text-[10.5px] align-[2px]">{n + 1}</span>}{h.label}</b>
-                          <small className="text-2 block truncate text-[12.5px]">
-                            {[h.beds ? `${h.beds} bed` : null, h.priceDisplay, h.section === "email_only" ? "email only" : h.status === "draft" ? "not live yet" : null].filter(Boolean).join(" · ") || "No price wording yet"}
-                          </small>
+                          {(() => {
+                            // Price, specs and a one-line brief per property (owner, 2026-12-10).
+                            const tag = h.section === "email_only" ? "Email only" : h.status === "draft" ? "Not live yet" : h.status === "under_offer" ? "Under offer" : null;
+                            const kind = h.listingType === "rent" ? "Rent" : h.propertyType ? h.propertyType[0].toUpperCase() + h.propertyType.slice(1) : null;
+                            const specs = [
+                              h.beds ? `🛏 ${h.beds}` : null,
+                              h.baths ? `🛁 ${h.baths}` : null,
+                              h.parking ? `🚗 ${h.parking}` : null,
+                              h.floorM2 ? `📐 ${Math.round(Number(h.floorM2))} m²` : null,
+                              h.landM2 ? `🌳 ${Math.round(Number(h.landM2))} m² land` : null,
+                            ].filter(Boolean);
+                            return (
+                              <>
+                                {tag && <span className="inline-block mt-0.5 rounded-full border px-1.5 text-[10px] font-bold uppercase tracking-wide text-[#b45309] border-[#b45309]/40">{tag}</span>}
+                                <span className="block text-[13.5px] font-bold mt-0.5">
+                                  {h.priceDisplay || "No price wording yet"}
+                                  {kind && <span className="font-normal text-2"> · {kind}</span>}
+                                </span>
+                                {specs.length > 0 && <span className="flex flex-wrap gap-x-3 gap-y-0.5 text-[12.5px] mt-0.5">{specs.map((x) => <span key={x}>{x}</span>)}</span>}
+                                {h.brief && <small className="text-2 block truncate text-[12.5px] mt-0.5" title={h.brief}>{h.brief}</small>}
+                              </>
+                            );
+                          })()}
                           </div>
                         </div>
                         );
