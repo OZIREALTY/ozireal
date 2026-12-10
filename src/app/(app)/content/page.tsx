@@ -63,7 +63,7 @@ export default async function ContentPage() {
   return (
     <>
       <PageHeader
-        title="Content & social"
+        title="Social Media"
         subtitle="Articles and social posts in the agency's voice. Every one of them is approved by a human before it publishes."
         actions={<NewDraftButton listings={listingOpts} />}
       />

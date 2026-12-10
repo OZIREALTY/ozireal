@@ -104,7 +104,7 @@ function buildGroups(
       items: [
         { href: "/campaigns", label: "Campaigns", icon: Send },
         { href: "/proposals", label: "Proposals", icon: FileText },
-        { href: "/content", label: "Content & social", icon: Newspaper },
+        { href: "/content", label: "Social Media", icon: Newspaper },
         { href: "/website", label: "Website", icon: Globe },
         { href: "/costs", label: "AI cost & jobs", icon: Receipt },
         { href: "/settings", label: "Settings", icon: Settings },
