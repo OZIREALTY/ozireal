@@ -109,9 +109,36 @@ async function toInstagram(tenantId: string, p: Post): Promise<Result> {
 }
 
 const LI = "https://api.linkedin.com/rest";
+/**
+ * LinkedIn retires API versions about a year after release, so no fixed version lasts.
+ * Try last month first and step back until LinkedIn accepts one; remember it.
+ */
+let liVersion: string | null = null;
+function liCandidates() {
+  const out: string[] = [];
+  const d = new Date();
+  for (let i = 1; i <= 10; i++) {
+    const x = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() - i, 1));
+    out.push(`${x.getUTCFullYear()}${String(x.getUTCMonth() + 1).padStart(2, "0")}`);
+  }
+  return liVersion ? [liVersion, ...out.filter((v) => v !== liVersion)] : out;
+}
+async function liFetch(url: string, init: RequestInit & { headers: Record<string, string> }) {
+  let last: Response | null = null;
+  for (const v of liCandidates()) {
+    const r = await fetch(url, { ...init, headers: { ...init.headers, "LinkedIn-Version": v } });
+    if (r.status === 426 || (r.status === 400 && (await r.clone().text()).includes("not active"))) {
+      last = r;
+      continue;
+    }
+    liVersion = v;
+    return r;
+  }
+  return last!;
+}
+
 const LI_HEADERS = (token: string) => ({
   Authorization: `Bearer ${token}`,
-  "LinkedIn-Version": "202510",
   "X-Restli-Protocol-Version": "2.0.0",
 });
 
@@ -123,7 +150,7 @@ async function toLinkedIn(tenantId: string, p: Post): Promise<Result> {
   const author = `urn:li:person:${prof.sub}`;
   let media: { id: string; altText?: string } | undefined;
   if (p.imageUrl) {
-    const init = await fetch(`${LI}/images?action=initializeUpload`, {
+    const init = await liFetch(`${LI}/images?action=initializeUpload`, {
       method: "POST",
       headers: { ...LI_HEADERS(token), "content-type": "application/json" },
       body: JSON.stringify({ initializeUploadRequest: { owner: author } }),
@@ -134,7 +161,7 @@ async function toLinkedIn(tenantId: string, p: Post): Promise<Result> {
     if (!up.ok) throw new Error(`LinkedIn image upload: ${up.status}`);
     media = { id: ij.value.image, altText: (p.headline ?? "").slice(0, 120) };
   }
-  const r = await fetch(`${LI}/posts`, {
+  const r = await liFetch(`${LI}/posts`, {
     method: "POST",
     headers: { ...LI_HEADERS(token), "content-type": "application/json" },
     body: JSON.stringify({
