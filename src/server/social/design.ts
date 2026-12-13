@@ -60,7 +60,7 @@ function stockWords(s: string) {
   );
 }
 
-export async function designSocialImage(tenantId: string, postId: string) {
+export async function designSocialImage(tenantId: string, postId: string, lastTry = true) {
   const [p] = await withTenant(tenantId, (tx) =>
     tx.select().from(socialPosts).where(eq(socialPosts.id, postId)).limit(1),
   );
@@ -182,7 +182,8 @@ export async function designSocialImage(tenantId: string, postId: string) {
     );
     return { ok: true, note: data.note };
   } catch (e) {
-    await withTenant(tenantId, (tx) => tx.update(socialPosts).set({ imageStatus: "failed" }).where(eq(socialPosts.id, postId)));
+    // A retry follows unless this was the last try: keep "designing" so the page waits.
+    if (lastTry) await withTenant(tenantId, (tx) => tx.update(socialPosts).set({ imageStatus: "failed" }).where(eq(socialPosts.id, postId)));
     throw e;
   }
 }
