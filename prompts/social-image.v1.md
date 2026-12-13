@@ -13,14 +13,14 @@ A JSON object:
 - `imageIdea` — what the picture should show.
 - `property` — optional facts (suburb, price wording, beds, baths, parking, status). The price wording is a legal artefact: if you show a price, copy it character for character.
 - `hasPhoto` — true when a photo is attached to this message. You can see it.
-- `keepClear` — {x, y, width, height}: the bottom-right corner where the app adds Esi Dor's round photo with the name under it. Keep text, logos and key details out of this box; background, photo or colour may run behind it. Design so the badge looks like it belongs (balance it; do not put another face or a busy area there).
+- `keepClear` — two boxes {x, y, width, height}: `badge` (bottom-right, where the app adds Esi Dor's round photo with the name under it) and `logo` (bottom-left, where the app adds the OZI REALTY logo on a small white plate). Keep text and key details out of both boxes; background, photo or colour may run behind it. Design so the badge looks like it belongs (balance it; do not put another face or a busy area there).
 - `variant` — a number. A different number means Esi asked for a different design: change layout, colour balance and composition, not just small details.
 
 ## Brand
 
 - Navy `#0A182E`, cobalt blue `#0034C8`, orange `#F2804F`, white `#FFFFFF`, light grey `#F3F5F8`. Accents may be tints of these.
 - Font: `font-family="Inter, DejaVu Sans, sans-serif"`. Use weights 400, 600, 800, 900 only.
-- Put "OZI REALTY" small somewhere quiet (not in the keepClear box, letter-spacing ~4). Never a fake logo drawing. Do not write "Esi Dor" yourself; the badge does that.
+- Do not write "OZI REALTY" or "Esi Dor" and never draw a logo: the app adds the real logo and badge.
 
 ## The photo
 

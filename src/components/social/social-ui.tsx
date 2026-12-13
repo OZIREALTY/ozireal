@@ -4,8 +4,9 @@ import * as React from "react";
 import { useAction } from "@/components/forms/action-form";
 import { NETS, Dot, type Net } from "./nets";
 import { useRouter } from "next/navigation";
-import { createSocialIdea, decideSocialGroup, editSocialVersion, redesignSocialImage, setSocialPhoto } from "@/server/actions/social";
+import { createContentTask, createSocialIdea, decideSocialGroup, editSocialVersion, redesignSocialImage, setSocialPhoto } from "@/server/actions/social";
 import { PhotoPicker, photoQuery } from "@/components/seo/photo-picker";
+import type { PlanItem } from "@/server/queries/social";
 
 /**
  * Social Media page, interactive parts (owner-approved preview, 2026-12-10): the idea
@@ -35,12 +36,14 @@ const box = "rounded-2xl border bg-white dark:surface-2 p-4 sm:p-5";
 const chip = (on: boolean) =>
   `rounded-full border px-3 py-1.5 text-[13px] font-medium inline-flex items-center gap-1.5 ${on ? "bg-[#14213d] text-white border-[#14213d]" : "hover:surface-3"}`;
 
-export function IdeaBox({ ideas, listings }: { ideas: IdeaSeed[]; listings: { value: string; label: string }[] }) {
+export function IdeaBox({ plan, listings }: { ideas?: IdeaSeed[]; plan: PlanItem[]; listings: { value: string; label: string }[] }) {
   const [idea, setIdea] = React.useState("");
   const [nets, setNets] = React.useState<Net[]>(["instagram", "facebook", "linkedin", "google_business"]);
   const [style, setStyle] = React.useState<string>("auto");
   const [tone, setTone] = React.useState<string>("friendly");
   const [listingId, setListingId] = React.useState("");
+  const [sourceUrl, setSourceUrl] = React.useState("");
+  const [sourceTitle, setSourceTitle] = React.useState("");
   const [more, setMore] = React.useState(false);
   const [done, setDone] = React.useState<number | null>(null);
   const ref = React.useRef<HTMLTextAreaElement>(null);
@@ -49,20 +52,26 @@ export function IdeaBox({ ideas, listings }: { ideas: IdeaSeed[]; listings: { va
       setDone((d as { count: number }).count);
       setIdea("");
       setListingId("");
+      setSourceUrl("");
+      setSourceTitle("");
     },
   });
-  const use = (s: IdeaSeed) => {
-    setIdea(s.prompt);
-    if (s.listingId) {
-      setListingId(s.listingId);
-      setMore(true);
-    }
+  const usePlan = (p: PlanItem) => {
+    setIdea(
+      p.kind === "stock"
+        ? `Promote ${p.title}${p.price ? ` (${p.price})` : ""}.`
+        : `Make posts from my ${p.kind === "blog" ? "article" : "page"} "${p.title}"${p.search ? `, for people searching "${p.search}"` : ""}. Take its most useful point and link back to it.`,
+    );
+    setListingId(p.listingId ?? "");
+    if (p.listingId) setMore(true);
+    setSourceUrl(p.kind === "stock" ? "" : p.url);
+    setSourceTitle(p.kind === "stock" ? "" : p.title);
     ref.current?.focus();
     ref.current?.scrollIntoView({ behavior: "smooth", block: "center" });
   };
   const go = () => {
     setDone(null);
-    a.run({ idea, networks: nets, style, tone, listingId: listingId || undefined });
+    a.run({ idea, networks: nets, style, tone, listingId: listingId || undefined, sourceUrl: sourceUrl || undefined });
   };
 
   return (
@@ -78,6 +87,12 @@ export function IdeaBox({ ideas, listings }: { ideas: IdeaSeed[]; listings: { va
           placeholder="e.g. Post about the Kilkenny apartments for young couples, fun tone, close to the beach"
           className="w-full rounded-xl border surface-3 px-3 py-2.5 text-[16px] sm:text-[15px] outline-none focus:border-[var(--accent)]"
         />
+        {sourceUrl && (
+          <p className="mt-2 inline-flex items-center gap-2 rounded-full bg-[#eef3ff] text-[#0034C8] text-[12.5px] font-semibold px-3 py-1">
+            🔗 Made from your {sourceUrl.startsWith("/blog/") ? "article" : "page"}: {sourceTitle}. Posts link back to it.
+            <button type="button" onClick={() => { setSourceUrl(""); setSourceTitle(""); }} aria-label="Unlink" className="font-bold">✕</button>
+          </p>
+        )}
         <div className="flex flex-wrap gap-1.5 mt-2">
           {STARTERS.map((s) => (
             <button key={s} type="button" onClick={() => { setIdea(s.slice(3)); ref.current?.focus(); }} className="rounded-full surface-3 px-2.5 py-1 text-[12px] text-2 hover:text-[var(--text)]">
@@ -144,21 +159,103 @@ export function IdeaBox({ ideas, listings }: { ideas: IdeaSeed[]; listings: { va
         {done != null && <p className="mt-2 text-[13px] text-[#15803d] font-semibold">✓ {done} version{done === 1 ? "" : "s"} ready below. Claude is designing the pictures now (about a minute).</p>}
       </div>
 
-      <div className={box}>
-        <p className="text-[16px] font-bold">💡 Ideas this week</p>
-        <p className="text-2 text-[12.5px] mb-3">From what people search on Google and your newest stock. Tap one to start.</p>
-        <div className="space-y-2">
-          {ideas.map((s) => (
-            <button key={s.kind + s.title} type="button" onClick={() => use(s)} className="w-full text-left rounded-xl border p-2.5 hover:border-[var(--accent)]/50 hover:bg-[var(--accent)]/[0.03]">
-              <span className={`text-[10.5px] font-bold rounded-md px-1.5 py-0.5 ${s.kind === "google" ? "bg-[#ecfdf3] text-[#15803d]" : s.kind === "stock" ? "bg-[#fff7ed] text-[#c2410c]" : "bg-[#f5f0ff] text-[#6d28d9]"}`}>
-                {s.kind === "google" ? "Google search" : s.kind === "stock" ? "New stock" : "Engagement"}
-              </span>
-              <b className="block text-[14px] mt-1 truncate">{s.title}</b>
-              <span className="block text-2 text-[12px]">{s.why}</span>
-            </button>
-          ))}
-        </div>
+      <ContentPlan plan={plan} onUse={usePlan} />
+    </div>
+  );
+}
+
+const KIND = {
+  blog: { label: "Your blog article", icon: "📝", color: "#0034C8", bg: "linear-gradient(135deg,#0034C8,#0A182E)", open: "Open article" },
+  page: { label: "Your website page", icon: "🌐", color: "#15803d", bg: "linear-gradient(135deg,#15803d,#0A182E)", open: "Open page" },
+  stock: { label: "New stock", icon: "🔑", color: "#c2410c", bg: "linear-gradient(135deg,#F2804F,#c2410c)", open: "Open listing" },
+} as const;
+
+/**
+ * Your content plan (owner-approved preview, 2026-12-13): the agency's own articles,
+ * pages and new stock with real Google figures, best chance first. One click writes
+ * posts from it; one click makes it a task.
+ */
+function ContentPlan({ plan, onUse }: { plan: PlanItem[]; onUse: (p: PlanItem) => void }) {
+  const [tab, setTab] = React.useState<"all" | "blog" | "page" | "stock" | "shared">("all");
+  const [tasked, setTasked] = React.useState<Set<string>>(new Set());
+  const last = React.useRef("");
+  const t = useAction(createContentTask, { onSuccess: () => setTasked((s) => new Set(s).add(last.current)) });
+  const top = Math.max(1, ...plan.map((p) => p.score));
+  const shown = plan.filter((p) => (tab === "all" ? true : tab === "shared" ? !!p.sharedAt : p.kind === tab));
+  const ago = (d: string) => {
+    const n = Math.round((Date.now() - new Date(d).getTime()) / 86_400_000);
+    return n <= 0 ? "today" : n === 1 ? "yesterday" : n < 14 ? `${n} days ago` : `${Math.round(n / 7)} weeks ago`;
+  };
+  return (
+    <div className={box}>
+      <p className="text-[16px] font-bold">📈 Your content plan</p>
+      <p className="text-2 text-[12.5px] mb-3">Your own articles, pages and new stock. Google shows them, few people click. A post sends readers there. Best chance first.</p>
+      <div className="flex flex-wrap gap-1.5 mb-3">
+        {(
+          [
+            ["all", "All"],
+            ["blog", "Blog articles"],
+            ["page", "Website pages"],
+            ["stock", "New stock"],
+            ["shared", "Already shared"],
+          ] as const
+        ).map(([k, l]) => (
+          <button key={k} type="button" onClick={() => setTab(k)} className={`rounded-full px-2.5 py-1 text-[12px] font-bold ${tab === k ? "bg-[#0A182E] text-white" : "surface-3 text-2"}`}>
+            {l}
+          </button>
+        ))}
       </div>
+      <div className="space-y-2.5 max-h-[720px] overflow-y-auto pr-1">
+        {!shown.length && <p className="text-2 text-[13px] text-center py-6">Nothing here yet.</p>}
+        {shown.map((p) => {
+          const k = KIND[p.kind];
+          const key = p.url + (p.listingId ?? "");
+          return (
+            <div key={key} className="rounded-xl border p-3 grid grid-cols-[48px_1fr] gap-3">
+              <div className="w-12 h-12 rounded-lg grid place-items-center text-[20px]" style={{ background: k.bg }}>{k.icon}</div>
+              <div className="min-w-0">
+                <p className="text-[10.5px] font-extrabold uppercase tracking-wide" style={{ color: k.color }}>{k.label}</p>
+                <p className="text-[14.5px] font-extrabold leading-snug mt-0.5">{p.title}</p>
+                <div className="flex flex-wrap gap-x-3 text-[12px] text-2 mt-1">
+                  {p.kind === "stock" ? (
+                    p.price && <span><b className="text-[var(--text)]">{p.price}</b></span>
+                  ) : (
+                    <>
+                      <span><b className="text-[var(--text)]">{p.views.toLocaleString("en-AU")}</b> Google views</span>
+                      {p.position != null && <span>Position <b className="text-[var(--text)]">{p.position}</b></span>}
+                      <span><b className="text-[var(--text)]">{p.clicks}</b> click{p.clicks === 1 ? "" : "s"}</span>
+                    </>
+                  )}
+                </div>
+                <p className="text-[12px] surface-3 rounded-lg px-2 py-1.5 mt-2"><b className="text-[#0034C8]">Why now:</b> {p.why}</p>
+                <div className="flex flex-wrap items-center gap-1.5 mt-2">
+                  <button type="button" onClick={() => onUse(p)} className="rounded-lg bg-[var(--accent)] text-white text-[12.5px] font-bold px-3 py-1.5">Create posts →</button>
+                  <button
+                    type="button"
+                    disabled={tasked.has(key) || t.pending}
+                    onClick={() => {
+                      last.current = key;
+                      t.run({ title: p.title, url: p.url, why: p.why, listingId: p.listingId });
+                    }}
+                    className="rounded-lg border text-[12.5px] font-bold px-2.5 py-1.5 disabled:opacity-60"
+                  >
+                    {tasked.has(key) ? "✓ Task added" : "+ Task"}
+                  </button>
+                  <a href={`https://www.ozirealty.com.au${p.url}`} target="_blank" rel="noreferrer" className="text-[12.5px] font-bold text-[#0034C8] px-1.5">{k.open} ↗</a>
+                  <span className={`ml-auto text-[11px] font-bold rounded-full px-2 py-0.5 ${p.sharedAt ? "bg-[#ecfdf3] text-[#15803d]" : "bg-[#fff7ed] text-[#c2410c]"}`}>
+                    {p.sharedAt ? `Shared ${ago(p.sharedAt)}` : "Never shared"}
+                  </span>
+                </div>
+                <div className="h-1 rounded-full surface-3 mt-2 overflow-hidden">
+                  <div className="h-full bg-[#0034C8]" style={{ width: `${Math.max(8, Math.round((p.score / top) * 100))}%` }} />
+                </div>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+      {t.error && <p className="mt-2 text-[12.5px] text-[#b91c1c]">{t.error}</p>}
+      <p className="text-3 text-[11px] mt-2">Google figures: last 28 days. The bar shows how much a post could help.</p>
     </div>
   );
 }

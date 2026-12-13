@@ -2,7 +2,7 @@ import Link from "next/link";
 import { PageHeader } from "@/components/ui";
 import { DraftGroup, IdeaBox, type GroupView } from "@/components/social/social-ui";
 import { Dot, NETS } from "@/components/social/nets";
-import { socialHub } from "@/server/queries/social";
+import { contentPlan, socialHub } from "@/server/queries/social";
 import { listingOptions } from "@/server/queries/pickers";
 import { getSocialVisits } from "@/server/seo/ga4";
 import { auth } from "@/auth";
@@ -43,7 +43,7 @@ function Kpi({ label, value, note, hot }: { label: string; value: string | numbe
 }
 
 export default async function SocialPage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
-  const [{ tab = "create" }, hub, listingOpts, visits] = await Promise.all([searchParams, socialHub(), listingOptions(), getSocialVisits(30)]);
+  const [{ tab = "create" }, hub, listingOpts, visits, plan] = await Promise.all([searchParams, socialHub(), listingOptions(), getSocialVisits(30), contentPlan()]);
   const tenantId = (await auth())?.user?.tenantId ?? "";
   const [mp, lp] = tenantId ? await Promise.all([metaPage(tenantId), linkedinProfile(tenantId)]) : [null, null];
   const linked: Record<string, string | null> = {
@@ -96,7 +96,7 @@ export default async function SocialPage({ searchParams }: { searchParams: Promi
 
       {tab === "create" && (
         <>
-          <IdeaBox ideas={hub.ideas} listings={listingOpts} />
+          <IdeaBox ideas={hub.ideas} plan={plan} listings={listingOpts} />
           <h2 className="text-[17px] font-bold mb-3">✍️ Waiting for your OK</h2>
           {hub.waiting.length ? hub.waiting.map((g) => <DraftGroup key={g.groupId} g={view(g)} />) : (
             <p className="text-2 text-[14px] mb-6 rounded-2xl border border-dashed p-6 text-center">Nothing waiting. Write an idea above, or tap one of this week&apos;s ideas.</p>

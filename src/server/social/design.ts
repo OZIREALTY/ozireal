@@ -32,6 +32,17 @@ const review = z.object({ fine: z.boolean(), problems: z.string().max(1000).opti
  * the app, not the model, so it is always the same and always right. The designer is
  * told to keep this corner clear.
  */
+/** The logo plate, bottom-left (owner, 2026-12-13): white so the navy logo reads anywhere. */
+export function logoBox(w: number, h: number) {
+  const lw = Math.round(Math.min(w, h * 1.2) * 0.24);
+  const lh = Math.round((lw * 140) / 908);
+  const pad = Math.round(lh * 0.45);
+  const m = Math.round(Math.min(w, h) * 0.035);
+  const pw = lw + pad * 2;
+  const ph = lh + pad * 2;
+  return { lw, lh, pad, m, pw, ph, x: m, y: h - m - ph };
+}
+
 export function badgeBox(w: number, h: number) {
   const d = Math.round(Math.min(w, h) * 0.17);
   const m = Math.round(Math.min(w, h) * 0.035);
@@ -43,11 +54,19 @@ export function badgeBox(w: number, h: number) {
 }
 
 let face: Buffer | null | undefined;
+let logo: Buffer | null | undefined;
 export async function withBadge(png: Buffer, w: number, h: number): Promise<Buffer> {
   if (face === undefined) {
     face = await readFile(path.join(process.cwd(), "public/brand/esi-dor-circle.png")).catch(() => null);
   }
-  if (!face) return png;
+  logo ??= await readFile(path.join(process.cwd(), "public/brand/logo.png")).catch(() => null);
+  const layers: sharp.OverlayOptions[] = [];
+  if (logo) {
+    const L = logoBox(w, h);
+    const plate = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${L.pw}" height="${L.ph}"><rect width="${L.pw}" height="${L.ph}" rx="${Math.round(L.ph * 0.22)}" fill="#FFFFFF"/></svg>`);
+    layers.push({ input: plate, left: L.x, top: L.y }, { input: await sharp(logo).resize(L.lw, L.lh).png().toBuffer(), left: L.x + L.pad, top: L.y + L.pad });
+  }
+  if (!face) return layers.length ? sharp(png).composite(layers).png().toBuffer() : png;
   const b = badgeBox(w, h);
   const circle = await sharp(face).resize(b.d, b.d).png().toBuffer();
   const ring = Math.max(3, Math.round(b.d * 0.035));
@@ -62,6 +81,7 @@ export async function withBadge(png: Buffer, w: number, h: number): Promise<Buff
   );
   return sharp(png)
     .composite([
+      ...layers,
       { input: label, left: b.x, top: b.y },
       { input: circle, left: b.x + Math.round((b.boxW - b.d) / 2), top: b.y },
     ])
@@ -191,7 +211,14 @@ export async function designSocialImage(tenantId: string, postId: string, lastTr
       property,
       hasPhoto: !!photoForSvg,
       variant: Math.floor(Math.random() * 1000),
-      keepClear: (() => { const b = badgeBox(size.w, size.h); return { x: b.x - b.m, y: b.y - b.m, width: size.w - b.x + b.m, height: size.h - b.y + b.m }; })(),
+      keepClear: (() => {
+        const b = badgeBox(size.w, size.h);
+        const L = logoBox(size.w, size.h);
+        return {
+          badge: { x: b.x - b.m, y: b.y - b.m, width: size.w - b.x + b.m, height: size.h - b.y + b.m },
+          logo: { x: 0, y: L.y - L.m, width: L.x + L.pw + L.m, height: size.h - L.y + L.m },
+        };
+      })(),
     };
     const { data } = await runTask(out, {
       task: "social-image-design",

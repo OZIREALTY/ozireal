@@ -237,6 +237,8 @@ export const socialPosts = pgTable(
     imageCredit: text("image_credit"),
     /** designing | ready | failed */
     imageStatus: text("image_status"),
+    /** The agency page this post was made from, e.g. /blog/slug (0047). */
+    sourceUrl: text("source_url"),
     scheduledFor: timestamp("scheduled_for", { withTimezone: true }),
     approvedAt: timestamp("approved_at", { withTimezone: true }),
     publishedAt: timestamp("published_at", { withTimezone: true }),

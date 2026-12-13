@@ -1,6 +1,6 @@
 import { and, desc, eq, gte, inArray, isNotNull, sql } from "drizzle-orm";
 import { query } from "@/db";
-import { listings, properties, seoSearchDaily, socialPosts, suburbs } from "@/db/schema";
+import { blogPosts, listings, properties, seoSearchDaily, socialPosts, suburbs } from "@/db/schema";
 
 /**
  * The Social Media page (owner, 2026-12-10): ideas, drafts grouped by idea, the
@@ -109,3 +109,133 @@ export async function socialHub() {
   });
 }
 export type SocialHub = Awaited<ReturnType<typeof socialHub>>;
+
+/** "/new-homes-adelaide" → "New homes adelaide" → nicer: Adelaide capitalised. */
+export function pageTitle(path: string) {
+  if (path === "/" || !path) return "Home page";
+  const s = path.split("/").filter(Boolean).pop()!.replace(/-/g, " ");
+  return (s.charAt(0).toUpperCase() + s.slice(1)).replace(/\badelaide\b/gi, "Adelaide").replace(/\bsa\b/g, "SA");
+}
+
+export type PlanItem = {
+  kind: "blog" | "page" | "stock";
+  title: string;
+  url: string;
+  views: number;
+  clicks: number;
+  position: number | null;
+  search: string | null;
+  why: string;
+  score: number;
+  sharedAt: string | null;
+  listingId?: string;
+  price?: string | null;
+};
+
+/**
+ * Your content plan (owner, 2026-12-13): the agency's OWN articles, pages and new stock,
+ * ranked by how much a social post could help. Google figures are the last 28 days from
+ * Search Console; nothing is estimated. Pages already on page 1 (position ≤ 3) are left out.
+ */
+export async function contentPlan(): Promise<PlanItem[]> {
+  return query(async (tx) => {
+    const rows = await tx
+      .select({
+        path: sql<string>`regexp_replace(regexp_replace(${seoSearchDaily.page}, '^https?://[^/]+', ''), '^/post/', '/blog/')`,
+        views: sql<number>`sum(${seoSearchDaily.impressions})::int`,
+        clicks: sql<number>`sum(${seoSearchDaily.clicks})::int`,
+        position: sql<number>`round((sum(${seoSearchDaily.position} * ${seoSearchDaily.impressions}) / nullif(sum(${seoSearchDaily.impressions}), 0))::numeric, 0)::float`,
+        search: sql<string | null>`(array_agg(${seoSearchDaily.query} order by ${seoSearchDaily.impressions} desc))[1]`,
+      })
+      .from(seoSearchDaily)
+      .where(gte(seoSearchDaily.day, sql`current_date - 28`))
+      .groupBy(sql`1`)
+      .having(sql`sum(${seoSearchDaily.impressions}) >= 30`)
+      .orderBy(sql`2 desc`)
+      .limit(40);
+
+    const blogs = await tx.select({ slug: blogPosts.slug, title: blogPosts.title }).from(blogPosts);
+    const blogTitle = new Map(blogs.map((b) => [`/blog/${b.slug}`, b.title]));
+
+    const shared = await tx
+      .select({ url: socialPosts.sourceUrl, at: sql<string>`max(${socialPosts.createdAt})::text` })
+      .from(socialPosts)
+      .where(and(isNotNull(socialPosts.sourceUrl), inArray(socialPosts.status, ["draft", "published"])))
+      .groupBy(socialPosts.sourceUrl);
+    const sharedAt = new Map(shared.map((s) => [s.url!, s.at]));
+
+    const items: PlanItem[] = [];
+    for (const r of rows) {
+      const path = r.path.replace(/\/$/, "") || "/";
+      if (r.position != null && r.position <= 3) continue;
+      if (/^\/(api|media|_next|crm)/.test(path)) continue;
+      const isBlog = path.startsWith("/blog/");
+      const title = (isBlog && blogTitle.get(path)) || pageTitle(path);
+      // Most to gain: many views, few clicks, not yet near the top.
+      const ctr = r.views ? r.clicks / r.views : 0;
+      const score = Math.round(r.views * (1 - Math.min(ctr * 10, 0.9)) * (r.position && r.position > 10 ? 1 : 0.6));
+      items.push({
+        kind: isBlog ? "blog" : "page",
+        title,
+        url: path,
+        views: r.views,
+        clicks: r.clicks,
+        position: r.position,
+        search: r.search,
+        why:
+          `Google showed it ${r.views.toLocaleString("en-AU")} times in 28 days` +
+          (r.position ? `, at position ${r.position}` : "") +
+          `, but only ${r.clicks} click${r.clicks === 1 ? "" : "s"}.` +
+          (r.search ? ` People search "${r.search}".` : ""),
+        score,
+        sharedAt: sharedAt.get(path) ?? null,
+      });
+    }
+
+    // New stock from the last 21 days, ranked in between.
+    const fresh = await tx
+      .select({
+        id: listings.id,
+        name: sql<string>`coalesce(${listings.projectName}, ${suburbs.name}, 'New listing')`,
+        slug: listings.slug,
+        section: listings.websiteSection,
+        price: listings.priceDisplay,
+        created: listings.createdAt,
+      })
+      .from(listings)
+      .innerJoin(properties, eq(properties.id, listings.propertyId))
+      .leftJoin(suburbs, eq(suburbs.id, properties.suburbId))
+      .where(and(inArray(listings.status, ["live", "draft", "under_offer"]), gte(listings.createdAt, sql`now() - interval '21 days'`)))
+      .orderBy(desc(listings.createdAt))
+      .limit(4);
+    const top = items.length ? Math.max(...items.map((i) => i.score)) : 100;
+    for (const f of fresh) {
+      const url = f.section === "new_homes" ? "/new-homes-adelaide" : `/property/${f.slug}`;
+      const days = Math.max(0, Math.round((Date.now() - f.created.getTime()) / 86_400_000));
+      items.push({
+        kind: "stock",
+        title: f.name,
+        url,
+        views: 0,
+        clicks: 0,
+        position: null,
+        search: null,
+        why: `${f.section === "new_homes" ? "New Homes project" : "Listing"} added ${days === 0 ? "today" : `${days} day${days === 1 ? "" : "s"} ago`}. New stock is your best post while it is fresh.`,
+        score: Math.round(top * 0.6),
+        sharedAt: null,
+        listingId: f.id,
+        price: f.price,
+      });
+    }
+    // Stock is "shared" when a post was made about that listing.
+    const stockShared = await tx
+      .select({ id: socialPosts.listingId, at: sql<string>`max(${socialPosts.createdAt})::text` })
+      .from(socialPosts)
+      .where(and(isNotNull(socialPosts.listingId), inArray(socialPosts.status, ["draft", "published"])))
+      .groupBy(socialPosts.listingId);
+    const sMap = new Map(stockShared.map((s) => [s.id!, s.at]));
+    for (const i of items) if (i.listingId) i.sharedAt = sMap.get(i.listingId) ?? null;
+
+    return items.sort((a, b) => b.score - a.score).slice(0, 14);
+  });
+}

@@ -5,7 +5,8 @@ import { revalidatePath } from "next/cache";
 import { and, eq } from "drizzle-orm";
 import { randomUUID } from "crypto";
 import { defineAction, ActionError } from "./action";
-import { listings, properties, socialPosts, suburbs } from "@/db/schema";
+import { blogPosts, listings, properties, socialPosts, suburbs, tasks } from "@/db/schema";
+import { pageTitle } from "@/server/queries/social";
 import { runTask } from "@/server/ai/run-task";
 import { loadPrompt } from "@/server/ai/prompts";
 import { enqueue } from "@/server/jobs/queues";
@@ -44,8 +45,11 @@ export const createSocialIdea = defineAction({
     style: z.enum(STYLES).default("auto"),
     tone: z.enum(TONES).default("friendly"),
     listingId: z.string().uuid().optional(),
+    /** One of the agency's own pages (content plan): /blog/slug or a site path. */
+    sourceUrl: z.string().regex(/^\/[a-z0-9\/-]{0,200}$/).optional(),
   }),
   async handler(input, ctx) {
+    const source = input.sourceUrl ? await sourceFacts(ctx.tx, input.sourceUrl) : null;
     let property: Record<string, unknown> | null = null;
     if (input.listingId) {
       const [p] = await ctx.tx
@@ -76,7 +80,7 @@ export const createSocialIdea = defineAction({
       property = { ...p, copy: p.copy?.slice(0, 1500) ?? null };
     }
 
-    const prompt = loadPrompt("social-post.v1");
+    const prompt = loadPrompt("social-post.v2");
     const { data } = await runTask(outSchema, {
       task: "social-post-draft",
       model: "sonnet",
@@ -91,6 +95,7 @@ export const createSocialIdea = defineAction({
             tone: input.tone,
             style: input.style,
             property,
+            source,
             today: new Date().toISOString().slice(0, 10),
           }),
         },
@@ -120,6 +125,7 @@ export const createSocialIdea = defineAction({
         style: data.style,
         tone: input.tone,
         imageStatus: "designing",
+        sourceUrl: input.sourceUrl ?? null,
       })),
     ).returning({ id: socialPosts.id });
     // Claude designs each picture in the background (2026-12-13); the page polls.
@@ -224,5 +230,55 @@ export const setSocialPhoto = defineAction({
     ctx.afterCommit(() => enqueue("DesignSocialImage", { tenantId: ctx.tenantId, entityId: input.id }));
     revalidatePath("/content");
     return { ok: true };
+  },
+});
+
+/** What the writer needs to know about one of the agency's own pages. */
+type Tx = Parameters<Parameters<typeof defineAction>[0]["handler"]>[1]["tx"];
+async function sourceFacts(tx: Tx, url: string) {
+  const m = url.match(/^\/blog\/([a-z0-9-]+)$/);
+  if (m) {
+    const [b] = await tx
+      .select({ title: blogPosts.title, description: blogPosts.description, search: blogPosts.targetSearch, blocks: blogPosts.blocks })
+      .from(blogPosts)
+      .where(eq(blogPosts.slug, m[1]))
+      .limit(1);
+    if (b) {
+      // The article's own words, trimmed: enough for the writer to pick the best point.
+      const text = JSON.stringify(b.blocks ?? []).replace(/<[^>]+>/g, " ").replace(/\\n/g, " ").replace(/\s+/g, " ").slice(0, 4000);
+      return { url, kind: "blog", title: b.title, summary: `${b.description}\n\n${text}`, search: b.search };
+    }
+  }
+  return { url, kind: "page", title: pageTitle(url), summary: "", search: null };
+}
+
+/** Content plan → one task (owner, 2026-12-13): "Share on social: <title>", due in 2 days. */
+export const createContentTask = defineAction({
+  input: z.object({
+    title: z.string().trim().min(3).max(160),
+    url: z.string().regex(/^\/[a-z0-9\/-]{0,200}$/),
+    why: z.string().max(400).default(""),
+    listingId: z.string().uuid().optional(),
+  }),
+  async handler(input, ctx) {
+    const title = `Share on social: ${input.title}`.slice(0, 200);
+    const [t] = await ctx.tx
+      .insert(tasks)
+      .values({
+        tenantId: ctx.tenantId,
+        listingId: input.listingId ?? null,
+        title,
+        details: `${input.why}\n\nhttps://www.ozirealty.com.au${input.url}\nOpen Social Media → Your content plan → Create posts from this.`.trim(),
+        otherLabel: "Social Media",
+        priority: 2,
+        status: "open",
+        dueAt: new Date(Date.now() + 2 * 86_400_000),
+        sourceLabel: "Content plan",
+        assignedToUserId: ctx.userId,
+      })
+      .returning({ id: tasks.id });
+    await ctx.audit({ kind: "edit", action: "Created a task", target: title, entityType: "task", entityId: t.id });
+    revalidatePath("/tasks");
+    return { id: t.id };
   },
 });
