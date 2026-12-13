@@ -49,8 +49,10 @@ export function badgeBox(w: number, h: number) {
   const nameH = Math.round(d * 0.3);
   const boxW = Math.round(d * 1.3);
   const gap = Math.round(d * 0.06);
-  const boxH = d + gap + nameH;
-  return { d, m, nameH, gap, boxW, x: w - m - boxW, y: h - m - boxH, boxH };
+  // Room above the photo for its white ring, so the ring is never cut off.
+  const top = Math.max(3, Math.round(d * 0.035)) + 2;
+  const boxH = top + d + gap + nameH;
+  return { d, m, nameH, gap, top, boxW, x: w - m - boxW, y: h - m - boxH, boxH };
 }
 
 let face: Buffer | null | undefined;
@@ -74,16 +76,16 @@ export async function withBadge(png: Buffer, w: number, h: number): Promise<Buff
   const pillW = Math.round(fs * 4.6);
   const label = Buffer.from(
     `<svg xmlns="http://www.w3.org/2000/svg" width="${b.boxW}" height="${b.boxH}">` +
-      `<circle cx="${b.boxW / 2}" cy="${b.d / 2}" r="${b.d / 2 + ring / 2}" fill="#FFFFFF"/>` +
-      `<rect x="${(b.boxW - pillW) / 2}" y="${b.d + b.gap}" width="${pillW}" height="${b.nameH}" rx="${b.nameH / 2}" fill="#FFFFFF"/>` +
-      `<text x="${b.boxW / 2}" y="${b.d + b.gap + b.nameH * 0.72}" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-weight="800" font-size="${fs}" fill="#0A182E">Esi Dor</text>` +
+      `<circle cx="${b.boxW / 2}" cy="${b.top + b.d / 2}" r="${b.d / 2 + ring / 2}" fill="#FFFFFF"/>` +
+      `<rect x="${(b.boxW - pillW) / 2}" y="${b.top + b.d + b.gap}" width="${pillW}" height="${b.nameH}" rx="${b.nameH / 2}" fill="#FFFFFF"/>` +
+      `<text x="${b.boxW / 2}" y="${b.top + b.d + b.gap + b.nameH * 0.72}" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-weight="800" font-size="${fs}" fill="#0A182E">Esi Dor</text>` +
       `</svg>`,
   );
   return sharp(png)
     .composite([
       ...layers,
       { input: label, left: b.x, top: b.y },
-      { input: circle, left: b.x + Math.round((b.boxW - b.d) / 2), top: b.y },
+      { input: circle, left: b.x + Math.round((b.boxW - b.d) / 2), top: b.y + b.top },
     ])
     .png({ compressionLevel: 9 })
     .toBuffer();
