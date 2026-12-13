@@ -1,4 +1,6 @@
 import { randomUUID } from "node:crypto";
+import { readFile } from "node:fs/promises";
+import path from "node:path";
 import sharp from "sharp";
 import { z } from "zod";
 import { asc, eq, and } from "drizzle-orm";
@@ -22,6 +24,48 @@ export const SIZES: Record<string, { w: number; h: number }> = {
   linkedin: { w: 1200, h: 1200 },
   google_business: { w: 1200, h: 900 },
 };
+
+const review = z.object({ fine: z.boolean(), problems: z.string().max(1000).optional(), svg: z.string().max(60_000).optional() });
+
+/**
+ * Esi's photo with "Esi Dor" under it, on every picture (owner, 2026-12-13). Drawn by
+ * the app, not the model, so it is always the same and always right. The designer is
+ * told to keep this corner clear.
+ */
+export function badgeBox(w: number, h: number) {
+  const d = Math.round(Math.min(w, h) * 0.17);
+  const m = Math.round(Math.min(w, h) * 0.035);
+  const nameH = Math.round(d * 0.3);
+  const boxW = Math.round(d * 1.3);
+  return { d, m, nameH, boxW, x: w - m - boxW, y: h - m - d - nameH + Math.round(d * 0.08), boxH: d + nameH };
+}
+
+let face: Buffer | null | undefined;
+export async function withBadge(png: Buffer, w: number, h: number): Promise<Buffer> {
+  if (face === undefined) {
+    face = await readFile(path.join(process.cwd(), "public/brand/esi-dor-circle.png")).catch(() => null);
+  }
+  if (!face) return png;
+  const b = badgeBox(w, h);
+  const circle = await sharp(face).resize(b.d, b.d).png().toBuffer();
+  const ring = Math.max(3, Math.round(b.d * 0.035));
+  const fs = Math.round(b.nameH * 0.62);
+  const pillW = Math.round(fs * 4.6);
+  const label = Buffer.from(
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${b.boxW}" height="${b.boxH}">` +
+      `<circle cx="${b.boxW / 2}" cy="${b.d / 2}" r="${b.d / 2 + ring / 2}" fill="#FFFFFF"/>` +
+      `<rect x="${(b.boxW - pillW) / 2}" y="${b.d - Math.round(b.nameH * 0.35)}" width="${pillW}" height="${b.nameH}" rx="${b.nameH / 2}" fill="#FFFFFF"/>` +
+      `<text x="${b.boxW / 2}" y="${b.d - Math.round(b.nameH * 0.35) + b.nameH * 0.7}" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-weight="800" font-size="${fs}" fill="#0A182E">Esi Dor</text>` +
+      `</svg>`,
+  );
+  return sharp(png)
+    .composite([
+      { input: label, left: b.x, top: b.y },
+      { input: circle, left: b.x + Math.round((b.boxW - b.d) / 2), top: b.y },
+    ])
+    .png({ compressionLevel: 9 })
+    .toBuffer();
+}
 
 const out = z.object({ svg: z.string().min(50).max(60_000), note: z.string().max(300).optional() });
 
@@ -145,6 +189,7 @@ export async function designSocialImage(tenantId: string, postId: string, lastTr
       property,
       hasPhoto: !!photoForSvg,
       variant: Math.floor(Math.random() * 1000),
+      keepClear: (() => { const b = badgeBox(size.w, size.h); return { x: b.x - b.m, y: b.y - b.m, width: size.w - b.x + b.m, height: size.h - b.y + b.m }; })(),
     };
     const { data } = await runTask(out, {
       task: "social-image-design",
@@ -167,10 +212,49 @@ export async function designSocialImage(tenantId: string, postId: string, lastTr
       promptVersion: prompt.version,
     });
 
-    // 4. Check it, put the photo in, draw it.
-    let svg = cleanSvg(data.svg);
-    svg = photoForSvg ? svg.replace(/(xlink:)?href\s*=\s*"PHOTO"/gi, `href="${photoForSvg}"`) : svg.replace(/<image\b[^>]*\/>/gi, "");
-    const png = await sharp(Buffer.from(svg), { density: 72 }).resize(size.w, size.h, { fit: "fill" }).png({ compressionLevel: 9 }).toBuffer();
+    // 4. Check it, put the photo in, draw it, add Esi's badge.
+    const draw = async (raw: string) => {
+      let svg = cleanSvg(raw);
+      svg = photoForSvg ? svg.replace(/(xlink:)?href\s*=\s*"PHOTO"/gi, `href="${photoForSvg}"`) : svg.replace(/<image\b[^>]*\/>/gi, "");
+      const base = await sharp(Buffer.from(svg), { density: 72 }).resize(size.w, size.h, { fit: "fill" }).png().toBuffer();
+      return withBadge(base, size.w, size.h);
+    };
+    let png = await draw(data.svg);
+
+    // 5. Self-check (owner, 2026-12-13): Claude looks at the finished picture once and
+    // fixes what a designer would. A failed check keeps the first version.
+    try {
+      const look = await sharp(png).resize(800, 800, { fit: "inside" }).jpeg({ quality: 80 }).toBuffer();
+      const { data: rev } = await runTask(review, {
+        task: "social-image-review",
+        model: "sonnet",
+        output: "structured",
+        system: [{ text: prompt.text, cache: true }],
+        messages: [
+          {
+            role: "user",
+            content: [
+              { type: "image" as const, source: { type: "base64" as const, media_type: "image/jpeg" as const, data: look.toString("base64") } },
+              {
+                type: "text" as const,
+                text:
+                  `This is your design as drawn (${size.w}×${size.h}), with Esi's photo badge added by the app in the bottom-right zone. ` +
+                  `Review it like a senior designer: text cut off or overflowing, overlaps, weak contrast, cramped margins, clutter, anything covering the badge zone, anything that looks amateur. ` +
+                  `If it is genuinely good, return {"fine": true}. Otherwise return {"fine": false, "problems": "...", "svg": "<the corrected full SVG, same rules, href=\\"PHOTO\\" for the photo>"}.\n\nYour SVG:\n${data.svg}`,
+              },
+            ],
+          },
+        ],
+        maxTokens: 12000,
+        effort: "medium",
+        tenantId,
+        entity: { type: "social_post", id: postId },
+        promptVersion: prompt.version,
+      });
+      if (!rev.fine && rev.svg) png = await draw(rev.svg);
+    } catch (e) {
+      console.error("[social] self-check skipped:", (e as Error).message);
+    }
     const key = `t/${tenantId}/b/${randomUUID()}.png`;
     await putMedia(key, new Uint8Array(png), "image/png");
 
