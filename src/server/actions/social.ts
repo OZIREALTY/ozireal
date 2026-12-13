@@ -29,7 +29,8 @@ const outSchema = z.object({
         network: z.enum(NETWORKS),
         headline: z.string().max(120),
         body: z.string().min(1).max(3000),
-        imageIdea: z.string().max(400),
+        // Graphic-only styles (big number, poll) may leave it empty.
+        imageIdea: z.string().max(600).nullish().transform((v) => v ?? ""),
       }),
     )
     .min(1)
