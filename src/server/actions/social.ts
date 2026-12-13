@@ -183,7 +183,7 @@ export const decideSocialGroup = defineAction({
         .set({ approvedAt: new Date(), scheduledFor: input.scheduledFor ? new Date(input.scheduledFor) : null })
         .where(where);
     } else {
-      await ctx.tx.update(socialPosts).set({ approvedAt: null, scheduledFor: null }).where(where);
+      await ctx.tx.update(socialPosts).set({ approvedAt: null, scheduledFor: null, publishError: null }).where(where);
     }
     await ctx.audit({
       kind: "edit",
@@ -280,5 +280,18 @@ export const createContentTask = defineAction({
     await ctx.audit({ kind: "edit", action: "Created a task", target: title, entityType: "task", entityId: t.id });
     revalidatePath("/tasks");
     return { id: t.id };
+  },
+});
+
+/** After a failed post: clear the reason so the next run (within 5 minutes) tries again. */
+export const retrySocialPost = defineAction({
+  input: z.object({ id: z.string().uuid() }),
+  async handler(input, ctx) {
+    await ctx.tx
+      .update(socialPosts)
+      .set({ publishError: null })
+      .where(and(eq(socialPosts.id, input.id), eq(socialPosts.status, "draft")));
+    revalidatePath("/content");
+    return { ok: true };
   },
 });

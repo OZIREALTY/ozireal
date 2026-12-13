@@ -42,7 +42,9 @@ export type JobName =
   /** entityId = "all": weekly check for a new Valuer-General quarter (2026-12-06). */
   | "RefreshSuburbPrices"
   /** entityId = a social_posts id: Claude designs its picture (2026-12-13). */
-  | "DesignSocialImage";
+  | "DesignSocialImage"
+  /** entityId = "all": post approved social versions whose time has come (every 5 min). */
+  | "PublishSocial";
 
 export type JobPayload = {
   tenantId: string;

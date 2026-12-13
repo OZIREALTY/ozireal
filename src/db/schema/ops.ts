@@ -159,6 +159,8 @@ export const publishStatus = pgEnum("publish_status", [
   "in_approval",
   "published",
   "archived",
+  /** A social version being sent right now (0048): claimed so it posts once. */
+  "posting",
 ]);
 
 /** One block of a post body (0035): paragraph, heading or bullet list. */
@@ -239,6 +241,9 @@ export const socialPosts = pgTable(
     imageStatus: text("image_status"),
     /** The agency page this post was made from, e.g. /blog/slug (0047). */
     sourceUrl: text("source_url"),
+    /** Link to the live post, and why it did not post (0048). */
+    publishedUrl: text("published_url"),
+    publishError: text("publish_error"),
     scheduledFor: timestamp("scheduled_for", { withTimezone: true }),
     approvedAt: timestamp("approved_at", { withTimezone: true }),
     publishedAt: timestamp("published_at", { withTimezone: true }),

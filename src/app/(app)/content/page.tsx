@@ -29,7 +29,7 @@ const view = (g: Awaited<ReturnType<typeof socialHub>>["waiting"][number]): Grou
   style: g.style,
   approvedAt: g.approvedAt ? g.approvedAt.toISOString() : null,
   scheduledFor: g.scheduledFor ? g.scheduledFor.toISOString() : null,
-  posts: g.posts.map((p) => ({ id: p.id, network: p.network, headline: p.headline, body: p.body, imageIdea: p.imageIdea, imageUrl: p.imageUrl, imageStatus: p.imageStatus, imageCredit: p.imageCredit })),
+  posts: g.posts.map((p) => ({ id: p.id, network: p.network, headline: p.headline, body: p.body, imageIdea: p.imageIdea, imageUrl: p.imageUrl, imageStatus: p.imageStatus, imageCredit: p.imageCredit, status: p.status, publishedUrl: p.publishedUrl, publishError: p.publishError })),
 });
 
 function Kpi({ label, value, note, hot }: { label: string; value: string | number; note?: string; hot?: boolean }) {

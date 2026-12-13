@@ -143,6 +143,10 @@ const handlers: Record<JobName, Handler> = {
     }
     return out;
   },
+  async PublishSocial() {
+    const { publishDue } = await import("@/server/social/publish");
+    return publishDue();
+  },
   async DesignSocialImage(job) {
     const { designSocialImage } = await import("@/server/social/design");
     return designSocialImage(job.data.tenantId, job.data.entityId, job.attemptsMade + 1 >= (job.opts.attempts ?? 1));
@@ -184,6 +188,11 @@ export function startWorker() {
         "GmailContactsCheck",
         { pattern: "0 0 7 * * 1", tz: "Australia/Adelaide" },
         { name: "GmailContactsCheck", data: { tenantId: "all", entityId: "auto" } },
+      );
+      await getQueue().upsertJobScheduler(
+        "PublishSocial",
+        { every: 5 * 60_000 },
+        { name: "PublishSocial", data: { tenantId: "all", entityId: "all" } },
       );
       // Mondays 5 am: pick up a new Valuer-General quarter if one has been published.
       await getQueue().upsertJobScheduler(

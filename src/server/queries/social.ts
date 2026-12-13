@@ -23,6 +23,8 @@ export async function socialHub() {
         imageUrl: socialPosts.imageUrl,
         imageStatus: socialPosts.imageStatus,
         imageCredit: socialPosts.imageCredit,
+        publishedUrl: socialPosts.publishedUrl,
+        publishError: socialPosts.publishError,
         idea: socialPosts.idea,
         style: socialPosts.style,
         tone: socialPosts.tone,
@@ -33,7 +35,7 @@ export async function socialHub() {
         listingId: socialPosts.listingId,
       })
       .from(socialPosts)
-      .where(and(isNotNull(socialPosts.groupId), inArray(socialPosts.status, ["draft", "published"])))
+      .where(and(isNotNull(socialPosts.groupId), inArray(socialPosts.status, ["draft", "posting", "published"])))
       .orderBy(desc(socialPosts.createdAt))
       .limit(200);
 
@@ -42,6 +44,8 @@ export async function socialHub() {
     for (const p of posts) {
       const g = groups.get(p.groupId!) ?? { groupId: p.groupId!, idea: p.idea ?? "", style: p.style, createdAt: p.createdAt, approvedAt: p.approvedAt, scheduledFor: p.scheduledFor, published: p.status === "published", posts: [] };
       g.posts.push(p);
+      // An idea counts as posted only when every version is out.
+      g.published = g.posts.every((x) => x.status === "published");
       groups.set(p.groupId!, g);
     }
     const order = ["instagram", "facebook", "linkedin", "google_business"];

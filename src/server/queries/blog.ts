@@ -117,7 +117,8 @@ export async function getBlogPost(id: string): Promise<BlogEditorPost | null> {
       coverAlt: p.coverAlt,
       coverCredit: p.coverCredit,
       blocks: p.blocks ?? [],
-      status: p.status,
+      // "posting" belongs to social versions only; a blog post never holds it.
+      status: p.status as BlogListRow["status"],
       publishedAt: p.publishedAt?.toISOString() ?? null,
       firstPublishedAt: p.firstPublishedAt?.toISOString() ?? null,
       aiGenerated: p.aiGenerated,

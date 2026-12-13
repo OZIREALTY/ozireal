@@ -4,7 +4,7 @@ import * as React from "react";
 import { useAction } from "@/components/forms/action-form";
 import { NETS, Dot, type Net } from "./nets";
 import { useRouter } from "next/navigation";
-import { createContentTask, createSocialIdea, decideSocialGroup, editSocialVersion, redesignSocialImage, setSocialPhoto } from "@/server/actions/social";
+import { retrySocialPost, createContentTask, createSocialIdea, decideSocialGroup, editSocialVersion, redesignSocialImage, setSocialPhoto } from "@/server/actions/social";
 import { PhotoPicker, photoQuery } from "@/components/seo/photo-picker";
 import type { PlanItem } from "@/server/queries/social";
 
@@ -347,6 +347,9 @@ export type GroupView = {
     imageUrl: string | null;
     imageStatus: string | null;
     imageCredit: string | null;
+    status?: string;
+    publishedUrl?: string | null;
+    publishError?: string | null;
   }[];
 };
 
@@ -365,6 +368,7 @@ function Version({ p, style, locked }: { p: GroupView["posts"][number]; style: s
           <button type="button" onClick={() => setEdit(true)} className="ml-auto text-[11.5px] font-semibold text-[var(--accent)]">Edit</button>
         )}
       </div>
+      <PostState p={p} />
       <PostImage p={p} style={style} headline={edit ? h : p.headline} locked={locked} />
       {edit ? (
         <div className="p-2 space-y-1.5">
@@ -446,4 +450,29 @@ export function DraftGroup({ g }: { g: GroupView }) {
       {a.error && <p className="mt-2 text-[13px] text-[#b91c1c]">{a.error}</p>}
     </div>
   );
+}
+
+/** Posted / posting / why it did not post (publishing, 2026-12-13). */
+function PostState({ p }: { p: GroupView["posts"][number] }) {
+  const retry = useAction(retrySocialPost);
+  if (p.status === "published")
+    return (
+      <div className="px-2.5 py-1.5 text-[12px] font-bold bg-[#ecfdf3] text-[#15803d] flex items-center gap-2">
+        ✓ Posted
+        {p.publishedUrl && (
+          <a href={p.publishedUrl} target="_blank" rel="noreferrer" className="ml-auto underline">View post ↗</a>
+        )}
+      </div>
+    );
+  if (p.status === "posting") return <div className="px-2.5 py-1.5 text-[12px] font-bold bg-[#eef3ff] text-[#0034C8] animate-pulse">Posting now…</div>;
+  if (p.publishError)
+    return (
+      <div className="px-2.5 py-1.5 text-[12px] bg-[#fef2f2] text-[#b91c1c]">
+        <b>Not posted:</b> {p.publishError}
+        <button type="button" disabled={retry.pending} onClick={() => retry.run({ id: p.id })} className="ml-2 font-bold underline">
+          Try again
+        </button>
+      </div>
+    );
+  return null;
 }
