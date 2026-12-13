@@ -37,7 +37,9 @@ export function badgeBox(w: number, h: number) {
   const m = Math.round(Math.min(w, h) * 0.035);
   const nameH = Math.round(d * 0.3);
   const boxW = Math.round(d * 1.3);
-  return { d, m, nameH, boxW, x: w - m - boxW, y: h - m - d - nameH + Math.round(d * 0.08), boxH: d + nameH };
+  const gap = Math.round(d * 0.06);
+  const boxH = d + gap + nameH;
+  return { d, m, nameH, gap, boxW, x: w - m - boxW, y: h - m - boxH, boxH };
 }
 
 let face: Buffer | null | undefined;
@@ -54,8 +56,8 @@ export async function withBadge(png: Buffer, w: number, h: number): Promise<Buff
   const label = Buffer.from(
     `<svg xmlns="http://www.w3.org/2000/svg" width="${b.boxW}" height="${b.boxH}">` +
       `<circle cx="${b.boxW / 2}" cy="${b.d / 2}" r="${b.d / 2 + ring / 2}" fill="#FFFFFF"/>` +
-      `<rect x="${(b.boxW - pillW) / 2}" y="${b.d - Math.round(b.nameH * 0.35)}" width="${pillW}" height="${b.nameH}" rx="${b.nameH / 2}" fill="#FFFFFF"/>` +
-      `<text x="${b.boxW / 2}" y="${b.d - Math.round(b.nameH * 0.35) + b.nameH * 0.7}" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-weight="800" font-size="${fs}" fill="#0A182E">Esi Dor</text>` +
+      `<rect x="${(b.boxW - pillW) / 2}" y="${b.d + b.gap}" width="${pillW}" height="${b.nameH}" rx="${b.nameH / 2}" fill="#FFFFFF"/>` +
+      `<text x="${b.boxW / 2}" y="${b.d + b.gap + b.nameH * 0.72}" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-weight="800" font-size="${fs}" fill="#0A182E">Esi Dor</text>` +
       `</svg>`,
   );
   return sharp(png)
