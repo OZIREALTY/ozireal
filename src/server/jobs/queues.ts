@@ -40,7 +40,9 @@ export type JobName =
   /** Google Contacts against the CRM (2026-11-27): entityId "auto", or a run id when pressed. */
   | "GmailContactsCheck"
   /** entityId = "all": weekly check for a new Valuer-General quarter (2026-12-06). */
-  | "RefreshSuburbPrices";
+  | "RefreshSuburbPrices"
+  /** entityId = a social_posts id: Claude designs its picture (2026-12-13). */
+  | "DesignSocialImage";
 
 export type JobPayload = {
   tenantId: string;

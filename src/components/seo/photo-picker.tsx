@@ -7,7 +7,7 @@ import { Check, Loader2, Search, X } from "lucide-react";
  * Choose a free Pixabay cover (owner-approved preview, 2026-11-25). Six photos per
  * page; the chosen one is copied into our own storage by /api/blog-photos.
  */
-type Photo = { id: number; thumb: string; user: string; tags: string };
+type Photo = { id: number | string; thumb: string; user: string; tags: string };
 
 /** Search words from the post: place names find nothing useful in a stock library. */
 export function photoQuery(s: string) {
@@ -28,7 +28,13 @@ export function PhotoPicker({
   initial,
   onPick,
   onClose,
+  api = "/api/blog-photos",
+  title = "Cover photo: choose one",
+  blurb = "Free photos from Pixabay, searched for the post's subject. Change the words and search again if none fit.",
 }: {
+  api?: string;
+  title?: string;
+  blurb?: string;
   initial: string;
   onPick: (r: { url: string; credit: string; tags: string }) => void;
   onClose: () => void;
@@ -38,7 +44,7 @@ export function PhotoPicker({
   const [photos, setPhotos] = React.useState<Photo[]>([]);
   const [more, setMore] = React.useState(false);
   const [loading, setLoading] = React.useState(false);
-  const [chosen, setChosen] = React.useState<number | null>(null);
+  const [chosen, setChosen] = React.useState<number | string | null>(null);
   const [saving, setSaving] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
 
@@ -47,7 +53,7 @@ export function PhotoPicker({
     setError(null);
     setChosen(null);
     try {
-      const r = await fetch(`/api/blog-photos?q=${encodeURIComponent(words)}&page=${p}`);
+      const r = await fetch(`${api}?q=${encodeURIComponent(words)}&page=${p}`);
       const j = await r.json();
       if (!r.ok) return setError(j.error ?? "Photo search failed.");
       setPhotos(j.photos);
@@ -71,7 +77,7 @@ export function PhotoPicker({
     setSaving(true);
     setError(null);
     try {
-      const r = await fetch("/api/blog-photos", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ id: chosen }) });
+      const r = await fetch(api, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ id: chosen }) });
       const j = await r.json();
       if (!r.ok || !j.url) return setError(j.error ?? "The photo did not save.");
       onPick({ url: j.url, credit: j.credit, tags: j.tags });
@@ -86,12 +92,12 @@ export function PhotoPicker({
     <div className="fixed inset-0 z-50 bg-black/50 p-4 overflow-y-auto" onClick={onClose}>
       <div className="max-w-[900px] mx-auto mt-6 rounded-2xl surface-2 border p-5 shadow-xl" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-start mb-1">
-          <b className="text-[15px]">Cover photo: choose one</b>
+          <b className="text-[15px]">{title}</b>
           <button type="button" onClick={onClose} className="ml-auto" aria-label="Close">
             <X size={18} />
           </button>
         </div>
-        <p className="text-2 text-[13px] mb-3">Free photos from Pixabay, searched for the post&apos;s subject. Change the words and search again if none fit.</p>
+        <p className="text-2 text-[13px] mb-3">{blurb}</p>
         <form
           className="flex flex-wrap gap-2 mb-3"
           onSubmit={(e) => {
@@ -125,7 +131,7 @@ export function PhotoPicker({
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={p.thumb} alt={p.tags} className="block w-full aspect-[16/10] object-cover" />
-              <span className="block text-[11px] text-3 px-2 py-1 truncate">Photo: {p.user} / Pixabay</span>
+              <span className="block text-[11px] text-3 px-2 py-1 truncate">Photo: {p.user.includes(" / ") ? p.user : `${p.user} / Pixabay`}</span>
               {chosen === p.id && (
                 <span className="absolute top-2 left-2 inline-flex items-center gap-1 rounded-full bg-[var(--accent)] text-white text-[12px] px-2 py-0.5">
                   <Check size={12} /> Chosen

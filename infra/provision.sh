@@ -29,7 +29,10 @@ apt-get update -qq
 apt-get install -y -qq \
   curl ca-certificates gnupg git unzip ufw \
   redis-server \
-  debian-keyring debian-archive-keyring apt-transport-https
+  debian-keyring debian-archive-keyring apt-transport-https \
+  fontconfig fonts-inter fonts-dejavu-core
+# Fonts (2026-12-13): social post images are SVG drawn to PNG on this box; without
+# fonts installed every word on them renders as empty boxes.
 
 log "PostgreSQL 18 client (PGDG)"
 # The database is RDS PostgreSQL 18, and pg_dump refuses to dump a server newer than

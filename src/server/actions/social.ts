@@ -8,6 +8,7 @@ import { defineAction, ActionError } from "./action";
 import { listings, properties, socialPosts, suburbs } from "@/db/schema";
 import { runTask } from "@/server/ai/run-task";
 import { loadPrompt } from "@/server/ai/prompts";
+import { enqueue } from "@/server/jobs/queues";
 
 /**
  * Social Media hub (owner, 2026-12-10). One idea in Esi's words becomes one version per
@@ -104,7 +105,7 @@ export const createSocialIdea = defineAction({
     const wanted = new Set(input.networks);
     const rows = data.posts.filter((p) => wanted.has(p.network));
     if (!rows.length) throw new ActionError("The AI did not return any posts. Try again.");
-    await ctx.tx.insert(socialPosts).values(
+    const made = await ctx.tx.insert(socialPosts).values(
       rows.map((p) => ({
         tenantId: ctx.tenantId,
         network: p.network,
@@ -117,8 +118,13 @@ export const createSocialIdea = defineAction({
         idea: input.idea,
         style: data.style,
         tone: input.tone,
+        imageStatus: "designing",
       })),
-    );
+    ).returning({ id: socialPosts.id });
+    // Claude designs each picture in the background (2026-12-13); the page polls.
+    ctx.afterCommit(async () => {
+      for (const m of made) await enqueue("DesignSocialImage", { tenantId: ctx.tenantId, entityId: m.id });
+    });
     await ctx.audit({
       kind: "edit",
       action: "Drafted social posts",
@@ -138,12 +144,16 @@ export const editSocialVersion = defineAction({
     body: z.string().trim().min(1, "The post needs some text.").max(3000),
   }),
   async handler(input, ctx) {
+    const [old] = await ctx.tx.select({ headline: socialPosts.headline }).from(socialPosts).where(eq(socialPosts.id, input.id)).limit(1);
+    // New words on the picture mean a new picture.
+    const redraw = !!old && (old.headline ?? "") !== input.headline;
     const [r] = await ctx.tx
       .update(socialPosts)
-      .set({ headline: input.headline, body: input.body })
+      .set({ headline: input.headline, body: input.body, ...(redraw ? { imageStatus: "designing" } : {}) })
       .where(and(eq(socialPosts.id, input.id), eq(socialPosts.status, "draft")))
       .returning({ id: socialPosts.id });
     if (!r) throw new ActionError("That post has already moved on and can't be edited.");
+    if (redraw) ctx.afterCommit(() => enqueue("DesignSocialImage", { tenantId: ctx.tenantId, entityId: input.id }));
     revalidatePath("/content");
     return { ok: true };
   },
@@ -175,6 +185,42 @@ export const decideSocialGroup = defineAction({
       entityType: "social_post",
       entityId: input.groupId,
     });
+    revalidatePath("/content");
+    return { ok: true };
+  },
+});
+
+/** "New design": Claude draws a different picture; keepPhoto=false also finds a new photo. */
+export const redesignSocialImage = defineAction({
+  input: z.object({ id: z.string().uuid(), keepPhoto: z.boolean().default(true) }),
+  async handler(input, ctx) {
+    const [r] = await ctx.tx
+      .update(socialPosts)
+      .set({ imageStatus: "designing", ...(input.keepPhoto ? {} : { photoUrl: null, imageCredit: null }) })
+      .where(and(eq(socialPosts.id, input.id), eq(socialPosts.status, "draft")))
+      .returning({ id: socialPosts.id });
+    if (!r) throw new ActionError("That post has already moved on.");
+    ctx.afterCommit(() => enqueue("DesignSocialImage", { tenantId: ctx.tenantId, entityId: input.id }));
+    revalidatePath("/content");
+    return { ok: true };
+  },
+});
+
+/** "Change photo": a stock photo already copied to our storage by /api/social-photos. */
+export const setSocialPhoto = defineAction({
+  input: z.object({
+    id: z.string().uuid(),
+    url: z.string().regex(/^\/media\/t\/[0-9a-f-]{36}\/b\/[0-9a-f-]{36}\.(jpg|png|webp)$/),
+    credit: z.string().max(120),
+  }),
+  async handler(input, ctx) {
+    const [r] = await ctx.tx
+      .update(socialPosts)
+      .set({ photoUrl: input.url, imageCredit: input.credit, imageStatus: "designing" })
+      .where(and(eq(socialPosts.id, input.id), eq(socialPosts.status, "draft")))
+      .returning({ id: socialPosts.id });
+    if (!r) throw new ActionError("That post has already moved on.");
+    ctx.afterCommit(() => enqueue("DesignSocialImage", { tenantId: ctx.tenantId, entityId: input.id }));
     revalidatePath("/content");
     return { ok: true };
   },

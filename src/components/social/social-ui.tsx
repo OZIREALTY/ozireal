@@ -3,7 +3,9 @@
 import * as React from "react";
 import { useAction } from "@/components/forms/action-form";
 import { NETS, Dot, type Net } from "./nets";
-import { createSocialIdea, decideSocialGroup, editSocialVersion } from "@/server/actions/social";
+import { useRouter } from "next/navigation";
+import { createSocialIdea, decideSocialGroup, editSocialVersion, redesignSocialImage, setSocialPhoto } from "@/server/actions/social";
+import { PhotoPicker, photoQuery } from "@/components/seo/photo-picker";
 
 /**
  * Social Media page, interactive parts (owner-approved preview, 2026-12-10): the idea
@@ -139,7 +141,7 @@ export function IdeaBox({ ideas, listings }: { ideas: IdeaSeed[]; listings: { va
           <span className="text-2 text-[12px]">Nothing posts until you approve it.</span>
         </div>
         {a.error && <p className="mt-2 text-[13px] text-[#b91c1c]">{a.error}</p>}
-        {done != null && <p className="mt-2 text-[13px] text-[#15803d] font-semibold">✓ {done} version{done === 1 ? "" : "s"} ready below, waiting for your OK.</p>}
+        {done != null && <p className="mt-2 text-[13px] text-[#15803d] font-semibold">✓ {done} version{done === 1 ? "" : "s"} ready below. Claude is designing the pictures now (about a minute).</p>}
       </div>
 
       <div className={box}>
@@ -181,13 +183,74 @@ function Visual({ style, headline, net }: { style: string | null; headline: stri
   );
 }
 
+/**
+ * The picture Claude designed (2026-12-13), with New design / Change photo. While it is
+ * being drawn the branded card stands in, with a "Designing…" badge.
+ */
+function PostImage({ p, style, headline, locked }: { p: GroupView["posts"][number]; style: string | null; headline: string | null; locked: boolean }) {
+  const [picking, setPicking] = React.useState(false);
+  const redo = useAction(redesignSocialImage);
+  const photo = useAction(setSocialPhoto, { onSuccess: () => setPicking(false) });
+  const busy = p.imageStatus === "designing" || redo.pending || photo.pending;
+  return (
+    <div className="relative">
+      {p.imageUrl && !busy ? (
+        <a href={p.imageUrl} target="_blank" rel="noreferrer" title="Open full size">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={p.imageUrl} alt={headline ?? "Post image"} className="block w-full h-auto" />
+        </a>
+      ) : (
+        <div className={busy ? "opacity-60" : ""}>
+          <Visual style={style} headline={headline} net={p.network} />
+        </div>
+      )}
+      {busy && (
+        <span className="absolute top-2 left-2 rounded-full bg-white/95 text-[#14213d] text-[11.5px] font-bold px-2.5 py-1 shadow animate-pulse">🎨 Claude is designing…</span>
+      )}
+      {p.imageStatus === "failed" && !busy && (
+        <span className="absolute top-2 left-2 rounded-full bg-[#fef2f2] text-[#b91c1c] text-[11.5px] font-bold px-2.5 py-1 shadow">Design failed, try New design</span>
+      )}
+      {!locked && (
+        <div className="flex gap-1.5 px-2 pt-2">
+          <button type="button" disabled={busy} onClick={() => redo.run({ id: p.id, keepPhoto: true })} className="flex-1 rounded-md border text-[12px] font-semibold py-1 hover:surface-3 disabled:opacity-50">
+            ✨ New design
+          </button>
+          <button type="button" disabled={busy} onClick={() => setPicking(true)} className="flex-1 rounded-md border text-[12px] font-semibold py-1 hover:surface-3 disabled:opacity-50">
+            🖼 Change photo
+          </button>
+        </div>
+      )}
+      {(redo.error || photo.error) && <p className="px-2 pt-1 text-[12px] text-[#b91c1c]">{redo.error || photo.error}</p>}
+      {picking && (
+        <PhotoPicker
+          api="/api/social-photos"
+          title="Photo for this post"
+          blurb="Free photos from Pixabay and Pexels. Pick one and Claude designs the post around it."
+          initial={photoQuery(p.imageIdea ?? headline ?? "house")}
+          onClose={() => setPicking(false)}
+          onPick={(r) => photo.run({ id: p.id, url: r.url, credit: r.credit })}
+        />
+      )}
+    </div>
+  );
+}
+
 export type GroupView = {
   groupId: string;
   idea: string;
   style: string | null;
   approvedAt: string | null;
   scheduledFor: string | null;
-  posts: { id: string; network: string; headline: string | null; body: string; imageIdea: string | null }[];
+  posts: {
+    id: string;
+    network: string;
+    headline: string | null;
+    body: string;
+    imageIdea: string | null;
+    imageUrl: string | null;
+    imageStatus: string | null;
+    imageCredit: string | null;
+  }[];
 };
 
 function Version({ p, style, locked }: { p: GroupView["posts"][number]; style: string | null; locked: boolean }) {
@@ -205,7 +268,7 @@ function Version({ p, style, locked }: { p: GroupView["posts"][number]; style: s
           <button type="button" onClick={() => setEdit(true)} className="ml-auto text-[11.5px] font-semibold text-[var(--accent)]">Edit</button>
         )}
       </div>
-      <Visual style={style} headline={edit ? h : p.headline} net={p.network} />
+      <PostImage p={p} style={style} headline={edit ? h : p.headline} locked={locked} />
       {edit ? (
         <div className="p-2 space-y-1.5">
           <input value={h} onChange={(e) => setH(e.target.value)} maxLength={120} placeholder="Text on the picture" className="w-full rounded-md border surface-3 px-2 py-1 text-[16px] sm:text-[13px]" />
@@ -219,7 +282,7 @@ function Version({ p, style, locked }: { p: GroupView["posts"][number]; style: s
       ) : (
         <div className="p-2.5 text-[12.5px] leading-relaxed whitespace-pre-line">
           {p.body}
-          {p.imageIdea && <p className="text-3 text-[11.5px] mt-2">🖼 Picture: {p.imageIdea}</p>}
+          {p.imageCredit && <p className="text-3 text-[11px] mt-2">Photo: {p.imageCredit}</p>}
         </div>
       )}
     </div>
@@ -231,6 +294,18 @@ export function DraftGroup({ g }: { g: GroupView }) {
   const [at, setAt] = React.useState("");
   const a = useAction(decideSocialGroup);
   const approved = !!g.approvedAt;
+  // While any picture is being drawn, look again every 6 s (up to 4 minutes).
+  const router = useRouter();
+  const designing = g.posts.some((p) => p.imageStatus === "designing");
+  React.useEffect(() => {
+    if (!designing) return;
+    let n = 0;
+    const t = setInterval(() => {
+      if (++n > 40) return clearInterval(t);
+      router.refresh();
+    }, 6000);
+    return () => clearInterval(t);
+  }, [designing, router]);
   return (
     <div className={`${box} mb-4`}>
       <div className="flex flex-wrap items-start gap-2 mb-3">

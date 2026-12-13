@@ -49,6 +49,8 @@ export const SECRET_NAMES = [
   "LINKEDIN_CLIENT_SECRET",
   "LINKEDIN_TOKEN",
   "LINKEDIN_PROFILE",
+  /** Pexels free photos (2026-12-13): optional second stock library for social images. */
+  "PEXELS_API_KEY",
 ] as const;
 export type SecretName = (typeof SECRET_NAMES)[number];
 

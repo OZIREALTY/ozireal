@@ -227,8 +227,16 @@ export const socialPosts = pgTable(
     headline: text("headline"),
     style: text("style"),
     tone: text("tone"),
-    /** What the picture should show; images come later (template + AI image). */
+    /** What the picture should show, written with the post. */
     imageIdea: text("image_idea"),
+    /** The picture Claude designed for this version (0046): a /media PNG, null until drawn. */
+    imageUrl: text("image_url"),
+    /** The photo inside the design: a listing photo or a stock photo copied to our storage. */
+    photoUrl: text("photo_url"),
+    /** "Name / Pixabay" or "Name / Pexels" when the photo is stock. */
+    imageCredit: text("image_credit"),
+    /** designing | ready | failed */
+    imageStatus: text("image_status"),
     scheduledFor: timestamp("scheduled_for", { withTimezone: true }),
     approvedAt: timestamp("approved_at", { withTimezone: true }),
     publishedAt: timestamp("published_at", { withTimezone: true }),

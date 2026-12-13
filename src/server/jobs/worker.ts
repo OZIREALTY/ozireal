@@ -143,6 +143,10 @@ const handlers: Record<JobName, Handler> = {
     }
     return out;
   },
+  async DesignSocialImage(job) {
+    const { designSocialImage } = await import("@/server/social/design");
+    return designSocialImage(job.data.tenantId, job.data.entityId);
+  },
   async RefreshSuburbPrices() {
     const { refreshValuerGeneral } = await import("@/server/suburbs/vg-refresh");
     return refreshValuerGeneral();

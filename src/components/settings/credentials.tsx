@@ -64,6 +64,11 @@ const LABELS: Record<string, { label: string; hint: string; where: string }> = {
     hint: "Paired with the Client ID above (Primary Client Secret).",
     where: "linkedin.com/developers → OziRealty CRM → Auth",
   },
+  PEXELS_API_KEY: {
+    label: "Pexels API key (free photos)",
+    hint: "A second free photo library for social post images, beside Pixabay. Optional.",
+    where: "pexels.com/api → Your API key",
+  },
   GMAIL_APP_PASSWORD: {
     label: "Gmail app password",
     hint: "Sends property emails from admin@ozirealty.com.au through Google instead of Amazon SES.",

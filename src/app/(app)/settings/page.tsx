@@ -252,6 +252,7 @@ async function ConnectionsTab({ tenantId, meta, linkedin, why }: { tenantId: str
           <span className="text-2 text-[13px]">read-only, property 488352543</span>
         </Row>
         <Row label="Pixabay (free photos)">{process.env.PIXABAY_API_KEY ? <Ok>✓ Connected</Ok> : <Warn>Not set up</Warn>}</Row>
+        <Row label="Pexels (free photos)">{process.env.PEXELS_API_KEY || statuses.some((k) => k.name === "PEXELS_API_KEY" && k.configured) ? <Ok>✓ Connected</Ok> : <Warn>Optional: add the key in Keys below</Warn>}</Row>
       </Panel>
       {/* Social networks (owner, 2026-12-10): each shows here once connected; posting
           from the Social Media page needs the network connected AND a human approval. */}
