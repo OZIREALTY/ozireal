@@ -46,10 +46,27 @@ async function bytesOf(url: string): Promise<Uint8Array> {
 
 /** Instagram only takes JPEG: keep a JPEG copy beside the PNG, returned as a public URL. */
 async function jpegUrl(tenantId: string, pngUrl: string) {
-  const jpg = await sharp(await bytesOf(pngUrl)).flatten({ background: "#ffffff" }).jpeg({ quality: 90 }).toBuffer();
+  // Instagram's spec (2026-12-14, after a blank post): plain baseline sRGB JPEG, 4:2:0,
+  // no metadata, 1080 wide, aspect between 4:5 and 1.91:1.
+  const jpg = await sharp(await bytesOf(pngUrl))
+    .flatten({ background: "#ffffff" })
+    .resize({ width: 1080, height: 1350, fit: "cover" })
+    .toColorspace("srgb")
+    .jpeg({ quality: 90, progressive: false, chromaSubsampling: "4:2:0", mozjpeg: false })
+    .toBuffer();
   const key = `t/${tenantId}/b/${randomUUID()}.jpg`;
   await putMedia(key, new Uint8Array(jpg), "image/jpeg");
-  return SITE + mediaUrl(key);
+  const url = SITE + mediaUrl(key);
+  // Make sure the public link really serves the JPEG before Instagram fetches it.
+  for (let i = 0; i < 5; i++) {
+    const r = await fetch(url, { cache: "no-store" }).catch(() => null);
+    if (r?.ok && r.headers.get("content-type")?.startsWith("image/jpeg")) {
+      const n = (await r.arrayBuffer()).byteLength;
+      if (n === jpg.byteLength) return url;
+    }
+    await new Promise((res) => setTimeout(res, 2000));
+  }
+  throw new Error("The picture link did not load publicly, so it was not sent to Instagram. Try again.");
 }
 
 type Post = typeof socialPosts.$inferSelect;
@@ -84,18 +101,21 @@ async function toInstagram(tenantId: string, p: Post): Promise<Result> {
   const image = await jpegUrl(tenantId, p.imageUrl);
   const c = await fetch(`${GRAPH}/${page.igId}/media`, {
     method: "POST",
-    body: new URLSearchParams({ image_url: image, caption: p.body, access_token: token }),
+    body: new URLSearchParams({ image_url: image, caption: p.body.slice(0, 2200), access_token: token }),
   });
   const cj = (await c.json()) as { id?: string; error?: { message: string } };
   if (!c.ok || !cj.id) throw new Error(`Instagram: ${cj.error?.message ?? c.status}`);
   // The container must finish processing before it can be published.
-  for (let i = 0; i < 10; i++) {
-    const s = await fetch(`${GRAPH}/${cj.id}?fields=status_code&access_token=${encodeURIComponent(token)}`);
-    const sj = (await s.json()) as { status_code?: string };
-    if (sj.status_code === "FINISHED") break;
-    if (sj.status_code === "ERROR") throw new Error("Instagram could not read the picture.");
-    await new Promise((res) => setTimeout(res, 3000));
+  // Publish only once Instagram says the picture is fully processed (up to ~90 s).
+  let ready = false;
+  for (let i = 0; i < 30 && !ready; i++) {
+    const s = await fetch(`${GRAPH}/${cj.id}?fields=status_code,status&access_token=${encodeURIComponent(token)}`);
+    const sj = (await s.json()) as { status_code?: string; status?: string };
+    if (sj.status_code === "FINISHED") ready = true;
+    else if (sj.status_code === "ERROR" || sj.status_code === "EXPIRED") throw new Error(`Instagram could not read the picture (${sj.status ?? sj.status_code}).`);
+    else await new Promise((res) => setTimeout(res, 3000));
   }
+  if (!ready) throw new Error("Instagram was still processing the picture after 90 seconds. Try again.");
   const pub = await fetch(`${GRAPH}/${page.igId}/media_publish`, {
     method: "POST",
     body: new URLSearchParams({ creation_id: cj.id, access_token: token }),
