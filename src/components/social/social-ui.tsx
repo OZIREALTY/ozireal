@@ -48,9 +48,33 @@ export function IdeaBox({ plan, listings }: { ideas?: IdeaSeed[]; plan: PlanItem
   const [more, setMore] = React.useState(false);
   const [done, setDone] = React.useState<number | null>(null);
   const ref = React.useRef<HTMLTextAreaElement>(null);
+  const [photos, setPhotos] = React.useState<string[]>([]);
+  const [upErr, setUpErr] = React.useState("");
+  const [uploading, setUploading] = React.useState(0);
+  const fileRef = React.useRef<HTMLInputElement>(null);
+  const addFiles = async (files: File[]) => {
+    setUpErr("");
+    const imgs = files.filter((f) => f.type.startsWith("image/")).slice(0, Math.max(0, 4 - photos.length - uploading));
+    if (!imgs.length) return;
+    setUploading((n) => n + imgs.length);
+    for (const f of imgs) {
+      const fd = new FormData();
+      fd.append("file", f);
+      try {
+        const r = await fetch("/api/social-uploads", { method: "POST", body: fd });
+        const j = (await r.json()) as { url?: string; error?: string };
+        if (j.url) setPhotos((p) => (p.length < 4 ? [...p, j.url!] : p));
+        else setUpErr(j.error ?? "Upload failed.");
+      } catch {
+        setUpErr("Upload failed. Try again.");
+      }
+      setUploading((n) => n - 1);
+    }
+  };
   const a = useAction(createSocialIdea, {
     onSuccess: (d) => {
       setDone((d as { count: number }).count);
+      setPhotos([]);
       setIdea("");
       setListingId("");
       setSourceUrl("");
@@ -72,7 +96,7 @@ export function IdeaBox({ plan, listings }: { ideas?: IdeaSeed[]; plan: PlanItem
   };
   const go = () => {
     setDone(null);
-    a.run({ idea, networks: nets, style, tone, listingId: listingId || undefined, sourceUrl: sourceUrl || undefined });
+    a.run({ idea, networks: nets, style, tone, listingId: listingId || undefined, sourceUrl: sourceUrl || undefined, photos });
   };
 
   return (
@@ -84,10 +108,39 @@ export function IdeaBox({ plan, listings }: { ideas?: IdeaSeed[]; plan: PlanItem
           ref={ref}
           value={idea}
           onChange={(e) => setIdea(e.target.value)}
+          onPaste={(e) => {
+            const fs = Array.from(e.clipboardData.files);
+            if (fs.length) { e.preventDefault(); void addFiles(fs); }
+          }}
           rows={3}
           placeholder="e.g. Post about the Kilkenny apartments for young couples, fun tone, close to the beach"
           className="w-full rounded-xl border surface-3 px-3 py-2.5 text-[16px] sm:text-[15px] outline-none focus:border-[var(--accent)]"
         />
+        {(photos.length > 0 || uploading > 0) && (
+          <div className="flex flex-wrap gap-2.5 mt-3">
+            {photos.map((u, i) => (
+              <div key={u} className="relative w-24 h-[72px] rounded-lg bg-cover bg-center" style={{ backgroundImage: `url(${u})` }}>
+                <button type="button" aria-label="Remove photo" onClick={() => setPhotos((p) => p.filter((x) => x !== u))} className="absolute -top-2 -right-2 w-5 h-5 rounded-full bg-[#111827] text-white text-[11px] flex items-center justify-center">✕</button>
+                {i === 0 && <span className="absolute bottom-1 left-1 bg-white text-[10px] font-semibold px-1.5 rounded">Main</span>}
+              </div>
+            ))}
+            {Array.from({ length: uploading }).map((_, i) => (
+              <div key={`u${i}`} className="w-24 h-[72px] rounded-lg surface-3 animate-pulse flex items-center justify-center text-[11px] text-2">Uploading…</div>
+            ))}
+          </div>
+        )}
+        {photos.length + uploading < 4 && (
+          <div
+            onDragOver={(e) => e.preventDefault()}
+            onDrop={(e) => { e.preventDefault(); void addFiles(Array.from(e.dataTransfer.files)); }}
+            onClick={() => fileRef.current?.click()}
+            className="mt-2 cursor-pointer rounded-xl border-2 border-dashed border-[#c7cbe0] px-3 py-2 text-center text-[12.5px] text-2"
+          >
+            Drop or paste photos here · up to 4 · JPG, PNG, WebP
+          </div>
+        )}
+        <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp" multiple hidden onChange={(e) => { void addFiles(Array.from(e.target.files ?? [])); e.target.value = ""; }} />
+        {upErr && <p className="mt-1 text-[12.5px] text-red-600">{upErr}</p>}
         {sourceUrl && (
           <p className="mt-2 inline-flex items-center gap-2 rounded-full bg-[#eef3ff] text-[#0034C8] text-[12.5px] font-semibold px-3 py-1">
             🔗 Made from your {sourceUrl.startsWith("/blog/") ? "article" : "page"}: {sourceTitle}. Posts link back to it.
@@ -95,6 +148,7 @@ export function IdeaBox({ plan, listings }: { ideas?: IdeaSeed[]; plan: PlanItem
           </p>
         )}
         <div className="flex flex-wrap gap-1.5 mt-2">
+          <button type="button" onClick={() => fileRef.current?.click()} disabled={photos.length + uploading >= 4} className="rounded-full bg-[#111827] text-white px-2.5 py-1 text-[12px] font-semibold disabled:opacity-40">📷 Add photo</button>
           {STARTERS.map((s) => (
             <button key={s} type="button" onClick={() => { setIdea(s.slice(3)); ref.current?.focus(); }} className="rounded-full surface-3 px-2.5 py-1 text-[12px] text-2 hover:text-[var(--text)]">
               {s.trim().replace(/:$/, "")}

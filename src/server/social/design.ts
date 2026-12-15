@@ -105,7 +105,7 @@ function cleanSvg(svg: string): string {
   return s;
 }
 
-async function mediaBytes(url: string): Promise<Uint8Array | null> {
+export async function mediaBytes(url: string): Promise<Uint8Array | null> {
   const key = url.startsWith("/media/") ? url.slice(7) : null;
   if (!key) return null;
   const m = await getMedia(key);

@@ -10,6 +10,8 @@ import { pageTitle } from "@/server/queries/social";
 import { runTask } from "@/server/ai/run-task";
 import { loadPrompt } from "@/server/ai/prompts";
 import { enqueue } from "@/server/jobs/queues";
+import sharp from "sharp";
+import { mediaBytes } from "@/server/social/design";
 
 /**
  * Social Media hub (owner, 2026-12-10). One idea in Esi's words becomes one version per
@@ -47,8 +49,17 @@ export const createSocialIdea = defineAction({
     listingId: z.string().uuid().optional(),
     /** One of the agency's own pages (content plan): /blog/slug or a site path. */
     sourceUrl: z.string().regex(/^\/[a-z0-9\/-]{0,200}$/).optional(),
+    /** Esi's own photos, uploaded via /api/social-uploads. First = main. */
+    photos: z.array(z.string().regex(/^\/media\/t\/[0-9a-f-]{36}\/b\/[0-9a-f-]{36}\.jpg$/)).max(4).default([]),
   }),
   async handler(input, ctx) {
+    if (input.photos.some((u) => !u.startsWith(`/media/t/${ctx.tenantId}/`))) throw new ActionError("That photo is not yours.");
+    // The writer sees small copies, so the words match what the photos show.
+    const seen: string[] = [];
+    for (const u of input.photos) {
+      const b = await mediaBytes(u).catch(() => null);
+      if (b) seen.push((await sharp(b).resize(640, 640, { fit: "inside" }).jpeg({ quality: 70 }).toBuffer()).toString("base64"));
+    }
     const source = input.sourceUrl ? await sourceFacts(ctx.tx, input.sourceUrl) : null;
     let property: Record<string, unknown> | null = null;
     if (input.listingId) {
@@ -89,7 +100,12 @@ export const createSocialIdea = defineAction({
       messages: [
         {
           role: "user",
-          content: JSON.stringify({
+          content: [
+            ...seen.map((data) => ({ type: "image" as const, source: { type: "base64" as const, media_type: "image/jpeg" as const, data } })),
+            {
+              type: "text" as const,
+              text: (seen.length ? `Esi attached ${seen.length} photo(s) above; they will be the picture. Write so the words fit what they show, and never claim more than they show.\n\n` : "") +
+                JSON.stringify({
             idea: input.idea,
             networks: input.networks,
             tone: input.tone,
@@ -98,6 +114,8 @@ export const createSocialIdea = defineAction({
             source,
             today: new Date().toISOString().slice(0, 10),
           }),
+            },
+          ],
         },
       ],
       maxTokens: 6000,
@@ -112,7 +130,7 @@ export const createSocialIdea = defineAction({
     const rows = data.posts.filter((p) => wanted.has(p.network));
     if (!rows.length) throw new ActionError("The AI did not return any posts. Try again.");
     const made = await ctx.tx.insert(socialPosts).values(
-      rows.map((p) => ({
+      rows.map((p, i) => ({
         tenantId: ctx.tenantId,
         network: p.network,
         status: "draft" as const,
@@ -125,6 +143,7 @@ export const createSocialIdea = defineAction({
         style: data.style,
         tone: input.tone,
         imageStatus: "designing",
+        ...(input.photos.length ? { photoUrl: input.photos[i % input.photos.length], imageCredit: "Your photo" } : {}),
         sourceUrl: input.sourceUrl ?? null,
       })),
     ).returning({ id: socialPosts.id });
