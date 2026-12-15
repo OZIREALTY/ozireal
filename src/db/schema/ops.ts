@@ -244,6 +244,10 @@ export const socialPosts = pgTable(
     /** Link to the live post, and why it did not post (0048). */
     publishedUrl: text("published_url"),
     publishError: text("publish_error"),
+    /** The network's own id for the post, its reach, and when they were read (0049). */
+    externalId: text("external_id"),
+    reach: integer("reach"),
+    metricsAt: timestamp("metrics_at", { withTimezone: true }),
     scheduledFor: timestamp("scheduled_for", { withTimezone: true }),
     approvedAt: timestamp("approved_at", { withTimezone: true }),
     publishedAt: timestamp("published_at", { withTimezone: true }),

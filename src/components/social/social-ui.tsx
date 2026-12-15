@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { retrySocialPost, createContentTask, createSocialIdea, decideSocialGroup, editSocialVersion, redesignSocialImage, setSocialPhoto } from "@/server/actions/social";
 import { PhotoPicker, photoQuery } from "@/components/seo/photo-picker";
 import type { PlanItem } from "@/server/queries/social";
+import { inText, whenText } from "./waiting-list";
 
 /**
  * Social Media page, interactive parts (owner-approved preview, 2026-12-10): the idea
@@ -350,6 +351,8 @@ export type GroupView = {
     status?: string;
     publishedUrl?: string | null;
     publishError?: string | null;
+    dueAt?: string | null;
+    publishedAt?: string | null;
   }[];
 };
 
@@ -407,6 +410,14 @@ export function DraftGroup({ g }: { g: GroupView }) {
     }, 6000);
     return () => clearInterval(t);
   }, [designing, router]);
+  // A version due within the hour (or posting): look again every minute, so it turns
+  // into "Posted" without reloading (2026-12-15).
+  const dueSoon = g.posts.some((p) => p.status === "posting" || (p.dueAt && new Date(p.dueAt).getTime() - Date.now() < 3600_000 && p.status === "draft"));
+  React.useEffect(() => {
+    if (!dueSoon) return;
+    const t = setInterval(() => router.refresh(), 60_000);
+    return () => clearInterval(t);
+  }, [dueSoon, router]);
   return (
     <div className={`${box} mb-4`}>
       <div className="flex flex-wrap items-start gap-2 mb-3">
@@ -458,10 +469,17 @@ function PostState({ p }: { p: GroupView["posts"][number] }) {
   if (p.status === "published")
     return (
       <div className="px-2.5 py-1.5 text-[12px] font-bold bg-[#ecfdf3] text-[#15803d] flex items-center gap-2">
-        ✓ Posted
+        ✓ Posted{p.publishedAt ? ` ${whenText(p.publishedAt)}` : ""}
         {p.publishedUrl && (
           <a href={p.publishedUrl} target="_blank" rel="noreferrer" className="ml-auto underline">View post ↗</a>
         )}
+      </div>
+    );
+  if (p.dueAt && !p.publishError && p.status === "draft")
+    return (
+      <div className="px-2.5 py-1.5 text-[12px] font-bold bg-[#eef3ff] text-[#0034C8] flex items-center gap-2">
+        🕒 Goes out {whenText(p.dueAt)}
+        <span className="ml-auto font-semibold opacity-80">{inText(p.dueAt)}</span>
       </div>
     );
   if (p.status === "posting") return <div className="px-2.5 py-1.5 text-[12px] font-bold bg-[#eef3ff] text-[#0034C8] animate-pulse">Posting now…</div>;

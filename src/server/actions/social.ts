@@ -2,7 +2,7 @@
 
 import { z } from "zod";
 import { revalidatePath } from "next/cache";
-import { and, eq } from "drizzle-orm";
+import { and, eq, isNotNull } from "drizzle-orm";
 import { randomUUID } from "crypto";
 import { defineAction, ActionError } from "./action";
 import { blogPosts, listings, properties, socialPosts, suburbs, tasks } from "@/db/schema";
@@ -291,6 +291,43 @@ export const retrySocialPost = defineAction({
       .update(socialPosts)
       .set({ publishError: null })
       .where(and(eq(socialPosts.id, input.id), eq(socialPosts.status, "draft")));
+    revalidatePath("/content");
+    return { ok: true };
+  },
+});
+
+/**
+ * Waiting to go out (owner, 2026-12-15): one approved version. "now" posts it on the next
+ * run (within 5 minutes); a date sets its time. It stays approved either way: approval is
+ * what makes it postable, and this never approves anything.
+ */
+export const setSocialPostTime = defineAction({
+  input: z.object({ id: z.string().uuid(), at: z.union([z.literal("now"), z.string().datetime()]) }),
+  async handler(input, ctx) {
+    const when = input.at === "now" ? new Date() : new Date(input.at);
+    const [r] = await ctx.tx
+      .update(socialPosts)
+      .set({ scheduledFor: when, publishError: null })
+      .where(and(eq(socialPosts.id, input.id), eq(socialPosts.status, "draft"), isNotNull(socialPosts.approvedAt)))
+      .returning({ id: socialPosts.id });
+    if (!r) throw new ActionError("That post is no longer waiting to go out.");
+    await ctx.audit({ kind: "edit", action: input.at === "now" ? "Posted a social version now" : "Changed a social post time", target: input.id, entityType: "social_post", entityId: input.id });
+    revalidatePath("/content");
+    return { ok: true };
+  },
+});
+
+/** Take back approval of one version: it returns to waiting for Esi's OK. */
+export const unapproveSocialPost = defineAction({
+  input: z.object({ id: z.string().uuid() }),
+  async handler(input, ctx) {
+    const [r] = await ctx.tx
+      .update(socialPosts)
+      .set({ approvedAt: null, scheduledFor: null, publishError: null })
+      .where(and(eq(socialPosts.id, input.id), eq(socialPosts.status, "draft")))
+      .returning({ id: socialPosts.id });
+    if (!r) throw new ActionError("That post has already gone out.");
+    await ctx.audit({ kind: "edit", action: "Took back approval of a social version", target: input.id, entityType: "social_post", entityId: input.id });
     revalidatePath("/content");
     return { ok: true };
   },

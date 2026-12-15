@@ -44,7 +44,9 @@ export type JobName =
   /** entityId = a social_posts id: Claude designs its picture (2026-12-13). */
   | "DesignSocialImage"
   /** entityId = "all": post approved social versions whose time has come (every 5 min). */
-  | "PublishSocial";
+  | "PublishSocial"
+  /** entityId = "all": nightly reach and engagement of published social posts. */
+  | "SocialMetrics";
 
 export type JobPayload = {
   tenantId: string;

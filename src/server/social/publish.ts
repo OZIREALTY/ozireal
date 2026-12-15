@@ -7,6 +7,8 @@ import { getSecret } from "@/server/secrets";
 import { getMedia, mediaUrl, putMedia } from "@/server/media/s3";
 import { GRAPH, metaPage } from "./meta";
 import { linkedinProfile } from "./linkedin";
+import { bestTimes, dueAt } from "./best-times";
+export { dueAt };
 
 /**
  * Publishing (owner, 2026-12-13). Runs every 5 minutes and posts ONLY versions a human
@@ -17,26 +19,7 @@ import { linkedinProfile } from "./linkedin";
 
 const SITE = "https://www.ozirealty.com.au";
 
-/** "Best time" when Esi didn't pick one: the next of these Adelaide hours after approval. */
-const BEST_HOUR: Record<string, number> = { instagram: 18, facebook: 19, linkedin: 8, google_business: 10 };
-
-function adelaideHour(d: Date) {
-  return Number(new Intl.DateTimeFormat("en-AU", { timeZone: "Australia/Adelaide", hour: "numeric", hourCycle: "h23" }).format(d));
-}
-
-/** When an approved version is due. */
-export function dueAt(network: string, approvedAt: Date, scheduledFor: Date | null): Date {
-  if (scheduledFor) return scheduledFor;
-  const want = BEST_HOUR[network] ?? 10;
-  // Walk forward hour by hour (max 2 days) to the first wanted Adelaide hour.
-  const t = new Date(approvedAt);
-  t.setUTCMinutes(0, 0, 0);
-  for (let i = 0; i < 49; i++) {
-    t.setUTCHours(t.getUTCHours() + 1);
-    if (adelaideHour(t) === want) return t;
-  }
-  return t;
-}
+// When a post is due: best-times.ts (standard hours, or the hour the agency's own posts did best).
 
 async function bytesOf(url: string): Promise<Uint8Array> {
   const m = await getMedia(url.replace(/^\/media\//, ""));
@@ -70,7 +53,7 @@ async function jpegUrl(tenantId: string, pngUrl: string) {
 }
 
 type Post = typeof socialPosts.$inferSelect;
-type Result = { url: string | null };
+type Result = { url: string | null; externalId?: string | null };
 
 async function toFacebook(tenantId: string, p: Post): Promise<Result> {
   const page = await metaPage(tenantId);
@@ -90,7 +73,7 @@ async function toFacebook(tenantId: string, p: Post): Promise<Result> {
   const j = (await r.json()) as { id?: string; post_id?: string; error?: { message: string } };
   if (!r.ok || j.error) throw new Error(`Facebook: ${j.error?.message ?? r.status}`);
   const id = j.post_id ?? j.id;
-  return { url: id ? `https://www.facebook.com/${id}` : null };
+  return { url: id ? `https://www.facebook.com/${id}` : null, externalId: id ?? null };
 }
 
 async function toInstagram(tenantId: string, p: Post): Promise<Result> {
@@ -125,7 +108,7 @@ async function toInstagram(tenantId: string, p: Post): Promise<Result> {
   const link = await fetch(`${GRAPH}/${pj.id}?fields=permalink&access_token=${encodeURIComponent(token)}`)
     .then((r) => r.json() as Promise<{ permalink?: string }>)
     .catch(() => ({ permalink: undefined }));
-  return { url: link.permalink ?? `https://www.instagram.com/${page.igUsername ?? ""}` };
+  return { url: link.permalink ?? `https://www.instagram.com/${page.igUsername ?? ""}`, externalId: pj.id };
 }
 
 const LI = "https://api.linkedin.com/rest";
@@ -200,7 +183,7 @@ async function toLinkedIn(tenantId: string, p: Post): Promise<Result> {
     throw new Error(`LinkedIn: ${t.slice(0, 300) || r.status}`);
   }
   const id = r.headers.get("x-restli-id");
-  return { url: id ? `https://www.linkedin.com/feed/update/${id}` : null };
+  return { url: id ? `https://www.linkedin.com/feed/update/${id}` : null, externalId: id };
 }
 
 async function publishOne(tenantId: string, p: Post): Promise<Result> {
@@ -215,6 +198,7 @@ export async function publishDue() {
   let posted = 0;
   let failed = 0;
   for (const t of ts) {
+    const best = await bestTimes(t.id);
     const ready = await withTenant(t.id, (tx) =>
       tx
         .select()
@@ -222,7 +206,7 @@ export async function publishDue() {
         .where(and(eq(socialPosts.status, "draft"), isNotNull(socialPosts.approvedAt), isNull(socialPosts.publishError))),
     );
     for (const p of ready) {
-      if (!p.approvedAt || dueAt(p.network, p.approvedAt, p.scheduledFor) > new Date()) continue;
+      if (!p.approvedAt || dueAt(p.network, p.approvedAt, p.scheduledFor, best[p.network]?.hour) > new Date()) continue;
       if (p.imageStatus === "designing") continue; // wait for the picture
       // Claim it: only one run may post a version.
       const [claimed] = await withTenant(t.id, (tx) =>
@@ -236,7 +220,7 @@ export async function publishDue() {
       try {
         const r = await publishOne(t.id, p);
         await withTenant(t.id, (tx) =>
-          tx.update(socialPosts).set({ status: "published", publishedAt: new Date(), publishedUrl: r.url }).where(eq(socialPosts.id, p.id)),
+          tx.update(socialPosts).set({ status: "published", publishedAt: new Date(), publishedUrl: r.url, externalId: r.externalId ?? null }).where(eq(socialPosts.id, p.id)),
         );
         posted++;
       } catch (e) {

@@ -143,6 +143,10 @@ const handlers: Record<JobName, Handler> = {
     }
     return out;
   },
+  async SocialMetrics() {
+    const { collectSocialMetrics } = await import("@/server/social/metrics");
+    return collectSocialMetrics();
+  },
   async PublishSocial() {
     const { publishDue } = await import("@/server/social/publish");
     return publishDue();
@@ -188,6 +192,11 @@ export function startWorker() {
         "GmailContactsCheck",
         { pattern: "0 0 7 * * 1", tz: "Australia/Adelaide" },
         { name: "GmailContactsCheck", data: { tenantId: "all", entityId: "auto" } },
+      );
+      await getQueue().upsertJobScheduler(
+        "SocialMetrics",
+        { pattern: "0 45 2 * * *", tz: "Australia/Adelaide" },
+        { name: "SocialMetrics", data: { tenantId: "all", entityId: "all" } },
       );
       await getQueue().upsertJobScheduler(
         "PublishSocial",
