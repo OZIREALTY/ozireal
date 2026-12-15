@@ -1,5 +1,5 @@
 import { and, desc, eq, inArray, sql } from "drizzle-orm";
-import { listings, properties, suburbs, inspections } from "@/db/schema";
+import { listings, properties, suburbs, inspections, listingMedia } from "@/db/schema";
 import { publicQuery } from "./tenant";
 
 /**
@@ -358,6 +358,24 @@ export async function inspectionsForListing(
       )
       .orderBy(inspections.startsAt),
   );
+}
+
+/**
+ * Every photo and floor plan of one listing, in the agent's order (owner, 2026-12-15:
+ * "all the images which are uploaded should be visible"). Named fields only: the storage
+ * key and its alt text. Call it with the id of a listing listingBySlug already returned,
+ * so only advertised listings ever show their pictures.
+ */
+export type PublicPhoto = { key: string; alt: string | null; kind: "photo" | "floorplan" };
+export async function photosForListing(listingId: string): Promise<PublicPhoto[]> {
+  const rows = await publicQuery((tx) =>
+    tx
+      .select({ key: listingMedia.s3Key, alt: listingMedia.altText, kind: listingMedia.kind })
+      .from(listingMedia)
+      .where(and(eq(listingMedia.listingId, listingId), inArray(listingMedia.kind, ["photo", "floorplan"])))
+      .orderBy(sql`case when ${listingMedia.kind} = 'photo' then 0 else 1 end`, listingMedia.sortOrder, listingMedia.createdAt),
+  );
+  return rows as PublicPhoto[];
 }
 
 /* ------------------------------------------------------------- home page */

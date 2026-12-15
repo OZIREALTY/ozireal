@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { listingBySlug, inspectionsForListing } from "@/server/public/listings";
+import { listingBySlug, inspectionsForListing, photosForListing } from "@/server/public/listings";
+import { ListingGallery } from "@/components/public/listing-gallery";
 import { AGENCY } from "@/components/public/agency";
 
 /**
@@ -33,6 +33,7 @@ export default async function PropertyPage({ params }: Params) {
   const l = await listingBySlug((await params).slug);
   if (!l) notFound();
   const opens = l.status === "live" || l.status === "under_offer" ? await inspectionsForListing(l.id) : [];
+  const photos = await photosForListing(l.id);
   const done = l.status === "sold" || l.status === "leased";
   const price = done ? (l.resultDisplay ?? (l.status === "sold" ? "Sold" : "Leased")) : (l.priceDisplay ?? "Contact agent");
   const specs = [
@@ -82,31 +83,7 @@ export default async function PropertyPage({ params }: Params) {
             {[l.suburb, l.state, l.postcode].filter(Boolean).join(" ")}
           </p>
 
-          <div
-            style={{
-              position: "relative",
-              aspectRatio: "3 / 2",
-              borderRadius: 14,
-              overflow: "hidden",
-              margin: "20px 0",
-              background: "#EEF1F6",
-            }}
-          >
-            {l.coverPhoto ? (
-              <Image
-                src={`/media/${l.coverPhoto}`}
-                alt={l.address}
-                fill
-                priority
-                sizes="(max-width: 1000px) 100vw, 980px"
-                style={{ objectFit: "cover" }}
-              />
-            ) : (
-              <div style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", color: "#6B7280" }}>
-                Photos coming soon
-              </div>
-            )}
-          </div>
+          <ListingGallery photos={photos} label={l.address} />
 
           <div style={{ display: "flex", flexWrap: "wrap", gap: "8px 24px", alignItems: "baseline" }}>
             {/* The authored string, printed exactly. Never composed from a number. */}
@@ -164,7 +141,8 @@ export default async function PropertyPage({ params }: Params) {
                 <a href={AGENCY.phoneHref} className="btn">
                   Call {AGENCY.phone}
                 </a>
-                <Link href="/contact" className="btn btn--onink">
+                {/* Rentals go to the rental enquiry form (owner, 2026-12-15). */}
+                <Link href={l.type === "rent" ? "/rent-property-house-adelaide#enquire" : "/contact"} className="btn btn--onink">
                   Send an enquiry
                 </Link>
               </div>
