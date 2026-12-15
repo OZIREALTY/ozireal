@@ -31,7 +31,8 @@ export type ModelTier = "haiku" | "sonnet";
 const NO_TEMPERATURE = new Set<string>();
 /** For the Batch API, which cannot retry one request: has this model refused `temperature`? */
 export function refusesTemperature(model: string) {
-  return NO_TEMPERATURE.has(model);
+  // A fresh worker has not been refused yet; the 5-generation models refuse it outright.
+  return NO_TEMPERATURE.has(model) || /(sonnet|opus|haiku|fable)-5/.test(model);
 }
 
 /** The most output one call may ask for. Kept under the size that needs streaming. */
@@ -374,6 +375,15 @@ export async function markGenerationFailed(
   );
 }
 
+/** Batch results are logged here too (rule 7), at the batch discount. */
+export async function recordGeneration(
+  call: Pick<ClaudeCall, "tenantId" | "task" | "model" | "entity" | "promptVersion">,
+  r: Parameters<typeof ledger>[1],
+  priceFactor = 1,
+) {
+  return ledger(call as ClaudeCall, r, priceFactor);
+}
+
 async function ledger(
   call: ClaudeCall,
   r: {
@@ -383,6 +393,7 @@ async function ledger(
     succeeded: boolean;
     rawResponse?: string;
   },
+  priceFactor = 1,
 ): Promise<string> {
   const { getLlmConfig } = await import("./config");
   const config = await getLlmConfig(call.tenantId);
@@ -395,6 +406,7 @@ async function ledger(
       r.usage.cacheReadTokens * p.input * CACHE_READ_MULTIPLIER) /
       1_000_000 +
     (r.usage.webSearches ?? 0) * WEB_SEARCH_USD;
+  const billed = usd * priceFactor;
 
   const [row] = await withTenant(call.tenantId, (tx) =>
     tx
@@ -409,7 +421,7 @@ async function ledger(
         inputTokens: r.usage.inputTokens,
         outputTokens: r.usage.outputTokens,
         cachedInputTokens: r.usage.cacheReadTokens,
-        costAud: (usd * config.audPerUsd).toFixed(6),
+        costAud: (billed * config.audPerUsd).toFixed(6),
         latencyMs: r.latencyMs,
         entityType: call.entity?.type,
         entityId: call.entity?.id,
@@ -448,6 +460,6 @@ function withCacheMark(messages: ClaudeCall["messages"]): ClaudeCall["messages"]
 }
 
 /** Effort is accepted from the 4.6 generation on; Haiku 4.5 and older reject it. */
-function acceptsEffort(model: string) {
+export function acceptsEffort(model: string) {
   return /(sonnet|opus|haiku|fable|mythos)-(5|4-[6-9])/.test(model);
 }

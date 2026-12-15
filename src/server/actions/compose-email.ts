@@ -186,7 +186,7 @@ export const startComposeEmail = defineAction({
       entityId: c.id,
     });
     ctx.afterCommit(async () => {
-      for (const r of toDraft) await enqueue("DraftMatchEmail", { tenantId: ctx.tenantId, entityId: r.id });
+      if (toDraft.length) await enqueue("DraftCampaignBatch", { tenantId: ctx.tenantId, entityId: c.id });
     });
     revalidatePath("/campaigns");
     revalidatePath("/approvals");

@@ -1,4 +1,4 @@
-import { refusesTemperature, type ModelTier, type SystemBlock } from "./claude";
+import { acceptsEffort, refusesTemperature, type ModelTier, type SystemBlock } from "./claude";
 import { getLlmConfig } from "./config";
 
 /**
@@ -31,6 +31,7 @@ export type BatchRequest = {
   system?: SystemBlock[];
   messages: { role: "user" | "assistant"; content: string }[];
   maxTokens?: number;
+  effort?: "low" | "medium" | "high";
 };
 
 export async function createBatch(
@@ -51,6 +52,7 @@ export async function createBatch(
         params: {
           model: r.model === "haiku" ? config.fastModel : config.writingModel,
           max_tokens: r.maxTokens ?? 1200,
+          ...(r.effort && acceptsEffort(r.model === "haiku" ? config.fastModel : config.writingModel) ? { output_config: { effort: r.effort } } : {}),
           // Omitted for a model that has refused it on a live call (see callClaude).
           ...(refusesTemperature(r.model === "haiku" ? config.fastModel : config.writingModel)
             ? {}

@@ -38,7 +38,8 @@ const draftSchema = z.object({
   cards: z.preprocess((v) => (Array.isArray(v) ? v : []), z.array(emailCardSchema)).default([]),
 });
 
-export async function draftMatchEmail(tenantId: string, recipientId: string) {
+/** Everything a draft needs, read and consent-checked. null = nothing to draft. */
+export async function prepareDraft(tenantId: string, recipientId: string) {
   const ctx = await withTenant(tenantId, async (tx) => {
     const [r] = await tx
       .select({
@@ -80,11 +81,18 @@ export async function draftMatchEmail(tenantId: string, recipientId: string) {
     const facts = await draftFacts(tx, r.contactId, r.propertyId, extra.map((e) => e.propertyId));
     return { r, gate, person, brief, extra, ...facts };
   });
-  if (!ctx || !ctx.profile || (ctx.r.propertyId && !ctx.property)) return { skipped: true };
+  if (!ctx || !ctx.profile || (ctx.r.propertyId && !ctx.property)) return null;
   const { r, gate, person, brief, extra } = ctx;
-
   const request = draftRequest({ firstName: person.firstName, ...ctx, profile: ctx.profile, brief });
   const prompt = loadPrompt(brief ? COMPOSE_PROMPT : "match-email.v6");
+  return { r, gate, brief, extra, request, prompt };
+}
+type Prepared = NonNullable<Awaited<ReturnType<typeof prepareDraft>>>;
+
+export async function draftMatchEmail(tenantId: string, recipientId: string) {
+  const prep = await prepareDraft(tenantId, recipientId);
+  if (!prep) return { skipped: true };
+  const { r, brief, request, prompt } = prep;
   try {
     const { data, generationId } = await runTask(draftSchema, {
       task: brief ? "campaign-email" : "match-email",
@@ -99,6 +107,24 @@ export async function draftMatchEmail(tenantId: string, recipientId: string) {
       promptVersion: prompt.version,
     });
 
+    await fileDraft(tenantId, prep, data, generationId);
+    return { drafted: true };
+  } catch (e) {
+    if (e instanceof ClaudeError && e.retryable) throw e;
+    const reason =
+      e instanceof TaskOutputError ? "The AI's draft could not be read. Try drafting again." : `Drafting failed: ${(e instanceof Error ? e.message : String(e)).slice(0, 160)}`;
+    await blockRecipient(tenantId, r.id, reason);
+    return { failed: true };
+  }
+}
+
+async function blockRecipient(tenantId: string, id: string, reason: string) {
+  await withTenant(tenantId, (tx) => tx.update(campaignRecipients).set({ blockedReason: reason }).where(eq(campaignRecipients.id, id)));
+}
+
+/** File a validated draft in the approval queue (idempotent). */
+async function fileDraft(tenantId: string, prep: Prepared, data: z.infer<typeof draftSchema>, generationId: string) {
+  const { r, gate, extra } = prep;
     await withTenant(tenantId, async (tx) => {
       // Re-check idempotency inside the write: two runs must not file two drafts.
       const [now] = await tx
@@ -132,16 +158,6 @@ export async function draftMatchEmail(tenantId: string, recipientId: string) {
         .set({ status: "in_approval" })
         .where(and(eq(campaigns.id, r.campaignId), inArray(campaigns.status, ["draft"])));
     });
-    return { drafted: true };
-  } catch (e) {
-    if (e instanceof ClaudeError && e.retryable) throw e;
-    const reason =
-      e instanceof TaskOutputError ? "The AI's draft could not be read. Try drafting again." : `Drafting failed: ${(e instanceof Error ? e.message : String(e)).slice(0, 160)}`;
-    await withTenant(tenantId, (tx) =>
-      tx.update(campaignRecipients).set({ blockedReason: reason }).where(eq(campaignRecipients.id, r.id)),
-    );
-    return { failed: true };
-  }
 }
 
 /** The composer's brief (Campaigns, 2026-11-20): what the email is about, and its tone. */
@@ -231,3 +247,95 @@ export function draftRequest(o: {
 }
 
 export { draftSchema };
+
+/**
+ * A whole campaign through the Batch API (AI cost, 2026-12-15): half price, drafts land in
+ * minutes instead of seconds. Same prompt, model and checks as a live draft; every result
+ * is logged (rule 7) and validated (§9). Small campaigns, anything the batch could not
+ * draft, and any failure fall back to the live one-at-a-time path, so nobody is lost.
+ * The batch id is kept on the job, so a worker restart resumes polling instead of paying twice.
+ */
+const BATCH_MIN = 6;
+export async function draftCampaignBatch(
+  tenantId: string,
+  campaignId: string,
+  job: { data: { batchId?: string }; attemptsMade: number; updateData(d: unknown): Promise<void> },
+) {
+  const { createBatch, getBatch, getBatchResults } = await import("@/server/ai/batch");
+  const { recordGeneration } = await import("@/server/ai/claude");
+  const { enqueue } = await import("@/server/jobs/queues");
+  const { extractJson } = await import("@/server/ai/run-task");
+  const { isNull } = await import("drizzle-orm");
+  const { getLlmConfig } = await import("@/server/ai/config");
+  const writingModel = (await getLlmConfig(tenantId)).writingModel;
+
+  const ids = await withTenant(tenantId, (tx) =>
+    tx
+      .select({ id: campaignRecipients.id })
+      .from(campaignRecipients)
+      .where(and(eq(campaignRecipients.campaignId, campaignId), isNull(campaignRecipients.approvalItemId), isNull(campaignRecipients.blockedReason))),
+  ).then((r) => r.map((x) => x.id));
+  const live = async (left: string[]) => {
+    for (const id of left) await enqueue("DraftMatchEmail", { tenantId, entityId: id });
+    return { live: left.length };
+  };
+  if (ids.length < BATCH_MIN && !job.data.batchId) return live(ids);
+
+  const preps = new Map<string, Prepared>();
+  for (const id of ids) {
+    const p = await prepareDraft(tenantId, id);
+    if (p) preps.set(id, p);
+  }
+  let batchId = job.data.batchId;
+  try {
+    if (!batchId) {
+      if (!preps.size) return { drafted: 0 };
+      const b = await createBatch(
+        tenantId,
+        [...preps.entries()].map(([id, p]) => ({
+          customId: id,
+          model: "sonnet" as const,
+          output: "structured" as const,
+          system: [{ text: p.prompt.text, cache: true }],
+          messages: [{ role: "user" as const, content: p.request }],
+          maxTokens: 8000,
+          effort: "low" as const,
+        })),
+      );
+      batchId = b.id;
+      await job.updateData({ ...(job.data as object), batchId });
+    }
+    const started = Date.now();
+    let st = await getBatch(batchId);
+    while (st.processingStatus !== "ended") {
+      if (Date.now() - started > 24 * 3600_000) throw new Error("batch took too long");
+      await new Promise((r) => setTimeout(r, 30_000));
+      st = await getBatch(batchId);
+    }
+    const results = st.resultsUrl ? await getBatchResults(st.resultsUrl) : [];
+    let drafted = 0;
+    for (const res of results) {
+      const p = preps.get(res.customId);
+      if (!p || !res.succeeded || !res.text || !res.usage) continue;
+      const call = { tenantId, task: p.brief ? "campaign-email" : "match-email", model: "sonnet" as const, entity: { type: "campaign_recipient", id: p.r.id }, promptVersion: p.prompt.version };
+      const json = extractJson(res.text);
+      const parsed = json === null ? null : draftSchema.safeParse(json);
+      const genId = await recordGeneration(
+        call,
+        { model: writingModel, usage: res.usage, latencyMs: 0, succeeded: !!parsed?.success, ...(parsed?.success ? {} : { rawResponse: res.text.slice(0, 20_000) }) },
+        0.5,
+      );
+      if (!parsed?.success) continue;
+      await fileDraft(tenantId, p, parsed.data, genId);
+      preps.delete(res.customId);
+      drafted++;
+    }
+    const left = await live([...preps.keys()]);
+    return { drafted, ...left };
+  } catch (e) {
+    // A blip while a batch is running: retry the job, which resumes the same batch.
+    if (batchId && job.attemptsMade < 3) throw e;
+    console.error("[campaign batch] falling back to live drafts:", e instanceof Error ? e.message : e);
+    return live([...preps.keys()]);
+  }
+}

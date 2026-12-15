@@ -88,7 +88,7 @@ export const startMatchEmails = defineAction({
     });
 
     ctx.afterCommit(async () => {
-      for (const r of recipients) await enqueue("DraftMatchEmail", { tenantId: ctx.tenantId, entityId: r.id });
+      if (recipients.length) await enqueue("DraftCampaignBatch", { tenantId: ctx.tenantId, entityId: c.id });
     });
     revalidatePath("/matching");
     return { campaignId: c.id, count: ids.length, held: held.size };

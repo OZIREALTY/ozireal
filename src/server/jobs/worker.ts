@@ -81,6 +81,11 @@ const handlers: Record<JobName, Handler> = {
     const { draftMatchEmail } = await import("@/server/match-email/draft");
     return draftMatchEmail(job.data.tenantId, job.data.entityId);
   },
+  async DraftCampaignBatch(job) {
+    // A whole campaign at half price (2026-12-15); small ones and leftovers go live.
+    const { draftCampaignBatch } = await import("@/server/match-email/draft");
+    return draftCampaignBatch(job.data.tenantId, job.data.entityId, job as unknown as Parameters<typeof draftCampaignBatch>[2]);
+  },
   async RunBuildingCheck(job) {
     const { runBuildingCheck } = await import("@/server/building-check/run");
     return runBuildingCheck(job.data.tenantId, job.data.entityId);

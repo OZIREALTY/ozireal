@@ -3,6 +3,7 @@
 import { z } from "zod";
 import { revalidatePath } from "next/cache";
 import { and, eq, ne } from "drizzle-orm";
+import type { ContentBlock } from "@/server/ai/claude";
 import { defineAction, ActionError } from "./action";
 import { blogPosts } from "@/db/schema";
 
@@ -385,16 +386,26 @@ export const suggestForPost = defineAction({
         messages: [
           {
             role: "user",
+            // The article first, cached: the next suggestion on the same article reads it at a
+            // tenth of the price (AI cost, 2026-12-15). What changes per click comes after.
             content: [
-              `TASK: ${input.task}${input.instruction ? ` - ${input.instruction}` : ""}`,
-              feedback,
-              "",
-              `Title: ${input.post.title}`,
-              `Target search: ${input.post.targetSearch || "(not set)"}`,
-              `SEO description: ${input.post.description || "(empty)"}`,
-              "Blocks:",
-              JSON.stringify(input.post.blocks.map((b, i) => ({ i, ...b }))).slice(0, 40000),
-            ].join("\n"),
+              {
+                type: "text" as const,
+                text: "Blocks:\n" + JSON.stringify(input.post.blocks.map((b, i) => ({ i, ...b }))).slice(0, 40000),
+                cache_control: { type: "ephemeral" },
+              } as unknown as ContentBlock,
+              {
+                type: "text" as const,
+                text: [
+                  `Title: ${input.post.title}`,
+                  `Target search: ${input.post.targetSearch || "(not set)"}`,
+                  `SEO description: ${input.post.description || "(empty)"}`,
+                  "",
+                  `TASK: ${input.task}${input.instruction ? ` - ${input.instruction}` : ""}`,
+                  feedback,
+                ].join("\n"),
+              },
+            ],
           },
         ],
         maxTokens: 6000,

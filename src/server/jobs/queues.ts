@@ -31,6 +31,8 @@ export type JobName =
   | "RunBuildingCheck"
   /** entityId = a campaign_recipients id: draft that person's matched-property email. */
   | "DraftMatchEmail"
+  /** entityId = a campaign id: draft all its emails through the half-price Batch API. */
+  | "DraftCampaignBatch"
   /** entityId = an audience_runs id: read every client and pick who suits the property. */
   | "FindAudience"
   /** entityId = "all": read the agency Gmail for replies to emails the CRM sent. */

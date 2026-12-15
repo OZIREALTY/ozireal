@@ -258,7 +258,7 @@ export async function designSocialImage(tenantId: string, postId: string, lastTr
       const look = await sharp(png).resize(800, 800, { fit: "inside" }).jpeg({ quality: 80 }).toBuffer();
       const { data: rev } = await runTask(review, {
         task: "social-image-review",
-        model: "sonnet",
+        model: "haiku",
         output: "structured",
         system: [{ text: prompt.text, cache: true }],
         messages: [
