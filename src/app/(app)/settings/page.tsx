@@ -63,8 +63,8 @@ function Panel({ title, desc, children }: { title: string; desc: string; childre
 }
 const linkBtn = "rounded-[10px] border surface-2 px-3 min-h-8 inline-flex items-center text-[13px] font-bold hover:surface-3";
 
-export default async function SettingsPage({ searchParams }: { searchParams: Promise<{ tab?: string; meta?: string; linkedin?: string; why?: string }> }) {
-  const { tab: raw, meta, linkedin, why } = await searchParams;
+export default async function SettingsPage({ searchParams }: { searchParams: Promise<{ tab?: string; meta?: string; linkedin?: string; google?: string; why?: string }> }) {
+  const { tab: raw, meta, linkedin, google, why } = await searchParams;
   const tab: Tab = (TABS.find((t) => t.k === raw)?.k ?? "account") as Tab;
   const [agency, settings, tenantId] = await Promise.all([getAgency(), getSettings(), currentTenantId()]);
   const session = await auth();
@@ -121,7 +121,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
 
           {tab === "ai" && <AiTab tenantId={tenantId} spent={spent} budget={budget} />}
 
-          {tab === "connections" && <ConnectionsTab tenantId={tenantId} meta={meta} linkedin={linkedin} why={why} />}
+          {tab === "connections" && <ConnectionsTab tenantId={tenantId} meta={meta} linkedin={linkedin} google={google} why={why} />}
 
           {tab === "compliance" && (
             <>
@@ -224,12 +224,13 @@ async function AiTab({ tenantId, spent, budget }: { tenantId: string; spent: str
   );
 }
 
-async function ConnectionsTab({ tenantId, meta, linkedin, why }: { tenantId: string; meta?: string; linkedin?: string; why?: string }) {
-  const statuses = (await getSecretStatus(tenantId)).filter((x) => !["GOOGLE_CONTACTS_REFRESH_TOKEN", "GOOGLE_CALENDAR_REFRESH_TOKEN", "META_PAGE_TOKEN", "META_PAGE", "LINKEDIN_TOKEN", "LINKEDIN_PROFILE"].includes(x.name));
+async function ConnectionsTab({ tenantId, meta, linkedin, google, why }: { tenantId: string; meta?: string; linkedin?: string; google?: string; why?: string }) {
+  const statuses = (await getSecretStatus(tenantId)).filter((x) => !["GOOGLE_CONTACTS_REFRESH_TOKEN", "GOOGLE_CALENDAR_REFRESH_TOKEN", "META_PAGE_TOKEN", "META_PAGE", "LINKEDIN_TOKEN", "LINKEDIN_PROFILE", "GBP_REFRESH_TOKEN", "GBP_PROFILE"].includes(x.name));
   const { metaApp, metaPage } = await import("@/server/social/meta");
   const [mApp, mPage] = await Promise.all([metaApp(tenantId).catch(() => null), metaPage(tenantId)]);
   const { linkedinApp, linkedinProfile } = await import("@/server/social/linkedin");
   const [lApp, lProf] = await Promise.all([linkedinApp(tenantId).catch(() => null), linkedinProfile(tenantId)]);
+  const gProf = await import("@/server/social/gbp").then((m) => m.gbpProfile(tenantId));
   const lExpired = lProf ? new Date(lProf.expiresAt).getTime() < Date.now() : false;
   const metaBtn = mApp ? <a href="/api/social/connect/meta" className={linkBtn}>{mPage ? "Reconnect" : "Connect"}</a> : null;
   const [contacts, calendar, st] = await Promise.all([getSecret(tenantId, "GOOGLE_CONTACTS_REFRESH_TOKEN").catch(() => null), getSecret(tenantId, "GOOGLE_CALENDAR_REFRESH_TOKEN").catch(() => null), systemStatus()]);
@@ -261,6 +262,11 @@ async function ConnectionsTab({ tenantId, meta, linkedin, why }: { tenantId: str
           {linkedin === "connected" ? "✓ LinkedIn connected." : linkedin === "needs-keys" ? "Enter the LinkedIn Client ID and Client Secret under Keys and passwords first, then Connect." : linkedin === "cancelled" ? "LinkedIn connect was cancelled." : `LinkedIn connect didn't work${why ? `: ${why}` : "."}`}
         </p>
       )}
+      {google && (
+        <p className={`mb-3 rounded-lg px-3 py-2 text-[13.5px] font-semibold ${google === "connected" ? "bg-[#ecfdf3] text-[#15803d]" : "bg-[#fff7ed] text-[#b45309]"}`}>
+          {google === "connected" ? "✓ Google Business connected." : google === "cancelled" ? "Google Business connect was cancelled." : `Google Business connect didn't work${why ? `: ${why}` : "."}`}
+        </p>
+      )}
       {meta && (
         <p className={`mb-3 rounded-lg px-3 py-2 text-[13.5px] font-semibold ${meta === "connected" ? "bg-[#ecfdf3] text-[#15803d]" : "bg-[#fff7ed] text-[#b45309]"}`}>
           {meta === "connected" ? "✓ Facebook connected." : meta === "needs-keys" ? "Enter the Meta App ID and App Secret under Keys and passwords first, then Connect." : meta === "cancelled" ? "Facebook connect was cancelled." : `Facebook connect didn't work${why ? `: ${why}` : "."}`}
@@ -281,14 +287,10 @@ async function ConnectionsTab({ tenantId, meta, linkedin, why }: { tenantId: str
             {lProf && !lExpired ? `posts to your profile · sign-in lasts until ${new Date(lProf.expiresAt).toLocaleDateString("en-AU", { day: "numeric", month: "short" })}` : !lApp ? "Enter the LinkedIn Client ID and Secret under Keys below, then Connect" : "Your profile; company page later"}
           </span>
         </Row>
-        {[
-          ["Google Business Profile", "Needs Google to approve API access"],
-        ].map(([label, note]) => (
-          <Row key={label} label={label} action={<Link href="/content" className={linkBtn}>Social Media</Link>}>
-            <Warn>Not connected yet</Warn>
-            <span className="text-2 text-[13px]">{note}</span>
-          </Row>
-        ))}
+        <Row label="Google Business Profile" action={<a href="/api/social/connect/google" className={linkBtn}>{gProf ? "Reconnect" : "Connect"}</a>}>
+          {gProf ? <Ok>✓ Connected: {gProf.title}</Ok> : <Warn>Not connected yet</Warn>}
+          <span className="text-2 text-[13px]">{gProf ? "posts to your Google profile with a Learn more button" : "Sign in with the Google account that manages your business profile"}</span>
+        </Row>
       </Panel>
       <Panel title="🔑 Keys and passwords" desc="Stored encrypted. Only the last 4 characters are ever shown, so you can tell which key is which.">
         <CredentialsCard statuses={statuses} encryptionReady={secretsConfigured()} />

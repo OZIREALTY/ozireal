@@ -51,6 +51,9 @@ export const SECRET_NAMES = [
   "LINKEDIN_PROFILE",
   /** Pexels free photos (2026-12-13): optional second stock library for social images. */
   "PEXELS_API_KEY",
+  /** Google Business Profile (2026-12-16): long-lived sign-in and chosen location (JSON), written by Connect. */
+  "GBP_REFRESH_TOKEN",
+  "GBP_PROFILE",
 ] as const;
 export type SecretName = (typeof SECRET_NAMES)[number];
 

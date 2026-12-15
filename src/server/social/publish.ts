@@ -7,6 +7,7 @@ import { getSecret } from "@/server/secrets";
 import { getMedia, mediaUrl, putMedia } from "@/server/media/s3";
 import { GRAPH, metaPage } from "./meta";
 import { linkedinProfile } from "./linkedin";
+import { postToGbp } from "./gbp";
 import { bestTimes, dueAt } from "./best-times";
 export { dueAt };
 
@@ -190,7 +191,11 @@ async function publishOne(tenantId: string, p: Post): Promise<Result> {
   if (p.network === "facebook") return toFacebook(tenantId, p);
   if (p.network === "instagram") return toInstagram(tenantId, p);
   if (p.network === "linkedin") return toLinkedIn(tenantId, p);
-  throw new Error("Google Business is not connected yet (waiting for Google's approval).");
+  return postToGbp(tenantId, {
+    body: p.body,
+    imageUrl: p.imageUrl ? SITE + p.imageUrl : null,
+    link: SITE + (p.sourceUrl ?? "/"),
+  });
 }
 
 export async function publishDue() {

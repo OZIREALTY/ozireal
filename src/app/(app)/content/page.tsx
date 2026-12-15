@@ -8,6 +8,7 @@ import { getSocialVisits } from "@/server/seo/ga4";
 import { auth } from "@/auth";
 import { metaPage } from "@/server/social/meta";
 import { linkedinProfile } from "@/server/social/linkedin";
+import { gbpProfile } from "@/server/social/gbp";
 import { bestTimes, dueAt, MIN_POSTS } from "@/server/social/best-times";
 import { WaitingList, type WaitingItem } from "@/components/social/waiting-list";
 
@@ -49,6 +50,7 @@ export default async function SocialPage({ searchParams }: { searchParams: Promi
   const [{ tab = "create" }, hub, listingOpts, visits, plan] = await Promise.all([searchParams, socialHub(), listingOptions(), getSocialVisits(30), contentPlan()]);
   const tenantId = (await auth())?.user?.tenantId ?? "";
   const [mp, lp] = tenantId ? await Promise.all([metaPage(tenantId), linkedinProfile(tenantId)]) : [null, null];
+  const gp = tenantId ? await gbpProfile(tenantId) : null;
   const best: Best = tenantId ? await bestTimes(tenantId) : {};
   // Every approved version not yet out, soonest first (Calendar tab, 2026-12-15).
   const all = [...hub.waiting, ...hub.approved, ...hub.published];
@@ -74,7 +76,7 @@ export default async function SocialPage({ searchParams }: { searchParams: Promi
     facebook: mp?.pageName ?? null,
     instagram: mp?.igUsername ? "@" + mp.igUsername : mp?.igId ? "connected" : null,
     linkedin: lp && new Date(lp.expiresAt).getTime() > Date.now() ? lp.name : null,
-    google_business: null,
+    google_business: gp?.title ?? null,
   };
   const socialUsers = visits?.reduce((s, v) => s + v.users, 0) ?? null;
   const prevUsers = visits?.reduce((s, v) => s + v.prevUsers, 0) ?? null;
