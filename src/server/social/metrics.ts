@@ -18,13 +18,28 @@ type FbPost = {
   shares?: { count?: number };
 };
 
+/**
+ * Meta retired post_impressions_unique in late 2025 ("must be a valid insights metric",
+ * seen 2026-12-16). Reach is now unique viewers; try that first, the old name as a
+ * fallback, and never let a reach failure lose the likes, comments and shares.
+ */
+const FB_REACH = ["post_total_media_view_unique", "post_impressions_unique"];
+
 async function facebook(id: string, token: string) {
-  const fields = "insights.metric(post_impressions_unique),reactions.summary(total_count).limit(0),comments.summary(total_count).limit(0),shares";
-  const r = await fetch(`${GRAPH}/${id}?fields=${fields}&access_token=${encodeURIComponent(token)}`);
+  const r = await fetch(`${GRAPH}/${id}?fields=reactions.summary(total_count).limit(0),comments.summary(total_count).limit(0),shares&access_token=${encodeURIComponent(token)}`);
   const j = (await r.json()) as FbPost & { error?: { message: string } };
   if (j.error) throw new Error(j.error.message);
-  const reach = j.insights?.data?.find((d) => d.name === "post_impressions_unique")?.values?.[0]?.value ?? null;
   const engagement = (j.reactions?.summary?.total_count ?? 0) + (j.comments?.summary?.total_count ?? 0) + (j.shares?.count ?? 0);
+  let reach: number | null = null;
+  for (const metric of FB_REACH) {
+    const ir = await fetch(`${GRAPH}/${id}/insights?metric=${metric}&access_token=${encodeURIComponent(token)}`);
+    const ij = (await ir.json()) as { data?: { name: string; values?: { value: number }[] }[]; error?: { message: string } };
+    const v = ij.data?.find((d) => d.name === metric)?.values?.[0]?.value;
+    if (!ij.error && typeof v === "number") {
+      reach = v;
+      break;
+    }
+  }
   return { reach, engagement };
 }
 

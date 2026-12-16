@@ -33,6 +33,7 @@ export async function networkStats(tenantId: string, days = 30): Promise<Record<
           network: socialPosts.network,
           posts: sql<number>`count(*)::int`,
           measured: sql<number>`count(${socialPosts.metricsAt})::int`,
+          withReach: sql<number>`count(${socialPosts.reach})::int`,
           reach: sql<number>`coalesce(sum(${socialPosts.reach}), 0)::int`,
           engagement: sql<number>`coalesce(sum(case when ${socialPosts.metricsAt} is not null then ${socialPosts.engagement} end), 0)::int`,
         })
@@ -48,13 +49,13 @@ export async function networkStats(tenantId: string, days = 30): Promise<Record<
   ]);
   const posted = (n: string) => {
     const r = byNet.get(n);
-    return { posts: r?.posts ?? 0, measured: r?.measured ?? 0, reach: r?.reach ?? 0, engagement: r?.engagement ?? 0 };
+    return { posts: r?.posts ?? 0, measured: r?.measured ?? 0, withReach: r?.withReach ?? 0, reach: r?.reach ?? 0, engagement: r?.engagement ?? 0 };
   };
   const meta = (n: "facebook" | "instagram", followers: number | null): NetStat => {
     const p = posted(n);
     return {
       followers,
-      reach: p.measured ? p.reach : null,
+      reach: p.withReach ? p.reach : null,
       engagement: p.measured ? p.engagement : null,
       posts: p.posts,
       note: !page ? "Not connected" : p.posts === 0 ? `No posts in the last ${days} days` : p.measured === 0 ? "Numbers arrive overnight" : null,
