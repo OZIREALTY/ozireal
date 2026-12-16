@@ -12,6 +12,7 @@ import {
   suburbs,
   matches,
   contacts,
+  approvalItems,
 } from "@/db/schema";
 
 /**
@@ -276,5 +277,68 @@ export const cancelCampaign = defineAction({
     revalidatePath("/campaigns");
     revalidatePath("/dashboard");
     return { cancelled: true };
+  },
+});
+
+/**
+ * "Cancel these emails" (owner, 2026-12-16): discard every draft still waiting for this
+ * campaign and stop the campaign. Sent rows are untouched (they are evidence). The
+ * drafts are rejected with a fixed reason and a shared time, so Undo can put back
+ * exactly those and nothing else. Reduces what can go out; never sends anything.
+ */
+const CANCEL_REASON = "Cancelled by the agent: whole campaign";
+
+export const cancelCampaignDrafts = defineAction({
+  input: z.object({ campaignId: z.string().uuid() }),
+  async handler(input, ctx) {
+    const [c] = await ctx.tx.select({ name: campaigns.name, status: campaigns.status }).from(campaigns).where(eq(campaigns.id, input.campaignId)).limit(1);
+    if (!c) throw new ActionError("That campaign no longer exists.");
+    const at = new Date();
+    const gone = await ctx.tx
+      .update(approvalItems)
+      .set({ status: "rejected", rejectReason: CANCEL_REASON, reviewedByUserId: ctx.userId, reviewedAt: at })
+      .where(and(eq(approvalItems.campaignId, input.campaignId), eq(approvalItems.status, "pending")))
+      .returning({ id: approvalItems.id });
+    if (c.status !== "sent" && c.status !== "cancelled") {
+      await ctx.tx.update(campaigns).set({ status: "cancelled" }).where(eq(campaigns.id, input.campaignId));
+    }
+    await ctx.audit({
+      kind: "reject",
+      action: "Cancelled a campaign's waiting emails",
+      target: c.name,
+      entityType: "campaign",
+      entityId: input.campaignId,
+      metadata: { drafts: gone.length, from: c.status },
+    });
+    revalidatePath("/campaigns");
+    revalidatePath("/dashboard");
+    return { cancelled: gone.length, at: at.toISOString(), previousStatus: c.status };
+  },
+});
+
+/** Undo of the above: only the drafts that cancel discarded, and the campaign's old status. */
+export const restoreCampaignDrafts = defineAction({
+  input: z.object({ campaignId: z.string().uuid(), at: z.coerce.date(), previousStatus: z.string().max(40) }),
+  async handler(input, ctx) {
+    const back = await ctx.tx
+      .update(approvalItems)
+      .set({ status: "pending", rejectReason: null, reviewedByUserId: null, reviewedAt: null })
+      .where(
+        and(
+          eq(approvalItems.campaignId, input.campaignId),
+          eq(approvalItems.status, "rejected"),
+          eq(approvalItems.rejectReason, CANCEL_REASON),
+          eq(approvalItems.reviewedAt, input.at),
+        ),
+      )
+      .returning({ id: approvalItems.id });
+    const prev = input.previousStatus as typeof campaigns.$inferSelect.status;
+    if (prev !== "cancelled" && prev !== "sent") {
+      await ctx.tx.update(campaigns).set({ status: prev }).where(and(eq(campaigns.id, input.campaignId), eq(campaigns.status, "cancelled")));
+    }
+    await ctx.audit({ kind: "edit", action: "Undid cancelling a campaign's emails", target: `${back.length} drafts`, entityType: "campaign", entityId: input.campaignId });
+    revalidatePath("/campaigns");
+    revalidatePath("/dashboard");
+    return { restored: back.length };
   },
 });

@@ -9,6 +9,7 @@ import { DateApply } from "@/components/ui/date-apply";
 import type { TodayBatch, TodayEnquiry, TodayMeeting, TodayTask } from "@/server/queries/today";
 import { completeTask, reopenTask, updateTask } from "@/server/actions/ops";
 import { openAssistant } from "@/components/assistant/ask-button";
+import { cancelEmails } from "@/components/campaigns/cancel-emails";
 import { InboxTab, inboxOpenCount } from "@/components/dashboard/inbox-tab";
 import type { InboxTab as InboxData } from "@/server/queries/inbox";
 
@@ -89,6 +90,7 @@ export function MobileToday({ data, firstName, inbox }: { data: Data; firstName:
   const [sort, setSort] = React.useState<Sort>("urgent");
   const [view, setView] = React.useState<"cards" | "list">("cards");
   const [menu, setMenu] = React.useState<string | null>(null);
+  const [cancelAsk, setCancelAsk] = React.useState<string | null>(null);
   React.useEffect(() => {
     try {
       const v = JSON.parse(localStorage.getItem("today-view") ?? "{}");
@@ -229,6 +231,32 @@ export function MobileToday({ data, firstName, inbox }: { data: Data; firstName:
               {i.kind === "task" ? (
                 <button type="button" className={item} onClick={() => { setMenu(null); void done(i); }}>✓ Mark done</button>
               ) : null}
+              {i.kind === "emails" && !i.campaignId.startsWith("single-") && (
+                cancelAsk === k ? (
+                  <div className="px-2.5 py-2">
+                    <p className="text-[13px] mb-2">Cancel all {i.count} waiting emails? Nothing is sent, and the campaign stops.</p>
+                    <div className="flex gap-2">
+                      <button
+                        type="button"
+                        className="rounded-[10px] bg-[#b02f2f] text-white px-3 min-h-9 text-[13.5px] font-bold"
+                        onClick={async () => {
+                          setMenu(null);
+                          setCancelAsk(null);
+                          const r = await cancelEmails(i.campaignId);
+                          if (r.undo) setGone((g) => new Set(g).add(k));
+                          show(r.msg, r.undo ? async () => { await r.undo!(); setGone((g) => { const n = new Set(g); n.delete(k); return n; }); } : undefined);
+                          router.refresh();
+                        }}
+                      >
+                        Yes, cancel {i.count}
+                      </button>
+                      <button type="button" className="rounded-[10px] border px-3 min-h-9 text-[13.5px]" onClick={() => setCancelAsk(null)}>Keep</button>
+                    </div>
+                  </div>
+                ) : (
+                  <button type="button" className={`${item} text-[#b02f2f] font-semibold`} onClick={() => setCancelAsk(k)}>🗑 Cancel these emails</button>
+                )
+              )}
               <button type="button" className={item} onClick={() => savePref(k, { hidden: true }, "Card hidden")}>🙈 Hide this card</button>
               {i.kind === "enquiry" && (
                 <button type="button" className={item} onClick={() => savePref(`subject:${i.subject}`, { hidden: true }, `All "${i.subject.slice(0, 40)}" cards hidden`)}>
