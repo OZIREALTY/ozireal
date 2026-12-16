@@ -25,22 +25,33 @@ type FbPost = {
  */
 const FB_REACH = ["post_total_media_view_unique", "post_impressions_unique"];
 
+type Insights = { data?: { name: string; values?: { value: number | Record<string, number> }[] }[]; error?: { message: string } };
+
+async function fbMetric(id: string, metric: string, token: string) {
+  const r = await fetch(`${GRAPH}/${id}/insights?metric=${metric}&access_token=${encodeURIComponent(token)}`);
+  const j = (await r.json()) as Insights;
+  if (j.error) return null;
+  const v = j.data?.find((d) => d.name === metric)?.values?.[0]?.value;
+  if (typeof v === "number") return v;
+  if (v && typeof v === "object") return Object.values(v).reduce((a, n) => a + (Number(n) || 0), 0);
+  return null;
+}
+
+/**
+ * Insights only (2026-12-16): they need the stats permission the Page connection has.
+ * Reading reactions/comments off the post itself needs pages_read_user_content, which
+ * the connection was not granted, so engagement is reactions (by type, summed) from
+ * insights. Comments and shares are not counted until that permission is added.
+ */
 async function facebook(id: string, token: string) {
-  const r = await fetch(`${GRAPH}/${id}?fields=reactions.summary(total_count).limit(0),comments.summary(total_count).limit(0),shares&access_token=${encodeURIComponent(token)}`);
-  const j = (await r.json()) as FbPost & { error?: { message: string } };
-  if (j.error) throw new Error(j.error.message);
-  const engagement = (j.reactions?.summary?.total_count ?? 0) + (j.comments?.summary?.total_count ?? 0) + (j.shares?.count ?? 0);
   let reach: number | null = null;
-  for (const metric of FB_REACH) {
-    const ir = await fetch(`${GRAPH}/${id}/insights?metric=${metric}&access_token=${encodeURIComponent(token)}`);
-    const ij = (await ir.json()) as { data?: { name: string; values?: { value: number }[] }[]; error?: { message: string } };
-    const v = ij.data?.find((d) => d.name === metric)?.values?.[0]?.value;
-    if (!ij.error && typeof v === "number") {
-      reach = v;
-      break;
-    }
+  for (const m of FB_REACH) {
+    reach = await fbMetric(id, m, token);
+    if (reach != null) break;
   }
-  return { reach, engagement };
+  const reactions = await fbMetric(id, "post_reactions_by_type_total", token);
+  if (reach == null && reactions == null) throw new Error("Facebook returned no insights for this post.");
+  return { reach, engagement: reactions ?? 0 };
 }
 
 async function instagram(id: string, token: string) {
