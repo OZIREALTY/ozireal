@@ -68,6 +68,27 @@ export const TOOLS = {
       jurisdiction: z.string().trim().max(40).optional(),
     }),
   },
+  gmail_search: {
+    kind: "read",
+    description:
+      "Search the agency's Gmail (admin mailbox: inbox, sent and archived, full history), read-only. `query` uses Gmail search syntax exactly as in the Gmail search box, e.g. 'from:sarah@x.com', 'subject:contract has:attachment', 'Norwood after:2026/03/01', 'filename:pdf from:conveyancer'. Returns newest first: id, threadId, date, from, to, subject and attachment list (part, filename). Use it whenever the owner asks about an email, a conversation history or a document someone sent. Only when asked: never browse the mailbox on your own initiative. Nothing found here is ever written to a contact without the owner confirming through a card.",
+    schema: z.object({ query: z.string().trim().max(300), limit: z.number().int().min(1).max(30).optional() }),
+  },
+  gmail_read_message: {
+    kind: "read",
+    description: "Open one Gmail message by the id from gmail_search: sender, recipients, date, subject, the full text and its attachments.",
+    schema: z.object({ id: z.string().regex(/^\d+$/) }),
+  },
+  gmail_read_thread: {
+    kind: "read",
+    description: "Read a whole Gmail conversation (up to 20 messages, oldest first) by the threadId from gmail_search. Use it for 'what's the history with X'.",
+    schema: z.object({ threadId: z.string().regex(/^\d+$/) }),
+  },
+  gmail_read_attachment: {
+    kind: "read",
+    description: "Open one attachment (PDF, Word .docx or text) from a Gmail message and read its text. id is the message id, part the attachment's part from gmail_search or gmail_read_message. Images are not read.",
+    schema: z.object({ id: z.string().regex(/^\d+$/), part: z.string().regex(/^[\d.]+$/) }),
+  },
   get_overview: {
     kind: "read",
     description:
@@ -495,6 +516,25 @@ export async function runReadTool(name: ToolName, rawInput: unknown): Promise<un
       return hits.length
         ? { passages: hits }
         : { passages: [], note: "Nothing in the AI training matches. Search the web (web_search) and answer from official sources, naming them." };
+    }
+    case "gmail_search":
+    case "gmail_read_message":
+    case "gmail_read_thread":
+    case "gmail_read_attachment": {
+      const g = await import("@/server/gmail/mailbox");
+      const { currentTenantId } = await import("@/db");
+      const tenantId = await currentTenantId();
+      try {
+        if (name === "gmail_search") {
+          const messages = await g.searchMail(tenantId, String(input.query ?? ""), (input.limit as number | undefined) ?? 15);
+          return messages.length ? { messages } : { messages: [], note: "No email matches that search." };
+        }
+        if (name === "gmail_read_message") return (await g.readMessage(tenantId, String(input.id))) ?? { error: "No message with that id." };
+        if (name === "gmail_read_thread") return { messages: await g.readThread(tenantId, String(input.threadId)) };
+        return await g.readAttachment(tenantId, String(input.id), String(input.part));
+      } catch (e) {
+        return { error: e instanceof Error ? e.message : "Gmail could not be read." };
+      }
     }
     case "get_overview":
       return getHomeCounts();

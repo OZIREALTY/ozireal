@@ -31,7 +31,7 @@ import type { ActionResult } from "./action";
  * could have done themselves.
  */
 
-const PROMPT = "assistant.v10";
+const PROMPT = "assistant.v11";
 const MAX_ROUNDS = 14;
 
 /** Free to search the web for any question; results come back cited. Searches favour Australia. */
