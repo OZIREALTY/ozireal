@@ -630,3 +630,32 @@ export const suburbProfiles = pgTable(
   },
   (t) => [primaryKey({ columns: [t.tenantId, t.slug] })],
 );
+
+/** Weekly inbox scan suggestions (0050, owner-approved 2026-12-16). One row per email. */
+export const inboxItems = pgTable(
+  "inbox_items",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    tenantId: uuid("tenant_id")
+      .notNull()
+      .references(() => tenants.id, { onDelete: "restrict" }),
+    messageId: text("message_id").notNull(),
+    threadId: text("thread_id"),
+    receivedAt: timestamp("received_at", { withTimezone: true }),
+    fromName: text("from_name").notNull().default(""),
+    fromEmail: text("from_email").notNull().default(""),
+    subject: text("subject").notNull().default(""),
+    relevant: boolean("relevant").notNull(),
+    kind: text("kind").$type<"opportunity" | "task" | "deadline" | "flagged">(),
+    priority: text("priority").$type<"high" | "normal">().notNull().default("normal"),
+    title: text("title").notNull().default(""),
+    reason: text("reason").notNull().default(""),
+    dueDate: date("due_date"),
+    starred: boolean("starred").notNull().default(false),
+    contactId: uuid("contact_id").references(() => contacts.id, { onDelete: "set null" }),
+    taskId: uuid("task_id").references(() => tasks.id, { onDelete: "set null" }),
+    status: text("status").$type<"open" | "done" | "ignored">().notNull().default("open"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("inbox_items_tenant_id_message_id_key").on(t.tenantId, t.messageId)],
+);

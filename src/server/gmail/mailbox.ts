@@ -170,3 +170,64 @@ export async function readAttachment(tenantId: string, id: string, part: string)
   await audit(tenantId, "Opened a Gmail attachment", "filename" in res && res.filename ? res.filename : `message ${id}`, { uid: id, part });
   return res;
 }
+
+export type RecentMail = {
+  messageId: string;
+  threadId: string | null;
+  date: Date | null;
+  fromName: string;
+  fromEmail: string;
+  subject: string;
+  starred: boolean;
+  labels: string[];
+  attachments: string[];
+  text: string;
+};
+
+/**
+ * Mail for the weekly inbox scan (owner-approved 2026-12-16): each Gmail search is run,
+ * results merged by Message-ID, bodies trimmed. `skip` holds Message-IDs already looked
+ * at, so a message is opened at most once. One audit row for the whole scan.
+ */
+export async function recentMail(tenantId: string, queries: string[], skip: Set<string>, max = 80): Promise<RecentMail[]> {
+  const out = new Map<string, RecentMail>();
+  await withMailbox(tenantId, async (c) => {
+    const { simpleParser } = await import("mailparser");
+    const uids = new Set<number>();
+    for (const q of queries) for (const u of ((await c.search({ gmraw: q } as import("imapflow").SearchObject, { uid: true })) || [])) uids.add(u);
+    const pick = [...uids].sort((a, b) => b - a).slice(0, max * 2);
+    if (!pick.length) return;
+    const heads: { uid: number; messageId: string; starred: boolean; labels: string[]; threadId: string | null }[] = [];
+    for await (const m of c.fetch(pick, { uid: true, envelope: true, flags: true, labels: true, threadId: true }, { uid: true })) {
+      const id = m.envelope?.messageId?.trim();
+      if (!id || skip.has(id)) continue;
+      heads.push({
+        uid: m.uid,
+        messageId: id,
+        starred: m.flags?.has("\\Flagged") ?? false,
+        labels: [...(m.labels ?? [])].filter((l) => !l.startsWith("\\")),
+        threadId: m.threadId ?? null,
+      });
+    }
+    for (const h of heads.slice(0, max)) {
+      const m = await c.fetchOne(String(h.uid), { uid: true, source: true }, { uid: true });
+      if (!m || !m.source) continue;
+      const p = await simpleParser(m.source, { skipImageLinks: true, skipTextToHtml: true });
+      const from = p.from?.value?.[0];
+      out.set(h.messageId, {
+        messageId: h.messageId,
+        threadId: h.threadId,
+        date: p.date ?? null,
+        fromName: from?.name ?? "",
+        fromEmail: (from?.address ?? "").toLowerCase(),
+        subject: p.subject ?? "",
+        starred: h.starred,
+        labels: h.labels,
+        attachments: (p.attachments ?? []).map((a) => a.filename ?? "").filter(Boolean),
+        text: (p.text ?? "").replace(/\n{3,}/g, "\n\n").trim().slice(0, 1500),
+      });
+    }
+  });
+  await audit(tenantId, "Weekly inbox scan read Gmail", `${out.size} new email${out.size === 1 ? "" : "s"}`, { queries });
+  return [...out.values()];
+}

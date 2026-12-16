@@ -148,6 +148,10 @@ const handlers: Record<JobName, Handler> = {
     }
     return out;
   },
+  async InboxScan(job) {
+    const t = await import("@/server/gmail/triage");
+    return job.data.entityId === "all" ? t.scanAllInboxes() : t.scanInbox(job.data.entityId);
+  },
   async SocialMetrics() {
     const { collectSocialMetrics } = await import("@/server/social/metrics");
     return collectSocialMetrics();
@@ -207,6 +211,12 @@ export function startWorker() {
         "PublishSocial",
         { every: 5 * 60_000 },
         { name: "PublishSocial", data: { tenantId: "all", entityId: "all" } },
+      );
+      // Mondays 6:30 am: the weekly inbox scan (owner chose weekly, 2026-12-16).
+      await getQueue().upsertJobScheduler(
+        "InboxScan",
+        { pattern: "0 30 6 * * 1", tz: "Australia/Adelaide" },
+        { name: "InboxScan", data: { tenantId: "all", entityId: "all" } },
       );
       // Mondays 5 am: pick up a new Valuer-General quarter if one has been published.
       await getQueue().upsertJobScheduler(

@@ -48,7 +48,9 @@ export type JobName =
   /** entityId = "all": post approved social versions whose time has come (every 5 min). */
   | "PublishSocial"
   /** entityId = "all": nightly reach and engagement of published social posts. */
-  | "SocialMetrics";
+  | "SocialMetrics"
+  /** entityId = "all" (weekly) or a tenant id (Scan now): inbox opportunities (2026-12-16). */
+  | "InboxScan";
 
 export type JobPayload = {
   tenantId: string;

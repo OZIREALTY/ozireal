@@ -19,6 +19,8 @@ import { MobileToday } from "@/components/mobile/today";
 import { getToday } from "@/server/queries/today";
 import { gmailCheckCounts } from "@/server/queries/gmail-contacts";
 import { meetingCounts } from "@/server/queries/meetings";
+import { getInboxSuggestions } from "@/server/queries/inbox";
+import { InboxSuggestions } from "@/components/dashboard/inbox-suggestions";
 
 /**
  * The home screen: four doors, and nothing else to read.
@@ -162,6 +164,7 @@ export default async function DashboardPage() {
     firstWaitingHref(),
     gmailCheckCounts().catch(() => ({ new: 0, duplicate: 0, extra: 0 })),
   ]);
+  const inbox = await getInboxSuggestions().catch(() => null);
   const mc = await meetingCounts().catch(() => ({ week: 0, outcome: 0 }));
   const x = await getHomeExtraCounts().catch(() => ({ sent7: 0, replies7: 0, waiting: 0, live: 0, drafts: 0, scheduled: 0 }));
   const gmailOpen = gmail.new + gmail.duplicate + gmail.extra;
@@ -183,6 +186,9 @@ export default async function DashboardPage() {
   return (
     <>
     <MobileToday data={todayData} firstName={firstName} />
+    {inbox && (
+      <InboxSuggestions items={inbox.items} total={inbox.total} lastAt={inbox.last?.at ?? null} lastError={inbox.last?.error ?? null} />
+    )}
     {gmailOpen > 0 && (
       /* Gmail contacts check (2026-11-27): shown after a check finds something to review. */
       <Link href="/contacts/gmail-check" className="max-w-[1120px] mt-4 flex items-center gap-3 surface-2 border rounded-2xl px-4 py-3 hover:border-[var(--accent)]">
