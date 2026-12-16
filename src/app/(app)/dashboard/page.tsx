@@ -185,10 +185,10 @@ export default async function DashboardPage() {
 
   return (
     <>
-    <MobileToday data={todayData} firstName={firstName} />
     {inbox && (
       <InboxSuggestions items={inbox.items} total={inbox.total} lastAt={inbox.last?.at ?? null} lastError={inbox.last?.error ?? null} />
     )}
+    <MobileToday data={todayData} firstName={firstName} />
     {gmailOpen > 0 && (
       /* Gmail contacts check (2026-11-27): shown after a check finds something to review. */
       <Link href="/contacts/gmail-check" className="max-w-[1120px] mt-4 flex items-center gap-3 surface-2 border rounded-2xl px-4 py-3 hover:border-[var(--accent)]">
