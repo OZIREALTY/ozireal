@@ -216,15 +216,20 @@ export function BlogEditor({ post, posts }: { post: BlogEditorPost; posts: { slu
         // Every sentence with a number, for the owner to confirm (the prompt forbids invented figures).
         const claims = d.blocks
           .flatMap((b) => (b.t === "ul" ? b.items ?? [] : [b.text ?? ""]))
-          .flatMap((t) => plainText(t).split(/(?<=[.!?])s+/))
-          .filter((x) => /d/.test(x));
+          .flatMap((t) => plainText(t).split(/(?<=[.!?])\s+/))
+          .filter((x) => /\d/.test(x));
         return (
           <div className="mb-3 rounded-lg border border-[#f1dda6] bg-[#fff8e6] text-[#6b4e00] px-3 py-2.5 text-[13px]">
             <b>Written with AI. Check before publishing:</b> read it through and make it sound like you.
             {claims.length ? (
               <>
-                {" "}These {claims.length} sentence{claims.length === 1 ? " states" : "s state"} a number; confirm or remove {claims.length === 1 ? "it" : "them"}:
-                <ul className="list-disc pl-5 mt-1.5 space-y-0.5">{claims.slice(0, 12).map((c, i) => <li key={i}>{c}</li>)}</ul>
+                {/* Folded by default (owner, 2026-12-16): the open list pushed the editor off a phone screen. */}
+                <details className="mt-1">
+                  <summary className="cursor-pointer font-semibold underline">
+                    {claims.length} sentence{claims.length === 1 ? " states" : "s state"} a number; tap to confirm or remove {claims.length === 1 ? "it" : "them"}
+                  </summary>
+                  <ul className="list-disc pl-5 mt-1.5 space-y-0.5">{claims.map((c, i) => <li key={i}>{c}</li>)}</ul>
+                </details>
               </>
             ) : (
               <> It contains no figures.</>

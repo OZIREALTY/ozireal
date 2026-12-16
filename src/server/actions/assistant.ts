@@ -159,7 +159,7 @@ export async function assistantTurn(raw: unknown): Promise<ActionResult<TurnResu
         output: "prose",
         system: [
           { text: fillPrompt(prompt.text, { agency: agency.name, user: agency.user.name }), cache: true },
-          { text: `It is now about ${now} in Adelaide.${pageContext}` },
+          { text: `It is now about ${now} in Adelaide.${pageContext}\nIf web search stops returning results (its limit per question is reached), answer from what you already found and say what is unconfirmed; never just tell the user to ask again.` },
         ],
         messages: history as { role: "user" | "assistant"; content: string | ContentBlock[] }[],
         cacheConversation: true,

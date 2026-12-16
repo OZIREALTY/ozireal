@@ -102,7 +102,7 @@ function Formatted({ text }: { text: string }) {
         const lines = b.split("\n");
         if (lines.every((l) => /^\s*([-*•]|\d+\.)\s+/.test(l))) {
           return (
-            <ul key={i} className="list-disc pl-5 space-y-0.5 my-1.5">
+            <ul key={i} dir="auto" className="list-disc ps-5 space-y-0.5 my-1.5">
               {lines.map((l, j) => (
                 <li key={j}>{inline(l.replace(/^\s*([-*•]|\d+\.)\s+/, ""))}</li>
               ))}
@@ -110,7 +110,7 @@ function Formatted({ text }: { text: string }) {
           );
         }
         return (
-          <p key={i} className="my-1.5 first:mt-0 last:mb-0 whitespace-pre-wrap">
+          <p key={i} dir="auto" className="my-1.5 first:mt-0 last:mb-0 whitespace-pre-wrap">
             {inline(b)}
           </p>
         );
@@ -519,7 +519,7 @@ export function AssistantWidget() {
                           <ImageIcon size={13} /> {pics === 1 ? "1 image" : `${pics} images`}
                         </span>
                       )}
-                      {parts.map((b, j) => (b.type === "text" && b.text !== IMAGE_MARKER ? <div key={j}>{b.text}</div> : null))}
+                      {parts.map((b, j) => (b.type === "text" && b.text !== IMAGE_MARKER ? <div key={j} dir="auto">{b.text}</div> : null))}
                     </div>
                   </div>
                 );
