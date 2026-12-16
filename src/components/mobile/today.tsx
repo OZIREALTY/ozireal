@@ -9,6 +9,8 @@ import { DateApply } from "@/components/ui/date-apply";
 import type { TodayBatch, TodayEnquiry, TodayMeeting, TodayTask } from "@/server/queries/today";
 import { completeTask, reopenTask, updateTask } from "@/server/actions/ops";
 import { openAssistant } from "@/components/assistant/ask-button";
+import { InboxTab, inboxOpenCount } from "@/components/dashboard/inbox-tab";
+import type { InboxTab as InboxData } from "@/server/queries/inbox";
 
 /**
  * The mobile Today screen (owner-approved preview, 2026-11-19). Thumb-first: one column,
@@ -25,7 +27,7 @@ type Data = {
   prefs: Pref[];
 };
 type Pref = { key: string; pinned: boolean; hidden: boolean; snoozedUntil: string | null };
-type Filter = "all" | "enquiry" | "emails" | "overdue" | "meetings" | "today" | "parked";
+type Filter = "all" | "inbox" | "enquiry" | "emails" | "overdue" | "meetings" | "today" | "parked";
 type Sort = "urgent" | "new" | "old";
 
 const time = (d: Date) => new Intl.DateTimeFormat("en-AU", { hour: "numeric", minute: "2-digit", timeZone: "Australia/Adelaide" }).format(new Date(d));
@@ -51,6 +53,7 @@ const untilWord = (d: Date) => {
 const FILTERS: { k: Filter; l: string }[] = [
   { k: "all", l: "All" },
   { k: "enquiry", l: "New enquiries" },
+  { k: "inbox", l: "📬 From inbox" },
   { k: "emails", l: "Emails waiting" },
   { k: "overdue", l: "Overdue" },
   { k: "meetings", l: "Meetings" },
@@ -66,7 +69,7 @@ const btn = "min-h-[52px] rounded-[14px] px-4 text-[16px] font-bold inline-flex 
 const primary = `${btn} bg-[var(--accent)] text-white`;
 const ghost = `${btn} surface-3 border text-[var(--text)]`;
 
-export function MobileToday({ data, firstName }: { data: Data; firstName: string }) {
+export function MobileToday({ data, firstName, inbox }: { data: Data; firstName: string; inbox?: InboxData | null }) {
   const router = useRouter();
   const [gone, setGone] = React.useState<Set<string>>(new Set());
   const [toast, setToast] = React.useState<{ msg: string; undo?: () => Promise<void> } | null>(null);
@@ -120,7 +123,9 @@ export function MobileToday({ data, firstName }: { data: Data; firstName: string
     (f === "overdue" && i.kind === "task" && i.overdue) || (f === "today" && i.kind === "task" && !i.overdue) ||
     (f === "meetings" && i.kind === "meeting");
   const parked = live.filter((i) => isHidden(i) || isSnoozed(i));
-  const countOf = (f: Filter) => (f === "parked" ? parked.length : shown.filter((i) => match(i, f)).length);
+  const inboxN = inbox ? inboxOpenCount(inbox) : 0;
+  const inboxHigh = inbox ? inbox.items.filter((i) => i.status === "open" && i.priority === "high" && !(i.snoozedUntil && new Date(i.snoozedUntil).getTime() > Date.now())).length : 0;
+  const countOf = (f: Filter) => (f === "inbox" ? inboxN : f === "parked" ? parked.length : shown.filter((i) => match(i, f)).length);
   const when = (i: Item) => (i.kind === "enquiry" ? new Date(i.at).getTime() : i.kind === "meeting" ? new Date(i.startsAt).getTime() : i.kind === "task" && i.dueAt ? new Date(i.dueAt).getTime() : null);
   const items = (filter === "parked" ? parked : shown)
     .map((i, n) => ({ i, n }))
@@ -396,6 +401,7 @@ export function MobileToday({ data, firstName }: { data: Data; firstName: string
     { n: data.counts.overdue, l: "Overdue", hot: data.counts.overdue > 0, jump: "task" },
     { n: data.counts.today, l: "Due today", hot: false, jump: "task" },
     { n: data.counts.meetings, l: "Meetings today", hot: false, jump: "meeting" },
+    ...(inbox ? [{ n: inboxN, l: "📬 From inbox", hot: inboxHigh > 0, jump: "inbox" }] : []),
   ];
 
   return (
@@ -446,12 +452,12 @@ export function MobileToday({ data, firstName }: { data: Data; firstName: string
       )}
 
       <h2 className="mt-6 mb-2.5 text-[13px] font-bold tracking-[0.08em] uppercase text-2">Today at a glance</h2>
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5">
+      <div className={`grid grid-cols-2 sm:grid-cols-3 ${inbox ? "lg:grid-cols-6" : "lg:grid-cols-5"} gap-2.5`}>
         {counts.map((c) => (
           <button
             key={c.l}
             type="button"
-            onClick={() => document.querySelector(`[data-kind="${c.jump}"]`)?.scrollIntoView({ behavior: "smooth", block: "center" })}
+            onClick={() => (c.jump === "inbox" ? (pickFilter("inbox"), document.getElementById("do-now")?.scrollIntoView({ behavior: "smooth", block: "start" })) : document.querySelector(`[data-kind="${c.jump}"]`)?.scrollIntoView({ behavior: "smooth", block: "center" }))}
             className="text-left surface-2 border rounded-2xl p-3.5 min-h-[84px]"
           >
             <b className={`block text-[30px] leading-none font-extrabold ${c.hot ? "text-[var(--accent)]" : "text-[var(--text)]"}`}>{c.n}</b>
@@ -460,18 +466,18 @@ export function MobileToday({ data, firstName }: { data: Data; firstName: string
         ))}
       </div>
 
-      <div className="mt-6 mb-2.5 flex flex-wrap items-center gap-2">
+      <div id="do-now" className="mt-6 mb-2.5 flex flex-wrap items-center gap-2 scroll-mt-4">
         <h2 className="text-[13px] font-bold tracking-[0.08em] uppercase text-2 mr-1">
-          Do now <span className="normal-case tracking-normal font-semibold">· {items.length} left</span>
+          Do now <span className="normal-case tracking-normal font-semibold">· {filter === "inbox" ? inboxN : items.length} left</span>
         </h2>
         <div className="flex flex-wrap gap-1.5" role="group" aria-label="Show">
-          {FILTERS.map((f) => (
+          {FILTERS.filter((f) => f.k !== "inbox" || inbox).map((f) => (
             <button key={f.k} type="button" aria-pressed={filter === f.k} onClick={() => pickFilter(f.k)} className={chip(filter === f.k)}>
               {f.l} <span className="opacity-70">{countOf(f.k)}</span>
             </button>
           ))}
         </div>
-        <div className="flex gap-1.5 ml-auto">
+        <div className={`flex gap-1.5 ml-auto ${filter === "inbox" ? "hidden" : ""}`}>
           <select value={sort} onChange={(e) => pickSort(e.target.value as Sort)} aria-label="Order" className="rounded-[10px] border surface-2 px-2 min-h-9 text-[13px] font-semibold">
             <option value="urgent">Most urgent first</option>
             <option value="new">Newest first</option>
@@ -481,7 +487,16 @@ export function MobileToday({ data, firstName }: { data: Data; firstName: string
           <button type="button" aria-label="List" aria-pressed={view === "list"} onClick={() => pickView("list")} className={vbtn(view === "list")}><ListIcon size={16} /></button>
         </div>
       </div>
-      {items.length === 0 ? (
+      {filter === "all" && inboxHigh > 0 && (
+        <button type="button" onClick={() => pickFilter("inbox")} className="mb-2.5 w-full text-left flex items-center gap-2 rounded-xl border border-[var(--accent)]/40 bg-[var(--accent)]/5 px-3 py-2 text-[14.5px]">
+          <span aria-hidden>📬</span>
+          <span className="flex-1"><b>{inboxHigh} high-priority email{inboxHigh === 1 ? "" : "s"}</b> from your inbox need a look</span>
+          <ChevronRight size={16} className="text-[var(--accent)]" />
+        </button>
+      )}
+      {filter === "inbox" && inbox ? (
+        <InboxTab data={inbox} onToast={show} />
+      ) : items.length === 0 ? (
         <p className="text-center text-2 py-8">{filter === "all" ? "All done for now. Nice work." : "Nothing of this kind right now."}</p>
       ) : view === "cards" ? (
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3 lg:gap-2.5">

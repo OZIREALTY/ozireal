@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { and, inArray, isNull } from "drizzle-orm";
 import { db, withTenant } from "@/db";
-import { contacts, inboxItems, tenants } from "@/db/schema";
+import { contacts, inboxBlockedSenders, inboxItems, tenants } from "@/db/schema";
 import { getSecret } from "@/server/secrets";
 
 /**
@@ -48,9 +48,12 @@ export async function scanAllInboxes() {
 export async function scanInbox(tenantId: string): Promise<InboxScanResult> {
   const r: InboxScanResult = { at: new Date().toISOString(), read: 0, found: 0, error: null };
   try {
-    const seen = await withTenant(tenantId, (tx) => tx.select({ id: inboxItems.messageId }).from(inboxItems));
+    const [seen, blocked] = await withTenant(tenantId, (tx) =>
+      Promise.all([tx.select({ id: inboxItems.messageId }).from(inboxItems), tx.select({ email: inboxBlockedSenders.email }).from(inboxBlockedSenders)]),
+    );
+    const block = new Set(blocked.map((b) => b.email));
     const { recentMail } = await import("./mailbox");
-    const mail = (await recentMail(tenantId, QUERIES, new Set(seen.map((s) => s.id)))).filter((m) => m.fromEmail !== OWN);
+    const mail = (await recentMail(tenantId, QUERIES, new Set(seen.map((s) => s.id)))).filter((m) => m.fromEmail !== OWN && !block.has(m.fromEmail));
     r.read = mail.length;
     if (mail.length) {
       const emails = [...new Set(mail.map((m) => m.fromEmail).filter(Boolean))];
@@ -131,6 +134,7 @@ export async function scanInbox(tenantId: string): Promise<InboxScanResult> {
                 reason: it.reason,
                 dueDate: it.due,
                 starred: m.starred,
+                attachments: m.attachments.slice(0, 10).map((a) => a.slice(0, 120)),
                 contactId: byEmail.get(m.fromEmail)?.id ?? null,
               })
               .onConflictDoNothing();

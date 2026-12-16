@@ -1,23 +1,57 @@
-import { and, asc, desc, eq, sql } from "drizzle-orm";
+import { and, desc, eq, gt, or, sql } from "drizzle-orm";
 import { currentTenantId, query } from "@/db";
-import { inboxItems } from "@/db/schema";
+import { inboxBlockedSenders, inboxItems } from "@/db/schema";
 
-/** Open suggestions from the weekly inbox scan: high priority and nearest deadline first. */
-export async function getInboxSuggestions(limit = 8) {
+/**
+ * The "From inbox" tab (owner-approved preview, 2026-12-16): every relevant suggestion
+ * that is open or snoozed, plus what was done in the last 14 days and ignored in the
+ * last 60, so the tab's Show filter can switch views without another trip.
+ */
+export async function getInboxTab() {
+  const since14 = new Date(Date.now() - 14 * 864e5);
+  const since60 = new Date(Date.now() - 60 * 864e5);
   const [rows, last] = await Promise.all([
     query(async (tx) => {
-      const where = and(eq(inboxItems.relevant, true), eq(inboxItems.status, "open"));
       const items = await tx
-        .select()
+        .select({
+          id: inboxItems.id,
+          kind: inboxItems.kind,
+          priority: inboxItems.priority,
+          title: inboxItems.title,
+          reason: inboxItems.reason,
+          fromName: inboxItems.fromName,
+          fromEmail: inboxItems.fromEmail,
+          subject: inboxItems.subject,
+          receivedAt: inboxItems.receivedAt,
+          dueDate: inboxItems.dueDate,
+          starred: inboxItems.starred,
+          attachments: inboxItems.attachments,
+          contactId: inboxItems.contactId,
+          taskId: inboxItems.taskId,
+          status: inboxItems.status,
+          snoozedUntil: inboxItems.snoozedUntil,
+          decidedAt: inboxItems.decidedAt,
+          messageId: inboxItems.messageId,
+        })
         .from(inboxItems)
-        .where(where)
-        .orderBy(sql`case when ${inboxItems.priority} = 'high' then 0 else 1 end`, asc(sql`coalesce(${inboxItems.dueDate}, '9999-12-31')`), desc(inboxItems.receivedAt))
-        .limit(limit);
-      const [{ n }] = await tx.select({ n: sql<number>`count(*)::int` }).from(inboxItems).where(where);
-      return { items, total: n };
+        .where(
+          and(
+            eq(inboxItems.relevant, true),
+            or(
+              eq(inboxItems.status, "open"),
+              and(eq(inboxItems.status, "done"), gt(sql`coalesce(${inboxItems.decidedAt}, ${inboxItems.createdAt})`, since14)),
+              and(eq(inboxItems.status, "ignored"), gt(sql`coalesce(${inboxItems.decidedAt}, ${inboxItems.createdAt})`, since60)),
+            ),
+          ),
+        )
+        .orderBy(desc(inboxItems.receivedAt))
+        .limit(400);
+      const blocked = await tx.select({ email: inboxBlockedSenders.email }).from(inboxBlockedSenders).orderBy(inboxBlockedSenders.email);
+      return { items, blocked: blocked.map((b) => b.email) };
     }),
     currentTenantId().then(async (t) => (await import("@/server/gmail/triage")).lastInboxScan(t)),
   ]);
-  return { ...rows, last };
+  return { ...rows, lastAt: last?.at ?? null, lastError: last?.error ?? null };
 }
-export type InboxSuggestion = Awaited<ReturnType<typeof getInboxSuggestions>>["items"][number];
+export type InboxTab = Awaited<ReturnType<typeof getInboxTab>>;
+export type InboxRow = InboxTab["items"][number];

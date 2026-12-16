@@ -655,7 +655,24 @@ export const inboxItems = pgTable(
     contactId: uuid("contact_id").references(() => contacts.id, { onDelete: "set null" }),
     taskId: uuid("task_id").references(() => tasks.id, { onDelete: "set null" }),
     status: text("status").$type<"open" | "done" | "ignored">().notNull().default("open"),
+    snoozedUntil: timestamp("snoozed_until", { withTimezone: true }),
+    decidedAt: timestamp("decided_at", { withTimezone: true }),
+    attachments: text("attachments").array().notNull().default([]),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [uniqueIndex("inbox_items_tenant_id_message_id_key").on(t.tenantId, t.messageId)],
+);
+
+/** Senders the owner never wants suggested by the inbox scan (0051). */
+export const inboxBlockedSenders = pgTable(
+  "inbox_blocked_senders",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    tenantId: uuid("tenant_id")
+      .notNull()
+      .references(() => tenants.id, { onDelete: "restrict" }),
+    email: text("email").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("inbox_blocked_senders_tenant_id_email_key").on(t.tenantId, t.email)],
 );
