@@ -1,6 +1,7 @@
 import { InsightsTabs } from "@/components/shell/insights-tabs";
 import { PageHeader } from "@/components/ui";
 import { SocialInsights } from "@/components/social/social-insights";
+import { networkStats } from "@/server/social/network-stats";
 import { getSocialVisits } from "@/server/seo/ga4";
 import { auth } from "@/auth";
 import { metaPage } from "@/server/social/meta";
@@ -33,7 +34,7 @@ export default async function SocialInsightsPage() {
     <>
       <InsightsTabs />
       <PageHeader title="Social" subtitle="Best posting times and how each network did over the last 30 days." />
-      <SocialInsights best={best} linked={linked} visits={visits} />
+      <SocialInsights best={best} linked={linked} visits={visits} stats={tenantId ? await networkStats(tenantId).catch(() => ({})) : {}} />
     </>
   );
 }

@@ -12,6 +12,7 @@ import { gbpProfile } from "@/server/social/gbp";
 import { bestTimes, dueAt, MIN_POSTS } from "@/server/social/best-times";
 import { WaitingList, type WaitingItem } from "@/components/social/waiting-list";
 import { SocialInsights } from "@/components/social/social-insights";
+import { networkStats } from "@/server/social/network-stats";
 
 /**
  * Social Media (owner-approved preview, 2026-12-10). Ideas from Google searches and new
@@ -185,7 +186,7 @@ export default async function SocialPage({ searchParams }: { searchParams: Promi
         </>
       )}
 
-      {tab === "insights" && <SocialInsights best={best} linked={linked} visits={visits} />}
+      {tab === "insights" && <SocialInsights best={best} linked={linked} visits={visits} stats={tenantId ? await networkStats(tenantId).catch(() => ({})) : {}} />}
     </>
   );
 }

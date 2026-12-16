@@ -1,6 +1,7 @@
 import { Dot, NETS } from "@/components/social/nets";
 import { MIN_POSTS, type bestTimes } from "@/server/social/best-times";
 import type { getSocialVisits } from "@/server/seo/ga4";
+import type { NetStat } from "@/server/social/network-stats";
 
 /**
  * Social insights: best posting times and the 30-day network table. Shown on
@@ -9,7 +10,9 @@ import type { getSocialVisits } from "@/server/seo/ga4";
 type Best = Awaited<ReturnType<typeof bestTimes>>;
 type Visits = Awaited<ReturnType<typeof getSocialVisits>>;
 
-export function SocialInsights({ best, linked, visits }: { best: Best; linked: Record<string, string | null>; visits: Visits }) {
+const num = (v: number | null) => (v == null ? "—" : v.toLocaleString("en-AU"));
+
+export function SocialInsights({ best, linked, visits, stats }: { best: Best; linked: Record<string, string | null>; visits: Visits; stats: Record<string, NetStat> }) {
   return (
     <>
         <div className="rounded-2xl border bg-white dark:surface-2 p-4 sm:p-5 mb-4">
@@ -66,7 +69,7 @@ export function SocialInsights({ best, linked, visits }: { best: Best; linked: R
 
         <div className="rounded-2xl border bg-white dark:surface-2 p-4 sm:p-5">
           <p className="text-[16px] font-bold mb-1">All networks · last 30 days</p>
-          <p className="text-2 text-[12.5px] mb-4">Site visits come from Google Analytics now. Followers, reach and engagement fill in once each network is connected.</p>
+          <p className="text-2 text-[12.5px] mb-4">Followers are live from each network. Reach (people who saw your posts) and engagement (likes, comments, shares, saves) add up the posts published in the last 30 days, refreshed every night. Site visits come from Google Analytics.</p>
           <div className="overflow-x-auto">
             <table className="w-full text-[13.5px] min-w-[560px]">
               <thead>
@@ -77,12 +80,17 @@ export function SocialInsights({ best, linked, visits }: { best: Best; linked: R
               <tbody>
                 {NETS.map((n) => {
                   const v = visits?.find((x) => x.network === n.k);
+                  const st = stats[n.k];
                   return (
                     <tr key={n.k} className="border-t">
-                      <td className="py-2.5 pr-3 font-semibold"><span className="inline-flex items-center gap-2"><Dot net={n.k} />{n.label}</span></td>
-                      <td className="py-2.5 pr-3 text-3">connect</td>
-                      <td className="py-2.5 pr-3 text-3">connect</td>
-                      <td className="py-2.5 pr-3 text-3">connect</td>
+                      <td className="py-2.5 pr-3 font-semibold">
+                        <span className="inline-flex items-center gap-2"><Dot net={n.k} />{n.label}</span>
+                        {st?.note && <div className="text-3 text-[11px] font-normal mt-0.5">{st.note}</div>}
+                        {!st?.note && st && <div className="text-3 text-[11px] font-normal mt-0.5">{st.posts} post{st.posts === 1 ? "" : "s"}</div>}
+                      </td>
+                      <td className="py-2.5 pr-3 tabular font-semibold">{num(st?.followers ?? null)}</td>
+                      <td className="py-2.5 pr-3 tabular">{num(st?.reach ?? null)}</td>
+                      <td className="py-2.5 pr-3 tabular">{num(st?.engagement ?? null)}</td>
                       <td className="py-2.5 pr-3 tabular font-semibold">{v ? v.users : "—"}</td>
                       <td className="py-2.5 tabular text-2">{v ? `${v.prevUsers}` : "—"}</td>
                     </tr>
