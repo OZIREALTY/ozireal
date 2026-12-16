@@ -24,7 +24,7 @@ export default function Page() {
       title="Privacy"
       titleEm="policy"
       lede={`How ${A.name} collects, uses, stores and protects your personal information, under the Privacy Act 1988 (Cth) and the Australian Privacy Principles.`}
-      updated="11 November 2026"
+      updated="16 December 2026"
       sections={[
         {
           heading: "Who we are",
@@ -68,6 +68,7 @@ export default function Page() {
             "We use artificial intelligence tools to help our team summarise enquiries, keep notes up to date, suggest properties that may suit you and draft replies.",
             "A person at our office reviews and approves every message before it is sent to you. AI does not send messages on its own and does not change your record without a person confirming it.",
             "To do this, the content of your enquiries and correspondence is processed by our AI service provider, Anthropic, whose processing may take place outside Australia, including in the United States.",
+            "If you email us, our team may use AI to search and read those emails and any documents you attach (such as contracts or forms) when they need to find information for you. This is done only when a team member asks for it, the AI can read but never send, delete or change email, and each look-up is recorded.",
           ],
         },
         {
