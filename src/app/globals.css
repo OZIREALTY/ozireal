@@ -263,6 +263,26 @@ body {
     display: none;
   }
 
+  /*
+   * No sideways sliding (owner, 2026-12-16: pages drifted left with a grey strip on the
+   * right). One too-wide child - a long slug, a fixed-width box, a row that will not
+   * wrap - widened the whole page. Clip at the console root (clip, not hidden, so sticky
+   * bars keep working) and let the usual offenders shrink or wrap instead.
+   */
+  .crm {
+    overflow-x: clip;
+    max-width: 100vw;
+  }
+  .crm main {
+    overflow-wrap: anywhere;
+  }
+  .crm main :is(input, textarea, select, img, video, iframe, pre, table) {
+    max-width: 100%;
+  }
+  .crm main :is(.grid, .flex) > * {
+    min-width: 0;
+  }
+
   /* Tables become a stack of cards. */
   .crm main .crm-table-wrap {
     background: transparent;
