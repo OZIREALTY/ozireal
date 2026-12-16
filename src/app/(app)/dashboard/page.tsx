@@ -163,7 +163,10 @@ export default async function DashboardPage() {
     firstWaitingHref(),
     gmailCheckCounts().catch(() => ({ new: 0, duplicate: 0, extra: 0 })),
   ]);
-  const inbox = await getInboxTab().catch(() => null);
+  const inbox = await getInboxTab().catch((e) => {
+    console.error("[dashboard] inbox tab:", e instanceof Error ? e.message : e);
+    return null;
+  });
   const mc = await meetingCounts().catch(() => ({ week: 0, outcome: 0 }));
   const x = await getHomeExtraCounts().catch(() => ({ sent7: 0, replies7: 0, waiting: 0, live: 0, drafts: 0, scheduled: 0 }));
   const gmailOpen = gmail.new + gmail.duplicate + gmail.extra;

@@ -1,4 +1,4 @@
-import { and, desc, eq, gt, or, sql } from "drizzle-orm";
+import { and, desc, eq, or, sql } from "drizzle-orm";
 import { currentTenantId, query } from "@/db";
 import { inboxBlockedSenders, inboxItems } from "@/db/schema";
 
@@ -39,8 +39,8 @@ export async function getInboxTab() {
             eq(inboxItems.relevant, true),
             or(
               eq(inboxItems.status, "open"),
-              and(eq(inboxItems.status, "done"), gt(sql`coalesce(${inboxItems.decidedAt}, ${inboxItems.createdAt})`, since14)),
-              and(eq(inboxItems.status, "ignored"), gt(sql`coalesce(${inboxItems.decidedAt}, ${inboxItems.createdAt})`, since60)),
+              and(eq(inboxItems.status, "done"), sql`coalesce(${inboxItems.decidedAt}, ${inboxItems.createdAt}) > ${since14.toISOString()}::timestamptz`),
+              and(eq(inboxItems.status, "ignored"), sql`coalesce(${inboxItems.decidedAt}, ${inboxItems.createdAt}) > ${since60.toISOString()}::timestamptz`),
             ),
           ),
         )
