@@ -15,18 +15,21 @@ HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT="$(cd "$HERE/.." && pwd)"
 # DEPLOY_IP / DEPLOY_KEY target another box (used to stand up the new account's
 # server during the 2026-10 move to 310792823958 without touching the live one).
-# Default route is Tailscale (2026-12-17): works from any network with port 22 closed
-# to the internet. Falls back to the public IP if the tailnet name does not answer.
-if [ -z "${DEPLOY_IP:-}" ] && timeout 8 ssh -i "$HERE/ozirealty-310.pem" -o StrictHostKeyChecking=no -o ConnectTimeout=6 -o BatchMode=yes ubuntu@ozirealty-prod true 2>/dev/null; then
-  DEPLOY_IP=ozirealty-prod
-fi
 IP="${DEPLOY_IP:-$(cat "$HERE/.public-ip")}"
-echo "Deploying via $IP"
 # Relative: the script cds to the repo root first, and $SSH is word-split, so an
 # absolute path under "OZI REALTY WEBSITE" broke at the spaces (2026-11-23).
 KEY="${DEPLOY_KEY:-infra/ozirealty-310.pem}"
 APP_DIR=/srv/ozirealty
 SSH="ssh -i $KEY -o StrictHostKeyChecking=no -o ServerAliveInterval=15 -o ServerAliveCountMax=8 -o TCPKeepAlive=yes ubuntu@$IP"
+
+# SSH is open to one address at a time in the security group (owner, 2026-12-17: free,
+# no Tailscale). On a new network the box is unreachable until CloudShell adds a rule.
+if ! (cd "$ROOT" && timeout 15 ssh -i "$KEY" -o StrictHostKeyChecking=no -o ConnectTimeout=10 -o BatchMode=yes "ubuntu@$IP" true) 2>/dev/null; then
+  MYIP="$(curl -s https://checkip.amazonaws.com | tr -d '[:space:]')"
+  echo "Cannot reach the server from this network ($MYIP). In AWS CloudShell (Sydney) run:"
+  echo "  aws ec2 authorize-security-group-ingress --region ap-southeast-2 --group-id sg-0c7458b7e71438558 --protocol tcp --port 22 --cidr $MYIP/32"
+  exit 1
+fi
 
 log() { printf '\n\033[1m== %s\033[0m\n' "$1"; }
 
