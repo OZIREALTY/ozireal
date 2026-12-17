@@ -99,7 +99,9 @@ export const startComposeEmail = defineAction({
   input: z.object({
     ...brief,
     name: z.string().trim().max(120).default(""),
-    contactIds: z.array(z.string().uuid()).min(1, "Choose at least one person").max(300),
+    // No per-campaign limit for the user; drafting splits big lists into batches (draft.ts).
+    // This ceiling only guards against an accidental runaway request.
+    contactIds: z.array(z.string().uuid()).min(1, "Choose at least one person").max(1000),
     /**
      * The sample the agent already read (owner, 2026-11-24): it becomes that person's
      * draft instead of being written twice. It still waits in the approval queue like
