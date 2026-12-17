@@ -62,6 +62,8 @@ export function Composer({
   const sampleKey = (whoId: string) => JSON.stringify([whoId, listingIds, tone, note]);
   const [busy, setBusy] = React.useState<"preview" | "send" | null>(null);
   const [error, setError] = React.useState<string | null>(null);
+  /** Send failures get their own line beside the button: the sample error sits well above it (2026-12-17). */
+  const [sendError, setSendError] = React.useState<string | null>(null);
   const [done, setDone] = React.useState<{ campaignId: string; count: number; noConsent: number; held: number } | null>(null);
   const rootRef = React.useRef<HTMLElement>(null);
 
@@ -195,9 +197,13 @@ export function Composer({
     }
   }
 
+  React.useEffect(() => {
+    if (sendError) document.getElementById("compose-send-error")?.scrollIntoView({ block: "center", behavior: "smooth" });
+  }, [sendError]);
+
   async function send() {
     setBusy("send");
-    setError(null);
+    setSendError(null);
     try {
       const r = await startComposeEmail({
         listingIds: picked.map((h) => h.listingId),
@@ -208,13 +214,13 @@ export function Composer({
         // The sample becomes that person's draft when nothing changed since (owner, 2026-11-24).
         sample: sample && sample.key === sampleKey(sample.whoId) && reachable.some((p) => p.id === sample.whoId) ? { contactId: sample.whoId, ...sample.draft } : undefined,
       });
-      if (!r.ok) setError(r.error);
+      if (!r.ok) setSendError(r.error);
       else {
         // Straight to the review screen: drafts appear there as they are written.
         router.push(`/campaigns/${r.data.campaignId}/review`);
       }
     } catch {
-      setError("Could not reach the server. Try again.");
+      setSendError("Could not reach the server. Try again.");
     } finally {
       setBusy(null);
     }
@@ -614,6 +620,12 @@ export function Composer({
               )}
 
               {error && step !== 2 && <p className="mt-4 rounded-xl bg-[#fde8e8] dark:bg-[#3a1c1c] text-[#a12a2a] dark:text-[#f3a3a3] px-3 py-2.5 text-[14px]">{error}</p>}
+
+              {sendError && step === 2 && (
+                <p id="compose-send-error" role="alert" className="mt-6 rounded-xl bg-[#fde8e8] dark:bg-[#3a1c1c] text-[#a12a2a] dark:text-[#f3a3a3] px-3 py-2.5 text-[14px]">
+                  {sendError}
+                </p>
+              )}
 
               <div className="flex flex-wrap justify-between gap-2 mt-6">
                 <div className="flex gap-2">
