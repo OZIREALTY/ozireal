@@ -15,7 +15,13 @@ HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT="$(cd "$HERE/.." && pwd)"
 # DEPLOY_IP / DEPLOY_KEY target another box (used to stand up the new account's
 # server during the 2026-10 move to 310792823958 without touching the live one).
+# Default route is Tailscale (2026-12-17): works from any network with port 22 closed
+# to the internet. Falls back to the public IP if the tailnet name does not answer.
+if [ -z "${DEPLOY_IP:-}" ] && timeout 8 ssh -i "$HERE/ozirealty-310.pem" -o StrictHostKeyChecking=no -o ConnectTimeout=6 -o BatchMode=yes ubuntu@ozirealty-prod true 2>/dev/null; then
+  DEPLOY_IP=ozirealty-prod
+fi
 IP="${DEPLOY_IP:-$(cat "$HERE/.public-ip")}"
+echo "Deploying via $IP"
 # Relative: the script cds to the repo root first, and $SSH is word-split, so an
 # absolute path under "OZI REALTY WEBSITE" broke at the spaces (2026-11-23).
 KEY="${DEPLOY_KEY:-infra/ozirealty-310.pem}"

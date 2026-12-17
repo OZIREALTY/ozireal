@@ -293,6 +293,14 @@ cat > /etc/logrotate.d/ozirealty <<'LOGEOF'
 }
 LOGEOF
 
+log "Tailscale"
+# Deploy and SSH from any network (owner, 2026-12-17) without opening port 22 in the
+# security group. First run prints a login URL: approve it in the agency's tailnet.
+if ! command -v tailscale >/dev/null; then
+  curl -fsSL https://tailscale.com/install.sh | sh
+fi
+tailscale status >/dev/null 2>&1 || tailscale up --hostname=ozirealty-prod || true
+
 log "Firewall"
 # Caddy terminates TLS and proxies to 127.0.0.1:3000, so the app port is never
 # exposed. SSH stays open because the security group already restricts it to one
