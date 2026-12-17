@@ -94,6 +94,14 @@ export const previewComposeEmail = defineAction({
   },
 });
 
+const sampleSchema = z.object({
+  contactId: z.string().uuid(),
+  subject: z.string().trim().min(3).max(120),
+  body: z.string().trim().min(20).max(3000),
+  reviewNote: z.string().max(200).nullable(),
+  card: emailCardSchema,
+});
+
 /** Create the campaign and queue one personal draft per person. */
 export const startComposeEmail = defineAction({
   input: z.object({
@@ -107,17 +115,14 @@ export const startComposeEmail = defineAction({
      * draft instead of being written twice. It still waits in the approval queue like
      * every other draft (rule 1), and consent is checked again at the send (rule 2).
      */
-    sample: z
-      .object({
-        contactId: z.string().uuid(),
-        subject: z.string().trim().min(3).max(120),
-        body: z.string().trim().min(20).max(3000),
-        reviewNote: z.string().max(200).nullable(),
-        card: emailCardSchema,
-      })
-      .optional(),
+    // Checked in the handler, not here (owner, 2026-12-17): a sample over a length limit
+    // used to reject the whole request silently, so "Everyone I can email" never started.
+    // A sample that does not fit is now just dropped and that person is drafted fresh.
+    sample: z.unknown().optional(),
   }),
-  async handler(input, ctx) {
+  async handler(rawInput, ctx) {
+    const sampleOk = sampleSchema.safeParse(rawInput.sample);
+    const input = { ...rawInput, sample: sampleOk.success ? sampleOk.data : undefined };
     const ids = [...new Set(input.listingIds.length ? input.listingIds : input.listingId ? [input.listingId] : [])];
     const home = await about(ctx.tx, ids[0]);
     const extra = await extraHomes(ctx.tx, ids, home?.listingId ?? null);

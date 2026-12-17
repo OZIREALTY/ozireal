@@ -214,8 +214,10 @@ export function Composer({
         // The sample becomes that person's draft when nothing changed since (owner, 2026-11-24).
         sample: sample && sample.key === sampleKey(sample.whoId) && reachable.some((p) => p.id === sample.whoId) ? { contactId: sample.whoId, ...sample.draft } : undefined,
       });
-      if (!r.ok) setSendError(r.error);
-      else {
+      if (!r.ok) {
+        const fields = Object.entries(r.fieldErrors ?? {}).map(([k, v]) => `${k}: ${v?.[0] ?? "invalid"}`);
+        setSendError(fields.length ? `${r.error} (${fields.join("; ")})` : r.error);
+      } else {
         // Straight to the review screen: drafts appear there as they are written.
         router.push(`/campaigns/${r.data.campaignId}/review`);
       }
