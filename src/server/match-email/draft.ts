@@ -256,10 +256,12 @@ export { draftSchema };
  * The batch id is kept on the job, so a worker restart resumes polling instead of paying twice.
  */
 const BATCH_MIN = 6;
+/** Drafts per Anthropic batch. Each chunk is its own batch, so a failure costs one chunk's retry, not the campaign. */
+const BATCH_CHUNK = 200;
 export async function draftCampaignBatch(
   tenantId: string,
   campaignId: string,
-  job: { data: { batchId?: string }; attemptsMade: number; updateData(d: unknown): Promise<void> },
+  job: { data: { batchId?: string; batchIds?: string[] }; attemptsMade: number; updateData(d: unknown): Promise<void> },
 ) {
   const { createBatch, getBatch, getBatchResults } = await import("@/server/ai/batch");
   const { recordGeneration } = await import("@/server/ai/claude");
@@ -279,62 +281,69 @@ export async function draftCampaignBatch(
     for (const id of left) await enqueue("DraftMatchEmail", { tenantId, entityId: id });
     return { live: left.length };
   };
-  if (ids.length < BATCH_MIN && !job.data.batchId) return live(ids);
+  // Older jobs carry a single batchId; treat it as a one-chunk list.
+  const batchIds: string[] = job.data.batchIds ?? (job.data.batchId ? [job.data.batchId] : []);
+  if (ids.length < BATCH_MIN && !batchIds.length) return live(ids);
 
   const preps = new Map<string, Prepared>();
   for (const id of ids) {
     const p = await prepareDraft(tenantId, id);
     if (p) preps.set(id, p);
   }
-  let batchId = job.data.batchId;
   try {
-    if (!batchId) {
+    if (!batchIds.length) {
       if (!preps.size) return { drafted: 0 };
-      const b = await createBatch(
-        tenantId,
-        [...preps.entries()].map(([id, p]) => ({
-          customId: id,
-          model: "sonnet" as const,
-          output: "structured" as const,
-          system: [{ text: p.prompt.text, cache: true }],
-          messages: [{ role: "user" as const, content: p.request }],
-          maxTokens: 8000,
-          effort: "low" as const,
-        })),
-      );
-      batchId = b.id;
-      await job.updateData({ ...(job.data as object), batchId });
+      const all = [...preps.entries()];
+      for (let i = 0; i < all.length; i += BATCH_CHUNK) {
+        const b = await createBatch(
+          tenantId,
+          all.slice(i, i + BATCH_CHUNK).map(([id, p]) => ({
+            customId: id,
+            model: "sonnet" as const,
+            output: "structured" as const,
+            system: [{ text: p.prompt.text, cache: true }],
+            messages: [{ role: "user" as const, content: p.request }],
+            maxTokens: 8000,
+            effort: "low" as const,
+          })),
+        );
+        // Saved after each chunk, so a retry never resubmits a chunk that already went out.
+        batchIds.push(b.id);
+        await job.updateData({ ...(job.data as object), batchIds, batchId: undefined });
+      }
     }
-    const started = Date.now();
-    let st = await getBatch(batchId);
-    while (st.processingStatus !== "ended") {
-      if (Date.now() - started > 24 * 3600_000) throw new Error("batch took too long");
-      await new Promise((r) => setTimeout(r, 30_000));
-      st = await getBatch(batchId);
-    }
-    const results = st.resultsUrl ? await getBatchResults(st.resultsUrl) : [];
     let drafted = 0;
-    for (const res of results) {
-      const p = preps.get(res.customId);
-      if (!p || !res.succeeded || !res.text || !res.usage) continue;
-      const call = { tenantId, task: p.brief ? "campaign-email" : "match-email", model: "sonnet" as const, entity: { type: "campaign_recipient", id: p.r.id }, promptVersion: p.prompt.version };
-      const json = extractJson(res.text);
-      const parsed = json === null ? null : draftSchema.safeParse(json);
-      const genId = await recordGeneration(
-        call,
-        { model: writingModel, usage: res.usage, latencyMs: 0, succeeded: !!parsed?.success, ...(parsed?.success ? {} : { rawResponse: res.text.slice(0, 20_000) }) },
-        0.5,
-      );
-      if (!parsed?.success) continue;
-      await fileDraft(tenantId, p, parsed.data, genId);
-      preps.delete(res.customId);
-      drafted++;
+    for (const batchId of batchIds) {
+      const started = Date.now();
+      let st = await getBatch(batchId);
+      while (st.processingStatus !== "ended") {
+        if (Date.now() - started > 24 * 3600_000) throw new Error("batch took too long");
+        await new Promise((r) => setTimeout(r, 30_000));
+        st = await getBatch(batchId);
+      }
+      const results = st.resultsUrl ? await getBatchResults(st.resultsUrl) : [];
+      for (const res of results) {
+        const p = preps.get(res.customId);
+        if (!p || !res.succeeded || !res.text || !res.usage) continue;
+        const call = { tenantId, task: p.brief ? "campaign-email" : "match-email", model: "sonnet" as const, entity: { type: "campaign_recipient", id: p.r.id }, promptVersion: p.prompt.version };
+        const json = extractJson(res.text);
+        const parsed = json === null ? null : draftSchema.safeParse(json);
+        const genId = await recordGeneration(
+          call,
+          { model: writingModel, usage: res.usage, latencyMs: 0, succeeded: !!parsed?.success, ...(parsed?.success ? {} : { rawResponse: res.text.slice(0, 20_000) }) },
+          0.5,
+        );
+        if (!parsed?.success) continue;
+        await fileDraft(tenantId, p, parsed.data, genId);
+        preps.delete(res.customId);
+        drafted++;
+      }
     }
     const left = await live([...preps.keys()]);
     return { drafted, ...left };
   } catch (e) {
-    // A blip while a batch is running: retry the job, which resumes the same batch.
-    if (batchId && job.attemptsMade < 3) throw e;
+    // A blip while a batch is running: retry the job, which resumes the same batches.
+    if (batchIds.length && job.attemptsMade < 3) throw e;
     console.error("[campaign batch] falling back to live drafts:", e instanceof Error ? e.message : e);
     return live([...preps.keys()]);
   }
