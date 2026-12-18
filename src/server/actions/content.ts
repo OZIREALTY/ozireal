@@ -16,15 +16,7 @@ import { blogPosts, socialPosts, listings } from "@/db/schema";
  */
 
 /** "Selling in Norwood this spring" -> "selling-in-norwood-this-spring" */
-function slugify(s: string) {
-  return s
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, 90);
-}
+import { slugify } from "@/lib/slug";
 
 export const createBlogPost = defineAction({
   input: z.object({

@@ -136,6 +136,17 @@ export const SEO_SLUGS: Record<string, string> = {
 export const seoSlug = (p: Post) => p.slug;
 export const postHref = (p: Post) => `/blog/${p.slug}`;
 export const postBySeoSlug = (posts: Post[], s: string) => posts.find((p) => p.slug === s);
+
+/**
+ * Published addresses that were corrected (old -> new). Each old one permanently
+ * redirects, so links already shared or indexed keep working. Only for real typos:
+ * live slugs are otherwise never renamed.
+ */
+export const RENAMED_SLUGS: Record<string, string> = {
+  // 2026-12-18 (owner): the generated slug was cut off mid-word ("...before-signi").
+  "property-management-in-2027-the-things-that-agent-does-not-tell-you-before-signi":
+    "property-management-2027-what-agents-dont-tell-you",
+};
 export const postByWixSlug = (posts: Post[], s: string) => posts.find((p) => p.wixSlug === s);
 
 /** Topics, in display order. Each gets an indexable page at /blog/topic/<key>. */

@@ -16,16 +16,7 @@ import { blogPosts } from "@/db/schema";
  * been published: Google ranks the address, and changing it would throw that away.
  */
 
-const slugify = (s: string) =>
-  s
-    .toLowerCase()
-    .normalize("NFKD")
-    .replace(/[^\w\s-]/g, "")
-    .replace(/[_\s]+/g, "-")
-    .replace(/-+/g, "-")
-    .replace(/^-|-$/g, "")
-    .slice(0, 80)
-    .replace(/-[^-]*$/, (m) => (m.length < 3 ? "" : m)) || "post";
+import { slugify } from "@/lib/slug";
 
 const block = z.object({
   t: z.enum(["p", "h2", "h3", "ul"]),

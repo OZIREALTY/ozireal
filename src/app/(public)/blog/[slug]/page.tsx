@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import { publishedPosts } from "@/server/public/posts";
 import { inlineText } from "@/components/public/inline";
 import {
@@ -10,6 +10,7 @@ import {
   formatDate,
   postBySeoSlug,
   postHref,
+  RENAMED_SLUGS,
   readingMinutes,
   seoSlug,
   topicLabel,
@@ -56,7 +57,10 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
   const { slug } = await params;
   const posts = await publishedPosts();
   const post = postBySeoSlug(posts, slug);
-  if (!post) notFound();
+  if (!post) {
+    if (RENAMED_SLUGS[slug]) permanentRedirect(`/blog/${RENAMED_SLUGS[slug]}`);
+    notFound();
+  }
 
   const more = relatedPosts(post, posts);
 
